@@ -8,6 +8,7 @@ const q=new URLSearchParams(location.search);
 const r=new THREE.WebGLRenderer({antialias:true}); r.setPixelRatio(1); r.setSize(innerWidth,innerHeight); r.shadowMap.enabled=true; document.body.appendChild(r.domElement);
 const scene=new THREE.Scene(); const cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.1,500);
 let arena=null; if(q.get('arena')!=='0') arena=createArena(scene,r); if(q.get('arena')==='flat'){scene.children.filter(o=>o.isInstancedMesh).forEach(o=>o.visible=false)} else { scene.add(new THREE.HemisphereLight(0xffffff,0x88aa66,1.5)); const d=new THREE.DirectionalLight(0xffffff,2); d.position.set(3,6,5); scene.add(d);}
+if(q.get('bg')) scene.background=new THREE.Color('#'+q.get('bg'));
 const keys=q.get('only')?q.get('only').split(','):['chili','lemon','blueberry','coco','taro','chestnut']; const heroes=[];
 keys.forEach((k,i)=>{const h=createHero(k,{}); h.group.position.set((i-(keys.length-1)/2)*2.1,0,0); h.group.rotation.y=+(q.get('rot')||0); scene.add(h.group); heroes.push(h); if(q.get('anim')) h.playAnim(q.get('anim'));});
 const view=q.get('view')||'close';

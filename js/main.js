@@ -650,7 +650,15 @@ class App {
 
     updateCamera(dt) {
         const me = this.state.players[this.state.mySlot], opp = this.state.players[1 - this.state.mySlot];
-        if (!me) return;
+        if (!me) {
+            // menu camera: slow orbit outside the title lineup so no pet clips into the lens
+            const aspectM = window.innerWidth / window.innerHeight;
+            const r = aspectM < 1 ? 15 : 12.5;
+            this.state.cam.targetYaw += dt * 0.1;
+            this.camera.position.set(Math.sin(this.state.cam.targetYaw) * r, aspectM < 1 ? 5.5 : 4.5, Math.cos(this.state.cam.targetYaw) * r);
+            this.camera.lookAt(0, 1.0, 0);
+            return;
+        }
         const lookTarget = me.group.position.clone().add(new THREE.Vector3(0, 1.0, 0));
         const aspect = window.innerWidth / window.innerHeight;
         this.camera.fov = aspect < 1 ? 55 : 50;
