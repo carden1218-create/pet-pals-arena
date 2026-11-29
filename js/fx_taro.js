@@ -32,36 +32,22 @@ export const TARO_FX = {
     q(fx, ctx) {
         if (!ctx || !ctx.targetPos || !ctx.colors) return;
         const pos = ctx.targetPos.clone();
-        
-        const spireGroup = new THREE.Group();
-        spireGroup.position.copy(pos).add(new THREE.Vector3(0, -5, 0));
-        
-        const spireMesh = new THREE.Mesh(new THREE.ConeGeometry(1.2, 5, 6), fx.toon(ctx.colors.main));
-        spireMesh.position.y = 2.5;
-        fx.outline(spireMesh, 0.04);
-        spireGroup.add(spireMesh);
-
-        // Add crack lines
+        const group = new THREE.Group();
+        group.position.copy(pos).add(new THREE.Vector3(0, -5, 0));
+        const mesh = new THREE.Mesh(new THREE.ConeGeometry(1.2, 5, 6), fx.toon(ctx.colors.main));
+        mesh.position.y = 2.5; fx.outline(mesh, 0.04); group.add(mesh);
         for (let i = 0; i < 3; i++) {
             const crack = new THREE.Mesh(fx.geos.box, new THREE.MeshBasicMaterial({ color: ctx.colors.core }));
-            crack.scale.set(0.1, 3, 0.1);
-            crack.position.set(Math.sin(i * 2) * 0.6, 2, Math.cos(i * 2) * 0.6);
-            spireGroup.add(crack);
+            crack.scale.set(0.08, 3, 0.08); crack.position.set(Math.sin(i*2)*0.6, 2, Math.cos(i*2)*0.6); group.add(crack);
         }
-
-        fx.add(spireGroup, 1.2, (dt, t) => {
-            if (t < 0.3) {
-                spireGroup.position.y = THREE.MathUtils.lerp(-5, 0, t / 0.3);
-            } else {
-                spireGroup.position.y = 0;
-            }
+        fx.add(group, 1.2, (dt, t) => {
+            fx.fadeNearCamera(group, 3.2);
+            if (t < 0.3) group.position.y = THREE.MathUtils.lerp(-5, 0, t / 0.3);
+            else if (t > 0.8) group.position.y -= dt * 10;
             if (t >= 0.3 && t - dt < 0.3) {
                 fx.shockwave(pos, { color: ctx.colors.core, radius: 3.0, life: 0.5 });
-                fx.particles(pos, { color: ctx.colors.main, count: 16, speed: 8, shape: 'chip' });
+                fx.particles(pos, { color: ctx.colors.main, count: 16, speed: 8 });
                 fx.shake(1.5, 0.15);
-            }
-            if (t > 0.8) {
-                spireGroup.position.y -= dt * 10;
             }
         });
     },
@@ -69,64 +55,22 @@ export const TARO_FX = {
     e(fx, ctx) {
         if (!ctx || !ctx.targetPos || !ctx.colors) return;
         const pos = ctx.targetPos.clone();
-
-        // Volcano mountain
         const volcano = new THREE.Group();
         volcano.position.copy(pos);
-        volcano.scale.setScalar(0.01);
-
-        const mountain = new THREE.Mesh(new THREE.ConeGeometry(2.5, 2.0, 8), fx.toon('#5d4037'));
-        mountain.position.y = 1.0;
-        fx.outline(mountain, 0.05);
-        volcano.add(mountain);
-
-        // Crater lava stripes
+        const mountain = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.3, 10), fx.toon('#8d5a3b'));
+        mountain.position.y = 0.65; fx.outline(mountain, 0.03); volcano.add(mountain);
         for (let i = 0; i < 4; i++) {
-            const lava = new THREE.Mesh(fx.geos.box, new THREE.MeshBasicMaterial({ color: ctx.colors.core }));
-            lava.scale.set(0.2, 1.8, 0.2);
-            const ang = i * Math.PI / 2;
-            lava.position.set(Math.sin(ang) * 1.0, 1.0, Math.cos(ang) * 1.0);
-            volcano.add(lava);
+            const lava = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.1, 0.08), new THREE.MeshBasicMaterial({ color: '#ff7a1f' }));
+            const ang = i * Math.PI / 2; lava.position.set(Math.sin(ang)*0.5, 0.65, Math.cos(ang)*0.5); volcano.add(lava);
         }
-
-        // Gopher
-        const gopher = new THREE.Group();
-        gopher.position.set(0, -1, 0);
-        const gHead = new THREE.Mesh(fx.geos.sphere, fx.toon('#a1887f'));
-        gHead.scale.set(0.6, 0.7, 0.6);
-        fx.outline(gHead, 0.03);
-        
-        const gEar1 = new THREE.Mesh(fx.geos.cone, fx.toon('#8d6e63'));
-        gEar1.scale.set(0.2, 0.3, 0.2);
-        gEar1.position.set(0.3, 0.5, 0);
-        const gEar2 = gEar1.clone();
-        gEar2.position.x = -0.3;
-        
-        const gEye1 = new THREE.Mesh(fx.geos.sphere, new THREE.MeshBasicMaterial({ color: 0x000000 }));
-        gEye1.scale.setScalar(0.08);
-        gEye1.position.set(0.2, 0.1, 0.5);
-        const gEye2 = gEye1.clone();
-        gEye2.position.x = -0.2;
-
-        gopher.add(gHead, gEar1, gEar2, gEye1, gEye2);
-        volcano.add(gopher);
-
-        fx.add(volcano, 4.0, (dt, t) => {
-            if (t < 0.15) {
-                volcano.scale.setScalar(THREE.MathUtils.lerp(0.01, 1.2, t / 0.15));
-            } else {
-                volcano.scale.setScalar(1.2);
-            }
-
-            // Gopher pop out animation
-            if (t > 0.2 && t < 0.6) {
-                gopher.position.y = THREE.MathUtils.lerp(-1, 1.2, (t - 0.2) / 0.4);
-            } else if (t >= 0.6) {
-                gopher.position.y = THREE.MathUtils.lerp(1.2, -1, Math.min(1, (t - 0.6) / 0.2));
-            }
-
-            if (t > 0.3 && Math.random() < 0.25) {
-                fx.particles(pos.clone().add(new THREE.Vector3(0, 2, 0)), { color: ctx.colors.main, count: 2, speed: 4, size: 0.3, shape: 'sphere' });
+        fx.add(volcano, 3.0, (dt, t) => {
+            fx.fadeNearCamera(volcano, 2.8);
+            if (t < 0.08) volcano.scale.set(1.0, t / 0.08, 1.0);
+            else if (t > 0.8) volcano.scale.y = 1 - (t - 0.8) / 0.2;
+            else volcano.scale.setScalar(1.0);
+            if (t >= 0.1 && t - dt < 0.1) {
+                fx.shockwave(pos, { color: '#ff7a1f', radius: 2.5 });
+                fx.particles(pos.clone().add(new THREE.Vector3(0, 1.2, 0)), { color: ctx.colors.core, count: 8, speed: 4 });
             }
         });
     },
@@ -134,35 +78,22 @@ export const TARO_FX = {
     r(fx, ctx) {
         if (!ctx || !ctx.casterPos || !ctx.colors) return;
         const pos = ctx.casterPos.clone();
-
-        // Stomp shockwave & rock spikes ring
-        fx.shockwave(pos, { color: ctx.colors.core, radius: 3.2, life: 0.5, thickness: 0.4 });
-        fx.shake(1.6, 0.25);
-        fx.flash('#5d4037', 0.15);
-
-        const ringGroup = new THREE.Group();
-        ringGroup.position.copy(pos);
-
+        fx.shockwave(pos, { color: ctx.colors.core, radius: 3.2, life: 0.5 });
+        fx.shake(1.6, 0.25); fx.flash('#5d4037', 0.15);
+        const ring = new THREE.Group(); ring.position.copy(pos);
         for (let i = 0; i < 8; i++) {
             const angle = (i / 8) * Math.PI * 2;
             const spike = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.5, 4), fx.toon(ctx.colors.main));
-            spike.position.set(Math.sin(angle) * 2.5, -0.5, Math.cos(angle) * 2.5);
-            spike.rotation.y = angle;
-            fx.outline(spike, 0.03);
-            ringGroup.add(spike);
+            spike.position.set(Math.sin(angle)*2.5, -0.5, Math.cos(angle)*2.5); spike.rotation.y = angle;
+            fx.outline(spike, 0.03); ring.add(spike);
         }
-
-        fx.add(ringGroup, 1.0, (dt, t) => {
-            ringGroup.children.forEach((spike, idx) => {
-                if (t < 0.2) {
-                    spike.position.y = THREE.MathUtils.lerp(-0.5, 0.8, t / 0.2);
-                } else if (t > 0.7) {
-                    spike.position.y = THREE.MathUtils.lerp(0.8, -1.0, (t - 0.7) / 0.3);
-                }
+        fx.add(ring, 1.2, (dt, t) => {
+            fx.fadeNearCamera(ring, 4.0);
+            ring.children.forEach(s => {
+                if (t < 0.2) s.position.y = THREE.MathUtils.lerp(-0.5, 0.8, t/0.2);
+                else if (t > 0.8) s.position.y = THREE.MathUtils.lerp(0.8, -1.0, (t-0.8)/0.2);
             });
-            if (t >= 0.1 && t - dt < 0.1) {
-                fx.comicWord("石化!", pos.clone().add(new THREE.Vector3(0, 2, 0)), ctx.colors.core, ctx.colors.wordOl, 1.1);
-            }
+            if (t >= 0.1 && t - dt < 0.1) fx.comicWord("石化!", pos.clone().add(new THREE.Vector3(0, 2, 0)), ctx.colors.core, ctx.colors.wordOl, 1.1);
         });
     },
 

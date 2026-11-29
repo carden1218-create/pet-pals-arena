@@ -56,21 +56,19 @@ export function createArena(scene, renderer) {
 
     for (let i = 0; i < 24; i++) {
         const angle = (i / 24) * Math.PI * 2;
-        const x = Math.cos(angle) * 15.8;
-        const z = Math.sin(angle) * 15.8;
+        const x = Math.cos(angle) * 16.5;
+        const z = Math.sin(angle) * 16.5;
         if (i % 3 === 0) {
             const rock = new THREE.Mesh(rockGeo, rockMat);
             rock.position.set(x, 0.2, z);
             rock.scale.set(1 + Math.random(), 0.5 + Math.random(), 1 + Math.random());
             rock.rotation.set(Math.random(), Math.random(), Math.random());
-            addOutline(rock);
-            group.add(rock);
+            addOutline(rock); group.add(rock);
         } else {
             const hedge = new THREE.Mesh(hedgeGeo, hedgeMat);
             hedge.position.set(x, 0.4, z);
             hedge.rotation.y = angle;
-            addOutline(hedge);
-            group.add(hedge);
+            addOutline(hedge); group.add(hedge);
         }
     }
 
@@ -82,41 +80,51 @@ export function createArena(scene, renderer) {
 
     const spawnTree = (px, pz) => {
         const t = new THREE.Group();
-        const trunk = new THREE.Mesh(treeTrunkGeo, islandMat);
-        trunk.position.y = 1;
-        addOutline(trunk);
-        t.add(trunk);
-        const leaves = new THREE.Mesh(treeLeafGeo, hedgeMat);
-        leaves.position.y = 2.5;
-        leaves.scale.y = 1.2;
-        addOutline(leaves);
-        t.add(leaves);
+        const trunk = new THREE.Mesh(treeTrunkGeo, islandMat); trunk.position.y = 1; addOutline(trunk); t.add(trunk);
+        const leaves = new THREE.Mesh(treeLeafGeo, hedgeMat); leaves.position.y = 2.5; leaves.scale.y = 1.2; addOutline(leaves); t.add(leaves);
         for(let i=0; i<3; i++) {
             const a = new THREE.Mesh(appleGeo, appleMat);
-            a.position.set(Math.sin(i*2)*1.2, 2.2 + Math.random(), Math.cos(i*2)*1.2);
-            t.add(a);
+            a.position.set(Math.sin(i*2)*1.2, 2.2 + Math.random(), Math.cos(i*2)*1.2); t.add(a);
         }
-        t.position.set(px, 0, pz);
-        group.add(t);
+        t.position.set(px, 0, pz); group.add(t);
     };
-    spawnTree(-18, -5); spawnTree(18, 6); spawnTree(5, -19);
+    spawnTree(-16, -10); spawnTree(16, 10); spawnTree(0, -18);
 
     // Instanced Grass Tufts
-    const tuftGeo = new THREE.BoxGeometry(0.1, 0.4, 0.1);
-    const tuftMat = makeToonMaterial('#80bc38');
-    const grassCount = 100;
+    const tuftGeo = new THREE.ConeGeometry(0.06, 0.28, 4);
+    const tuftMat = makeToonMaterial('#ffffff');
+    const grassCount = 220 * 3;
     const instGrass = new THREE.InstancedMesh(tuftGeo, tuftMat, grassCount);
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < grassCount; i++) {
-        const r = Math.random() * 13;
-        const a = Math.random() * Math.PI * 2;
-        dummy.position.set(Math.cos(a)*r, 0.2, Math.sin(a)*r);
-        dummy.rotation.y = Math.random() * Math.PI;
-        dummy.scale.setScalar(0.5 + Math.random());
-        dummy.updateMatrix();
-        instGrass.setMatrixAt(i, dummy.matrix);
+    const gCols = ['#7cc443', '#96cf4e', '#5fae3a'].map(c => new THREE.Color(c));
+    let idx = 0;
+    for (let i = 0; i < 220; i++) {
+        let r, a, x, z, ok = false;
+        while(!ok) {
+            r = 2 + Math.random() * 11.5; a = Math.random() * Math.PI * 2;
+            x = Math.cos(a)*r; z = Math.sin(a)*r;
+            if (new THREE.Vector2(x, z).distanceTo(new THREE.Vector2(0, 8)) > 2.5 && 
+                new THREE.Vector2(x, z).distanceTo(new THREE.Vector2(0, -8)) > 2.5) ok = true;
+        }
+        const col = gCols[Math.floor(Math.random()*3)];
+        for(let j=0; j<3; j++) {
+            dummy.position.set(x + (Math.random()-0.5)*0.2, 0.14, z + (Math.random()-0.5)*0.2);
+            dummy.rotation.set((Math.random()-0.5)*0.3, Math.random()*Math.PI, (Math.random()-0.5)*0.3);
+            dummy.scale.setScalar(0.6 + Math.random()*0.8); dummy.updateMatrix();
+            instGrass.setMatrixAt(idx, dummy.matrix); instGrass.setColorAt(idx, col);
+            idx++;
+        }
     }
     group.add(instGrass);
+
+    const flowerCol = ['#ffffff', '#ff7aa8', '#ffd54a'].map(c => new THREE.Color(c));
+    const instFlower = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshBasicMaterial(), 10);
+    for(let i=0; i<10; i++){
+        const r = 3 + Math.random()*10, a = Math.random()*Math.PI*2;
+        dummy.position.set(Math.cos(a)*r, 0.05, Math.sin(a)*r); dummy.updateMatrix();
+        instFlower.setMatrixAt(i, dummy.matrix); instFlower.setColorAt(i, flowerCol[i%3]);
+    }
+    group.add(instFlower);
 
     // Sky Dome
     const skyGeo = new THREE.SphereGeometry(100, 32, 15);

@@ -57,6 +57,7 @@ class App {
             heroColors: Object.fromEntries(Object.entries(HEROES).map(([k,v]) => [k, v.colors])),
             heroWords: Object.fromEntries(Object.entries(HEROES).map(([k,v]) => [k, v.words]))
         });
+        this.fx.localSlot = this.state.mySlot;
 
         this.bindUI();
         this.bindEvents();
@@ -108,20 +109,88 @@ class App {
             const card = document.createElement('div');
             card.className = `hero-card ${key === this.state.myHeroKey ? 'selected' : ''}`;
             card.dataset.hero = key;
-            card.innerHTML = `<span class="emoji">${h.emoji}</span><span class="name"></span>`;
+            const l = getLang();
+            card.innerHTML = `
+                <span class="card-elem">${h.emoji}</span>
+                <div class="portrait-wrap"><span class="fallback-emoji">${h.emoji}</span></div>
+                <span class="name">${l === 'zh' ? h.nameZh : h.nameEn}</span>
+            `;
             card.onclick = () => this.selectHero(key);
             this.ui['hero-cards'].appendChild(card);
         });
+
+        this.renderPortraits();
 
         if (!('ontouchstart' in window)) this.ui['joy-base'].style.display = 'none';
         this.selectHero(this.state.myHeroKey);
     }
 
+    renderPortraits() {
+        if (this._portraitsRendered) return;
+        this._portraitsRendered = true;
+
+        const w = 128, h = 128;
+        const tempScene = new THREE.Scene(); tempScene.background = new THREE.Color('#fff7e6');
+        const tempCam = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+        tempCam.position.set(0, 1.2, 2.8);
+        tempCam.lookAt(0, 0.8, 0);
+
+        const amb = new THREE.AmbientLight(0xffffff, 1.2);
+        tempScene.add(amb);
+        const dir = new THREE.DirectionalLight(0xffffff, 1.5);
+        dir.position.set(2, 4, 3);
+        tempScene.add(dir);
+
+        const prevRt = this.renderer.getRenderTarget();
+        const prevSize = new THREE.Vector2();
+        this.renderer.getSize(prevSize);
+        const prevPixelRatio = this.renderer.getPixelRatio();
+        const prevAutoClear = this.renderer.autoClear;
+
+        this.renderer.setPixelRatio(1);
+        this.renderer.setSize(w, h, false);
+        this.renderer.autoClear = true;
+
+        HERO_ORDER.forEach(key => {
+            try {
+                const heroObj = createHero(key);
+                heroObj.group.position.set(0, 0, 0);
+                heroObj.group.rotation.y = 0.5;
+                tempScene.add(heroObj.group);
+                if (heroObj.playAnim) heroObj.playAnim('victory');
+
+                this.renderer.render(tempScene, tempCam);
+                const dataUrl = this.renderer.domElement.toDataURL('image/png');
+
+                tempScene.remove(heroObj.group);
+                if (heroObj.dispose) heroObj.dispose();
+
+                const card = this.ui['hero-cards'].querySelector(`[data-hero="${key}"]`);
+                if (card) {
+                    const wrap = card.querySelector('.portrait-wrap');
+                    if (wrap) {
+                        wrap.innerHTML = `<img class="portrait" src="${dataUrl}" alt="${key}">`;
+                    }
+                }
+            } catch (err) {
+                console.error('Portrait render error for', key, err);
+            }
+        });
+
+        this.renderer.setPixelRatio(prevPixelRatio);
+        this.renderer.setSize(prevSize.x, prevSize.y, false);
+        this.renderer.setRenderTarget(prevRt);
+        this.renderer.autoClear = prevAutoClear;
+    }
+
     applyLang() {
         const l = getLang();
         ['btn-play','btn-quick','btn-create','btn-join','btn-practice','btn-back','btn-home','btn-rematch'].forEach(k => {
-            this.ui[k].innerText = t(k.replace('btn-',''));
+            const btn = this.ui[k];
+            if (btn) btn.innerText = t(k.replace('btn-',''));
         });
+        const joinInput = this.ui['join-code'];
+        if (joinInput) joinInput.placeholder = l === 'zh' ? '房间码 / Room code' : 'Room Code';
         this.ui['wait-status'].innerText = this.net.mode === 'online' ? t('wait_friend') : t('matching');
         document.querySelectorAll('.hero-card').forEach(c => {
             const h = HEROES[c.dataset.hero];
@@ -298,7 +367,11 @@ class App {
 
         ['atk', 'q', 'e', 'r'].forEach(sk => this.ui[`btn-${sk}`].onpointerdown = () => this.cast(sk));
 
-        this.net.on('welcome', (m) => { this.state.mySlot = m.you; this.ui['room-code'].innerText = this.net.code || '...'; });
+        this.net.on('welcome', (m) => { 
+            this.state.mySlot = m.you; 
+            this.fx.localSlot = m.you;
+            this.ui['room-code'].innerText = this.net.code || '...'; 
+        });
         this.net.on('lobby', (m) => {
             m.players.forEach(p => this.spawnHero(p.slot, p.hero, p.name));
             if (m.players.length === 2 && this.state.screen === 'wait') this.showScreen('hud');
@@ -341,11 +414,16 @@ class App {
             const card = this.ui[slot === this.state.mySlot ? 'hud-me' : 'hud-opp'];
             card.querySelector(slot === this.state.mySlot ? '#name-me' : '#name-opp').innerText = `${HEROES[heroKey].emoji} ${name}`;
             if (slot === this.state.mySlot) this.setupActionButtons(heroKey);
+            let existingTag = p.group.getObjectByName('name_tag');
+            if (slot === this.state.mySlot && existingTag) p.group.remove(existingTag);
+            else if (slot !== this.state.mySlot && !existingTag) p.group.add(this.createNameTag(name, slot));
             return;
         }
         if (p) { this.scene.remove(p.group); }
         const h = createHero(heroKey);
-        if (slot !== this.state.mySlot) h.group.add(this.createNameTag(name));
+        if (slot !== this.state.mySlot) {
+            h.group.add(this.createNameTag(name, slot));
+        }
         
         const snapP = this.state.snapshot?.players[slot];
         if (snapP) {
@@ -369,22 +447,29 @@ class App {
         ['atk', 'q', 'e', 'r'].forEach(id => {
             const btn = this.ui[`btn-${id}`], sk = h.skills[id];
             btn.querySelector('.ico').innerText = sk.ico || '⚔️';
-            let lbl = btn.querySelector('.btn-label');
-            if (!lbl) { lbl = document.createElement('span'); lbl.className = 'btn-label'; btn.appendChild(lbl); }
+            let slotEl = btn.parentElement;
+            let lbl = slotEl.querySelector('.btn-label');
+            if (!lbl) { lbl = document.createElement('span'); lbl.className = 'btn-label'; slotEl.appendChild(lbl); }
             lbl.innerText = l === 'zh' ? sk.nameZh : sk.nameEn;
         });
     }
 
-    createNameTag(name) {
+    createNameTag(name, slot) {
         const canvas = document.createElement('canvas');
-        canvas.width = 256; canvas.height = 64;
+        canvas.width = 384; canvas.height = 112;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'rgba(42, 31, 54, 0.8)'; ctx.beginPath(); ctx.roundRect(0, 0, 256, 64, 32); ctx.fill();
-        ctx.font = 'bold 32px "Noto Sans SC"'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-        ctx.fillText(name, 128, 44);
+        ctx.fillStyle = '#2a1f36'; ctx.beginPath(); ctx.roundRect(0, 0, 384, 112, 28); ctx.fill();
+        ctx.fillStyle = '#ffe3e3'; ctx.beginPath(); ctx.roundRect(3, 3, 378, 106, 25); ctx.fill();
+        ctx.font = 'bold 50px "Noto Sans SC", sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#2a1f36';
+        ctx.fillText(name, 192, 73);
         const tex = new THREE.CanvasTexture(canvas);
-        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-        sprite.renderOrder = 999; sprite.position.y = 1.9; sprite.scale.set(1, 0.25, 1);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const isPortrait = window.innerWidth < window.innerHeight;
+        const scaleX = isPortrait ? 0.24 : 0.15;
+        const scaleY = isPortrait ? 0.07 : 0.044;
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, sizeAttenuation: false, transparent: true }));
+        sprite.name = 'name_tag';
+        sprite.renderOrder = 999; sprite.position.y = 1.65; sprite.scale.set(scaleX, scaleY, 1);
         return sprite;
     }
 
@@ -565,40 +650,29 @@ class App {
 
     updateCamera(dt) {
         const me = this.state.players[this.state.mySlot], opp = this.state.players[1 - this.state.mySlot];
-        const lookTarget = me ? me.group.position.clone() : new THREE.Vector3();
-        lookTarget.y += 1.0;
+        if (!me) return;
+        const lookTarget = me.group.position.clone().add(new THREE.Vector3(0, 1.0, 0));
+        const aspect = window.innerWidth / window.innerHeight;
+        this.camera.fov = aspect < 1 ? 55 : 50;
+        this.camera.updateProjectionMatrix();
 
-        if (this.state.screen === 'hud' && me && opp) {
-            const dx = me.group.position.x - opp.group.position.x, dz = me.group.position.z - opp.group.position.z;
-            const distToOpp = Math.sqrt(dx*dx + dz*dz);
-            const autoYaw = Math.atan2(dx, dz);
-            
-            const sinceInput = performance.now() - this.state.input.manualInputT;
-            const recovery = THREE.MathUtils.clamp((sinceInput - 2500) / 1000, 0, 1);
-            this.state.cam.manualYaw *= (1 - recovery * 0.05);
-            this.state.cam.manualPitch *= (1 - recovery * 0.05);
-            
-            this.state.cam.yaw = this.lerpAngle(this.state.cam.yaw, autoYaw + this.state.cam.manualYaw, 0.1);
-            this.state.cam.pitch = THREE.MathUtils.lerp(this.state.cam.pitch, 0.45 + this.state.cam.manualPitch, 0.1);
-            this.state.cam.dist = THREE.MathUtils.lerp(this.state.cam.dist, THREE.MathUtils.clamp(distToOpp * 0.8 + 4, 4.5, 11), 0.05);
-
-            const shift = new THREE.Vector3(-dx, 0, -dz).normalize().multiplyScalar(1.5);
-            lookTarget.add(shift);
+        if (this.state.screen === 'hud') {
+            const yaw = me.group.rotation.y + Math.PI;
+            const dist = aspect < 1 ? 9.0 : 6.5;
+            const height = aspect < 1 ? 4.2 : 3.2;
+            const idealPos = me.group.position.clone().add(new THREE.Vector3(Math.sin(yaw)*dist, height, Math.cos(yaw)*dist));
+            this.camera.position.lerp(idealPos, 0.1);
+            if (this.camera.position.distanceTo(me.group.position) < 4.5) {
+                const dir = this.camera.position.clone().sub(me.group.position).normalize();
+                this.camera.position.copy(me.group.position).add(dir.multiplyScalar(4.5));
+            }
         } else {
-            this.state.cam.yaw = this.lerpAngle(this.state.cam.yaw, this.state.cam.targetYaw + this.state.cam.manualYaw, 0.1);
-            this.state.cam.pitch = 0.45; this.state.cam.dist = 7.5;
+            this.state.cam.targetYaw += dt * 0.1;
+            const offset = new THREE.Vector3(Math.sin(this.state.cam.targetYaw)*7.5, 3.2, Math.cos(this.state.cam.targetYaw)*7.5);
+            this.camera.position.copy(me.group.position).add(offset);
         }
 
-        const offset = new THREE.Vector3(
-            Math.sin(this.state.cam.yaw) * Math.cos(this.state.cam.pitch) * this.state.cam.dist,
-            Math.sin(this.state.cam.pitch) * this.state.cam.dist,
-            Math.cos(this.state.cam.yaw) * Math.cos(this.state.cam.pitch) * this.state.cam.dist
-        );
-        this.camera.position.copy(me ? me.group.position : new THREE.Vector3()).add(new THREE.Vector3(0, 1.1, 0)).add(offset);
-        
-        const d = Math.sqrt(this.camera.position.x**2 + this.camera.position.z**2);
-        if (d > 18) this.camera.position.multiplyScalar(18 / d);
-        this.camera.position.y = Math.max(this.camera.position.y, 1.2);
+        if (this.camera.position.y < 1.2) this.camera.position.y = 1.2;
         this.camera.lookAt(lookTarget);
     }
 

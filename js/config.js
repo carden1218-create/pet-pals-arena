@@ -77,7 +77,8 @@ export const HEROES = {
 
 export const I18N = {
     zh: {
-        'start': '开始冒险 START',
+        'start': '开始游戏',
+        'play': '开始游戏',
         'quick': '快速匹配',
         'create': '创建房间',
         'join': '加入房间',
@@ -102,7 +103,8 @@ export const I18N = {
         'rng': '射程',
     },
     en: {
-        'start': 'START GAME',
+        'start': 'PLAY',
+        'play': 'PLAY',
         'quick': 'Quick Match',
         'create': 'Create Room',
         'join': 'Join Room',

@@ -27,6 +27,7 @@ export class FX {
         this.getHeroKey = opts.getHeroKey;
         this.heroColors = opts.heroColors;
         this.heroWords = opts.heroWords;
+        this.localSlot = 0;
 
         this.objects = [];
         this.texCache = new Map();
@@ -145,16 +146,52 @@ export class FX {
     }
 
     outline(mesh, thick = 0.04) {
-        const out = mesh.clone();
-        out.material = new THREE.MeshBasicMaterial({ color: '#2a1f36', side: THREE.BackSide });
-        out.onBeforeRender = (renderer, scene, camera, geometry, material) => {
-            material.onBeforeCompile = (shader) => {
-                shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', 
-                    `vec3 transformed = position + normal * ${thick};`);
-            };
+        const mat = new THREE.MeshBasicMaterial({ color: '#2a1f36', side: THREE.BackSide });
+        mat.onBeforeCompile = (shader) => {
+            shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>',
+                `vec3 transformed = position + normal * ${thick.toFixed(3)};`);
         };
+        const out = new THREE.Mesh(mesh.geometry, mat);
+        out.renderOrder = -1;
+        out.raycast = () => {};
         mesh.add(out);
         return out;
+    }
+
+    fadeNearCamera(obj, radius = 3.2) {
+        const camPos = this.camera.position;
+        const objPos = new THREE.Vector3();
+        obj.getWorldPosition(objPos);
+        const localHeroPos = this.getHeroPos ? this.getHeroPos(this.localSlot) : null;
+        
+        const dCam = Math.sqrt((camPos.x - objPos.x)**2 + (camPos.z - objPos.z)**2);
+        const dHero = localHeroPos ? Math.sqrt((localHeroPos.x - objPos.x)**2 + (localHeroPos.z - objPos.z)**2) : 999;
+        
+        let between = false;
+        if (localHeroPos) {
+            const vCam = new THREE.Vector3(camPos.x, 0, camPos.z);
+            const vHero = new THREE.Vector3(localHeroPos.x, 0, localHeroPos.z);
+            const vObj = new THREE.Vector3(objPos.x, 0, objPos.z);
+            const line = new THREE.Line3(vCam, vHero);
+            const closest = new THREE.Vector3();
+            line.closestPointToPoint(vObj, true, closest);
+            const dLine = closest.distanceTo(vObj);
+            const totalDist = vCam.distanceTo(vHero);
+            const objDist = vCam.distanceTo(vObj);
+            if (dLine < radius * 0.8 && objDist < totalDist) {
+                between = true;
+            }
+        }
+
+        const shouldFade = dCam < radius || dHero < radius || between;
+        const alpha = shouldFade ? 0.3 : 1.0;
+        obj.traverse(c => {
+            if (c.isMesh && c.material) {
+                c.material.transparent = alpha < 1.0;
+                c.material.depthWrite = alpha >= 1.0;
+                c.material.opacity = Math.min(c.material.opacity || 1, alpha);
+            }
+        });
     }
 
     starburst(pos, opts = {}) {
@@ -316,6 +353,40 @@ export class FX {
             const h = HERO_FX[heroKey];
             if (h && h[ev.skill]) h[ev.skill](this, ctx);
             else this.starburst(casterPos, { colors: [colors.main, colors.mid, '#fff'] });
+
+            const skill = ev.skill;
+            if (skill === 'q' || skill === 'r') {
+                this.shockwave(casterPos, { color: colors.main, radius: 2.2, life: 0.4, thickness: 0.25 });
+                this.particles(casterPos, { count: 14, color: colors.mid, speed: 6, gravity: 5, shape: 'star', life: 0.5, size: 0.4 });
+                this.shake(0.6, 0.15);
+            } else if (skill === 'e') {
+                this.flash(colors.core || colors.main, 0.35);
+                this.shake(1.4, 0.3);
+
+                const pillarGeo = new THREE.CylinderGeometry(0.5, 0.9, 6, 16, 1, true);
+                const pillarMat = new THREE.MeshBasicMaterial({ color: colors.core || '#ffffff', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+                const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+                pillar.position.copy(casterPos).y += 3;
+                this.add(pillar, 0.6, (dt, t) => {
+                    const s = 0.3 + 1.1 * (t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8);
+                    pillar.scale.set(s, 1, s);
+                    pillar.material.opacity = 0.9 * (1 - t);
+                });
+
+                this.shockwave(casterPos, { color: colors.main, radius: 4.5, life: 0.6, thickness: 0.3 });
+                this.shockwave(casterPos, { color: colors.mid, radius: 3.8, life: 0.5, thickness: 0.25 });
+                this.particles(casterPos, { count: 30, color: colors.main, speed: 8, gravity: 10, shape: 'star', life: 0.7, size: 0.6 });
+
+                const chosenWord = words[Math.abs((ev.seed|0)) % words.length];
+                this.comicWord(chosenWord, casterPos.clone().add(new THREE.Vector3(0, 2.6, 0)), colors.core || '#fff', colors.wordOl || '#2a1f36', 1.6);
+
+                const triggerPos = targetPos ? targetPos.clone() : casterPos.clone();
+                // Immediate or delayed target impact for ultimate
+                this.starburst(triggerPos, { colors: [colors.outline, colors.main, colors.core || '#fff'], size: 3, life: 0.6 });
+                this.shockwave(triggerPos, { color: colors.core || '#fff', radius: 3.5, life: 0.6, thickness: 0.3 });
+            } else if (skill === 'atk') {
+                this.starburst(casterPos, { colors: [colors.main, '#ffffff'], size: 0.8, life: 0.3 });
+            }
         } catch (e) { console.error(e); }
     }
 

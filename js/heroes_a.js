@@ -40,8 +40,8 @@ export const BUILDERS_A = {
         const belly = KIT.surfacePatch({ surface }, 0, 0.28, 0.18, 0.18, '#ffffff');
         body.add(belly);
 
-        const bolt = KIT.bolt('#2f8ff0'); bolt.scale.set(1.1, 1.1, 1);
-        bolt.position.set(0, 1.25, 0); bolt.rotation.y = Math.PI/2; body.add(bolt);
+        const bolt = KIT.bolt('#2f8ff0'); bolt.scale.set(0.55, 0.55, 1);
+        bolt.position.set(0, 1.05, -0.05); bolt.rotation.set(-0.35, Math.PI/2, 0); body.add(bolt);
 
         const eyes = [KIT.eye({ iris: '#2f8ff0', size: 0.18 }), KIT.eye({ iris: '#2f8ff0', size: 0.18 })];
         KIT.place(eyes[0], { surface }, 0.92, 0.65, 0.04); KIT.place(eyes[1], { surface }, 0.08, 0.65, 0.04);
