@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Pet Pals Arena — FX Gallery</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #fdf6de; font-family: "Fredoka", "Noto Sans SC", system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 8; }
+  #hud {
+    position: fixed; top: 12px; left: 12px; z-index: 10;
+    display: flex; flex-direction: column; gap: 6px;
+    pointer-events: none;
+  }
+  #badge {
+    display: inline-block; background: rgba(42,31,54,0.88); color: #fff8dc;
+    border: 3px solid #ffe44a; border-radius: 14px; padding: 6px 14px;
+    font-size: 16px; font-weight: 800; letter-spacing: 0.4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+  }
+  #stats {
+    display: inline-block; background: rgba(42,31,54,0.72); color: #c8f4ff;
+    border-radius: 10px; padding: 4px 10px; font-size: 12px; font-family: monospace;
+  }
+  #controls {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 12;
+    display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+    background: rgba(42,31,54,0.82); padding: 8px 12px; border-radius: 14px;
+    border: 2px solid #fff3d1;
+  }
+  #controls button {
+    border: 2px solid #2a1f36; border-radius: 8px; padding: 5px 10px; cursor: pointer;
+    font-weight: 700; font-size: 13px; background: #fff3d1; color: #2a1f36;
+  }
+  #controls button.active { background: #ffe44a; }
+  body.clean #controls { display: none; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="flash"></div>
+<div id="hud">
+  <div id="badge">FX Gallery</div>
+  <div id="stats">objs: 0 | pts: 0</div>
+</div>
+<div id="controls"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { HEROES, HERO_ORDER } from './js/config.js';
+import { createHero } from './js/models.js';
+import { createArena } from './js/arena.js';
+import { FX } from './js/fx.js';
+
+const params = new URLSearchParams(location.search);
+if (params.get('clean') === '1') document.body.classList.add('clean');
+const manualMode = params.get('manual') === '1';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 400);
+const arena = createArena(scene, renderer);
+
+const players = [null, null];
+let activeHeroKey = 'chili';
+let simTime = 0;
+
+const fx = new FX(scene, camera, {
+  getHeroPos: (slot) => players[slot]?.group.position || new THREE.Vector3(),
+  getHeroGroup: (slot) => players[slot]?.group || null,
+  getHeroKey: (slot) => players[slot]?.key || 'chili',
+  heroColors: Object.fromEntries(Object.entries(HEROES).map(([k, v]) => [k, v.colors])),
+  heroWords: Object.fromEntries(Object.entries(HEROES).map(([k, v]) => [k, v.words]))
+});
+
+function setCamera(mode = 'normal') {
+  if (mode === 'wide') {
+    camera.position.set(8.8, 7.6, 11.4);
+    camera.lookAt(0.0, 1.4, -0.8);
+  } else if (mode === 'close') {
+    camera.position.set(5.6, 4.6, 7.4);
+    camera.lookAt(0.0, 1.1, 0.2);
+  } else {
+    camera.position.set(7.4, 6.2, 9.6);
+    camera.lookAt(0.0, 1.2, -0.3);
+  }
+}
+setCamera('normal');
+
+function spawnPair(casterKey, oppKey) {
+  for (let i = 0; i < 2; i++) {
+    if (players[i]) {
+      scene.remove(players[i].group);
+      players[i].hero.dispose();
+      players[i] = null;
+    }
+  }
+  const cHero = createHero(casterKey);
+  cHero.group.position.set(0, 0, 2.8);
+  cHero.group.rotation.y = Math.PI; // facing -Z toward opponent
+  scene.add(cHero.group);
+  players[0] = { hero: cHero, group: cHero.group, key: casterKey };
+
+  const opponent = oppKey || HERO_ORDER[(HERO_ORDER.indexOf(casterKey) + 3) % HERO_ORDER.length];
+  const oHero = createHero(opponent);
+  oHero.group.position.set(0, 0, -2.2);
+  oHero.group.rotation.y = 0; // facing +Z toward caster
+  scene.add(oHero.group);
+  players[1] = { hero: oHero, group: oHero.group, key: opponent };
+  activeHeroKey = casterKey;
+}
+
+const badgeEl = document.getElementById('badge');
+const statsEl = document.getElementById('stats');
+const flashEl = document.getElementById('flash');
+
+function renderFrame() {
+  renderer.render(scene, camera);
+  const sh = fx.getShakeOffset();
+  renderer.domElement.style.transform = `translate(${sh.x.toFixed(2)}px, ${sh.y.toFixed(2)}px)`;
+  const fl = fx.getFlash();
+  flashEl.style.opacity = fl.alpha;
+  flashEl.style.backgroundColor = `#${fl.color.getHexString()}`;
+  const st = fx.getStats();
+  statsEl.textContent = `objs:${st.objects} | pts:${st.totalParticles} (add:${st.addParticles} alp:${st.alphaParticles} inst:${st.instParticles})`;
+}
+
+function stepSim(totalSec, dt = 1 / 60) {
+  let rem = totalSec;
+  while (rem > 1e-6) {
+    const step = Math.min(dt, rem);
+    rem -= step;
+    simTime += step;
+    players.forEach(p => p && p.hero.update(step, { moving: false, alive: true }));
+    arena.update(step, simTime);
+    fx.update(step);
+  }
+  renderFrame();
+}
+
+function triggerSkill(heroKey, skill) {
+  fx.clearAll();
+  spawnPair(heroKey);
+  const h = HEROES[heroKey];
+  const cPos = players[0].group.position.clone();
+  const tPos = players[1].group.position.clone();
+  const ry = Math.atan2(tPos.x - cPos.x, tPos.z - cPos.z);
+
+  if (skill === 'e') setCamera('wide');
+  else if (skill === 'atk') setCamera('close');
+  else setCamera('normal');
+
+  if (skill === 'hit') {
+    badgeEl.textContent = `${h.emoji} ${h.nameEn} (${h.nameZh}) — HIT CRIT`;
+    fx.playHit({ target: 1, src: 0, dmg: 185, hp: 620, crit: true, x: tPos.x, z: tPos.z, id: heroKey + '_q', seed: 42 }, heroKey);
+    players[1].hero.playAnim('hit');
+  } else if (skill === 'death') {
+    badgeEl.textContent = `${h.emoji} ${h.nameEn} (${h.nameZh}) — K.O. FINISHER`;
+    fx.playHit({ target: 1, src: 0, dmg: 420, hp: 0, crit: true, x: tPos.x, z: tPos.z, id: heroKey + '_e', seed: 77 }, heroKey);
+  } else {
+    const sk = h.skills[skill];
+    const label = skill === 'atk' ? 'J Basic' : skill.toUpperCase();
+    badgeEl.textContent = `${h.emoji} ${h.nameEn} — ${label}: ${sk.nameEn} (${sk.nameZh})`;
+    fx.playCast({ slot: 0, skill, id: heroKey + '_' + skill, x: cPos.x, z: cPos.z, ry, tx: tPos.x, tz: tPos.z, seed: 123 }, cPos, tPos, heroKey);
+    players[0].hero.playAnim(skill === 'e' ? 'ult' : 'attack');
+  }
+}
+
+// Build interactive toolbar for human browsing
+const controls = document.getElementById('controls');
+HERO_ORDER.forEach(hk => {
+  const b = document.createElement('button');
+  b.textContent = `${HEROES[hk].emoji} ${HEROES[hk].nameEn}`;
+  b.onclick = () => {
+    activeHeroKey = hk;
+    triggerSkill(hk, 'e');
+  };
+  controls.appendChild(b);
+});
+['atk', 'q', 'e', 'r', 'hit', 'death'].forEach(sk => {
+  const b = document.createElement('button');
+  b.textContent = sk === 'atk' ? 'J (Basic)' : sk.toUpperCase();
+  b.onclick = () => triggerSkill(activeHeroKey, sk);
+  controls.appendChild(b);
+});
+
+// Sequence auto-runner when not in manual headless mode
+let seqIdx = 0;
+let seqTimer = 0;
+const sequence = [];
+HERO_ORDER.forEach(h => ['atk', 'q', 'e', 'r'].forEach(s => sequence.push([h, s])));
+
+spawnPair('chili');
+renderFrame();
+
+if (!manualMode) {
+  let last = performance.now();
+  const auto = params.get('auto') !== '0';
+  if (auto) {
+    triggerSkill(sequence[0][0], sequence[0][1]);
+  }
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (auto) {
+      seqTimer += dt;
+      if (seqTimer > 2.4) {
+        seqTimer = 0;
+        seqIdx = (seqIdx + 1) % sequence.length;
+        triggerSkill(sequence[seqIdx][0], sequence[seqIdx][1]);
+      }
+    }
+    stepSim(dt, dt);
+  }
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', () => {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderFrame();
+});
+
+window.__fxGallery = {
+  HERO_ORDER,
+  triggerSkill,
+  stepSim,
+  setCamera,
+  renderFrame,
+  clearAll: () => { fx.clearAll(); renderFrame(); },
+  getStats: () => fx.getStats(),
+  getShake: () => fx.getShakeOffset(),
+  benchmark(heroKey = 'taro', skill = 'e', frames = 120) {
+    triggerSkill(heroKey, skill);
+    let maxPts = 0, maxObjs = 0, maxShake = 0;
+    const t0 = performance.now();
+    for (let i = 0; i < frames; i++) {
+      stepSim(1 / 60, 1 / 60);
+      const st = fx.getStats();
+      if (st.totalParticles > maxPts) maxPts = st.totalParticles;
+      if (st.objects > maxObjs) maxObjs = st.objects;
+      const sh = fx.getShakeOffset();
+      maxShake = Math.max(maxShake, Math.abs(sh.x), Math.abs(sh.y));
+    }
+    const elapsedMs = performance.now() - t0;
+    // Advance 8s more to verify complete cleanup/disposal
+    stepSim(8.0, 1 / 30);
+    const afterStats = fx.getStats();
+    return { heroKey, skill, frames, totalMs: +elapsedMs.toFixed(1), msPerFrame: +(elapsedMs / frames).toFixed(2), maxPts, maxObjs, maxShake: +maxShake.toFixed(2), afterStats };
+  }
+};
+window.__ready = true;
+</script>
+</body>
+</html>
