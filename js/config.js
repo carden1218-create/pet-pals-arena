@@ -4,7 +4,7 @@ export const HEROES = {
     chili: {
         key: 'chili', nameZh: '椒椒鼠', nameEn: 'Chili', emoji: '🌶️', element: 'fire',
         colors: { main: '#ff4b1f', belly: '#fff3d1', accent: '#4bb842', outline: '#2a1f36', proj: '#ffcd3c', core: '#fff', burst: '#ff9a44', wordOl: '#541c10', mid: '#ff8a2d' },
-        moveSpd: 4.4, range: 3.35, atkRate: 0.56, dmg: 26, maxHp: 1150, melee: false,
+        moveSpd: 4.4, range: 3.35, atkRate: 0.56, dmg: 26, maxHp: 2300, melee: false,
         words: ['BURN!', 'HOT!', 'Sizzle!', 'SPICY!'],
         skills: {
             atk: { id: 'atk', nameZh: '火焰连珠', nameEn: 'Fire Bolts', descZh: '发射连串的小火球，命中时造成持续燃烧。', descEn: 'Shoots a series of fire bolts that apply burn on hit.' },
@@ -16,7 +16,7 @@ export const HEROES = {
     lemon: {
         key: 'lemon', nameZh: '闪电鸡', nameEn: 'Lemon', emoji: '⚡', element: 'lightning',
         colors: { main: '#ffe44a', belly: '#ffffff', accent: '#269ef5', outline: '#2a1f36', proj: '#fff', core: '#269ef5', burst: '#fff', wordOl: '#123154', mid: '#ffd54a' },
-        moveSpd: 4.9, range: 3.75, atkRate: 0.92, dmg: 38, maxHp: 1050, melee: false,
+        moveSpd: 4.9, range: 3.75, atkRate: 0.92, dmg: 38, maxHp: 2100, melee: false,
         words: ['ZAP!', 'SHOCK!', 'CRACK!', 'VOLT!'],
         skills: {
             atk: { id: 'atk', nameZh: '天雷劈击', nameEn: 'Thunder Strike', descZh: '召唤一道落雷瞬间击中目标。', descEn: 'Calls down a sudden lightning bolt to strike the target.' },
@@ -28,7 +28,7 @@ export const HEROES = {
     blueberry: {
         key: 'blueberry', nameZh: '蓝莓枭', nameEn: 'Blueberry', emoji: '🫐', element: 'frost',
         colors: { main: '#3c7cf5', belly: '#ffffff', accent: '#80d8ff', outline: '#2a1f36', proj: '#80d8ff', core: '#fff', burst: '#80d8ff', wordOl: '#101e54', mid: '#5692ff' },
-        moveSpd: 4.2, range: 3.45, atkRate: 0.62, dmg: 25, maxHp: 1100, melee: false,
+        moveSpd: 4.2, range: 3.45, atkRate: 0.62, dmg: 25, maxHp: 2200, melee: false,
         words: ['FREEZE!', 'COLD!', 'CHILL!', 'ICE!'],
         skills: {
             atk: { id: 'atk', nameZh: '冰霜溅射', nameEn: 'Ice Shard', descZh: '发射冰锥并在命中时爆炸减速周围敌人。', descEn: 'Fires an ice shard that splashes and slows enemies on hit.' },
@@ -40,7 +40,7 @@ export const HEROES = {
     coco: {
         key: 'coco', nameZh: '椰椰獭', nameEn: 'Coco', emoji: '💧', element: 'water',
         colors: { main: '#2d9cff', belly: '#fff3d1', accent: '#4bb842', outline: '#2a1f36', proj: '#fff', core: '#2d9cff', burst: '#fff', wordOl: '#103454', mid: '#5cb0ff' },
-        moveSpd: 4.7, range: 3.35, atkRate: 0.68, dmg: 24, maxHp: 1150, melee: false,
+        moveSpd: 4.7, range: 3.35, atkRate: 0.68, dmg: 24, maxHp: 2300, melee: false,
         words: ['WAVE!', 'CRASH!', 'SPLASH!', 'SOAK!'],
         skills: {
             atk: { id: 'atk', nameZh: '水浪击退', nameEn: 'Water Splash', descZh: '吐出水球造成轻微击退与减速。', descEn: 'Spits a water splash that causes minor knockback and slow.' },
@@ -52,7 +52,7 @@ export const HEROES = {
     taro: {
         key: 'taro', nameZh: '芋岩熊', nameEn: 'Taro', emoji: '🪨', element: 'rock',
         colors: { main: '#9c8270', belly: '#f7d8ff', accent: '#a456ff', outline: '#2a1f36', proj: '#8c7464', core: '#fff', burst: '#9c8270', wordOl: '#3a2b1f', mid: '#bfa99b' },
-        moveSpd: 4.1, range: 3.40, atkRate: 0.56, dmg: 46, maxHp: 1400, melee: false,
+        moveSpd: 4.1, range: 3.40, atkRate: 0.56, dmg: 46, maxHp: 2800, melee: false,
         words: ['SMASH!', 'CRUSH!', 'QUAKE!', 'ROCK!'],
         skills: {
             atk: { id: 'atk', nameZh: '巨岩震击', nameEn: 'Rock Fall', descZh: '投掷岩石在目标处造成震地伤害。', descEn: 'Hurls rocks that fall from above to deal area damage.' },
@@ -64,7 +64,7 @@ export const HEROES = {
     chestnut: {
         key: 'chestnut', nameZh: '刺栗剑圣', nameEn: 'Chestnut', emoji: '⚔️', element: 'slash',
         colors: { main: '#8c7464', belly: '#fff3d1', accent: '#5cf2ff', outline: '#2a1f36', proj: '#5cf2ff', core: '#fff', burst: '#5cf2ff', wordOl: '#1f2e3a', mid: '#a68c7c' },
-        moveSpd: 5.0, range: 2.55, atkRate: 0.50, dmg: 34, maxHp: 1300, melee: true,
+        moveSpd: 5.0, range: 2.55, atkRate: 0.50, dmg: 34, maxHp: 2600, melee: true,
         words: ['SLASH!', 'SWIFT!', 'CUT!', 'OH!'],
         skills: {
             atk: { id: 'atk', nameZh: '近战剑舞', nameEn: 'Sword Dance', descZh: '快速的近战挥砍，造成扇形伤害。', descEn: 'Quick melee slashes that deal damage in an arc.' },
@@ -76,6 +76,38 @@ export const HEROES = {
 };
 
 export const I18N = {
+    bi: {
+        'start': '开始游戏 PLAY',
+        'play': '开始游戏 PLAY',
+        'quick': '快速匹配 Quick Match',
+        'create': '创建房间 Create',
+        'join': '加入 Join',
+        'practice': '单人练习 Practice',
+        'back': '返回 Back',
+        'rematch': '再来一局 Rematch',
+        'home': '返回主页 Home',
+        'wait_friend': '等待好友加入… Waiting...',
+        'matching': '正在匹配对手… Matching...',
+        'win': '胜利! VICTORY!',
+        'lose': '失败... DEFEAT',
+        'round': '第{n}局 · R{n}',
+        'fight': '开打! FIGHT!',
+        'ko': 'KO!',
+        'draw': '平局! DRAW!',
+        'copied': '已复制! Copied!',
+        'full': '房间已满! Full!',
+        'connecting': '连接中… Connecting...',
+        'hp': '生命 HP',
+        'atk': '攻击 ATK',
+        'spd': '速度 SPD',
+        'rng': '射程 RNG',
+        'elem_fire': '火 FIRE',
+        'elem_lightning': '雷 VOLT',
+        'elem_frost': '冰 FROST',
+        'elem_water': '水 WATER',
+        'elem_rock': '岩 ROCK',
+        'elem_slash': '剑 SLASH',
+    },
     zh: {
         'start': '开始游戏',
         'play': '开始游戏',
@@ -101,6 +133,12 @@ export const I18N = {
         'atk': '攻击',
         'spd': '速度',
         'rng': '射程',
+        'elem_fire': '火',
+        'elem_lightning': '雷',
+        'elem_frost': '冰',
+        'elem_water': '水',
+        'elem_rock': '岩',
+        'elem_slash': '剑',
     },
     en: {
         'start': 'PLAY',
@@ -127,15 +165,22 @@ export const I18N = {
         'atk': 'Atk',
         'spd': 'Spd',
         'rng': 'Rng',
+        'elem_fire': 'FIRE',
+        'elem_lightning': 'VOLT',
+        'elem_frost': 'FROST',
+        'elem_water': 'WATER',
+        'elem_rock': 'ROCK',
+        'elem_slash': 'SLASH',
     }
 };
 
-let currentLang = localStorage.getItem('ppa-lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+let currentLang = localStorage.getItem('ppa-lang') || 'bi';
+if (!I18N[currentLang]) currentLang = 'bi';
 export function getLang() { return currentLang; }
-export function setLang(l) { currentLang = l; localStorage.setItem('ppa-lang', l); }
+export function setLang(l) { currentLang = I18N[l] ? l : 'bi'; localStorage.setItem('ppa-lang', currentLang); }
 export function t(key, vars = {}) {
-    let s = I18N[currentLang][key] || key;
-    for (let k in vars) s = s.replace(`{${k}}`, vars[k]);
+    let s = (I18N[currentLang] && I18N[currentLang][key]) || I18N.bi[key] || key;
+    for (let k in vars) s = s.replaceAll(`{${k}}`, vars[k]);
     return s;
 }
 
@@ -146,4 +191,4 @@ export const SITE_URL = 'https://carden1218-create.github.io/pet-pals-arena/';
 
 export const ROUND_TIME = 90;
 export const ROUNDS_TO_WIN = 2;
-export const ARENA_R = 14;
+export const ARENA_R = 8.2;

@@ -4,15 +4,27 @@
  */
 
 export const HEROES_LITE = {
-    chili: { moveSpd: 4.4, range: 3.35, atkRate: 0.56, dmg: 26, maxHp: 1150, qCd: 5.0, eCd: 9.0, rCd: 7.5 },
-    lemon: { moveSpd: 4.9, range: 3.75, atkRate: 0.92, dmg: 38, maxHp: 1050, qCd: 7.0, eCd: 12.0, rCd: 6.0 },
-    blueberry: { moveSpd: 4.2, range: 3.45, atkRate: 0.62, dmg: 25, maxHp: 1100, qCd: 5.5, eCd: 10.0, rCd: 8.0 },
-    coco: { moveSpd: 4.7, range: 3.35, atkRate: 0.68, dmg: 24, maxHp: 1150, qCd: 5.5, eCd: 10.0, rCd: 7.0 },
-    taro: { moveSpd: 4.1, range: 3.40, atkRate: 0.56, dmg: 46, maxHp: 1400, qCd: 5.2, eCd: 10.5, rCd: 7.5 },
-    chestnut: { moveSpd: 5.0, range: 2.55, atkRate: 0.50, dmg: 34, maxHp: 1300, qCd: 5.5, eCd: 11.0, rCd: 7.5 }
+    chili: { moveSpd: 4.4, range: 3.35, atkRate: 0.56, dmg: 26, maxHp: 2300, qCd: 5.0, eCd: 9.0, rCd: 7.5 },
+    lemon: { moveSpd: 4.9, range: 3.75, atkRate: 0.92, dmg: 38, maxHp: 2100, qCd: 7.0, eCd: 12.0, rCd: 6.0 },
+    blueberry: { moveSpd: 4.2, range: 3.45, atkRate: 0.62, dmg: 25, maxHp: 2200, qCd: 5.5, eCd: 10.0, rCd: 8.0 },
+    coco: { moveSpd: 4.7, range: 3.35, atkRate: 0.68, dmg: 24, maxHp: 2300, qCd: 5.5, eCd: 10.0, rCd: 7.0 },
+    taro: { moveSpd: 4.1, range: 3.40, atkRate: 0.56, dmg: 46, maxHp: 2800, qCd: 5.2, eCd: 10.5, rCd: 7.5 },
+    chestnut: { moveSpd: 5.0, range: 2.55, atkRate: 0.50, dmg: 34, maxHp: 2600, qCd: 5.5, eCd: 11.0, rCd: 7.5 }
 };
 
-const PVP_TUNING = { Q: 3.6, E: 8.0, R: 4.2, CRIT_CHANCE: 0.15, CRIT_MUL: 1.5, ARENA_R: 14 };
+const PVP_TUNING = { Q: 3.6, E: 8.0, R: 4.2, CRIT_CHANCE: 0.15, CRIT_MUL: 1.5, ARENA_R: 8.2 };
+
+const CLASH_CFG = {
+    triggerDist: 2.25,
+    lockDist: 2.15,
+    duration: 2.4,
+    cooldown: 6.5,
+    pushStep: 0.16,
+    mashInterval: 0.08,
+    shoveDist: 4.0,
+    shoveDmg: 95,
+    stunDur: 0.55
+};
 
 export function sanitizeName(s) {
     if (typeof s !== 'string') return 'Pet';
@@ -21,10 +33,19 @@ export function sanitizeName(s) {
 
 export class Sim {
     constructor() {
+        this.clashEnabled = true;
         this.resetMatch();
         this.idCounter = 0;
         this.vidCounter = 0;
+        this.pickupId = 0;
         this.now = 0;
+    }
+
+    setClashEnabled(enabled) {
+        this.clashEnabled = !!enabled;
+        if (!this.clashEnabled && this.clash) {
+            this.clash = null;
+        }
     }
 
     resetMatch() {
@@ -36,6 +57,10 @@ export class Sim {
         this.players = [];
         this.events = [];
         this.volumes = [];
+        this.pickups = [];
+        this.pickupTimer = 5.5;
+        this.clash = null;
+        this.clashCd = 1.5;
         this.now = 0;
         oldPlayers.forEach(p => { if (p) this.addPlayer(p.slot, p.heroKey, p.name); });
         if (this.players.filter(Boolean).length >= 2) {
@@ -49,8 +74,8 @@ export class Sim {
         const def = HEROES_LITE[heroKey] || HEROES_LITE.chili;
         this.players[slot] = {
             slot, heroKey, name: sanitizeName(name),
-            x: 0, z: slot === 0 ? 8 : -8, ry: slot === 0 ? Math.PI : 0,
-            hp: def.maxHp, maxHp: def.maxHp,
+            x: 0, z: slot === 0 ? 4.6 : -4.6, ry: slot === 0 ? Math.PI : 0,
+            hp: def.maxHp, maxHp: def.maxHp, shield: 0,
             cds: { atk: 0, q: 0, e: 0, r: 0 },
             status: {}, immunity: 0, invuln: 0,
             alive: true, moving: false, lastStateT: 0
@@ -69,13 +94,14 @@ export class Sim {
         if (!p || !p.alive || !msg || typeof msg !== 'object') return;
 
         if (msg.t === 'state' && this.phase === 'fight') {
+            if (this.clash) return; // locked in body clash
             if (!Number.isFinite(msg.x) || !Number.isFinite(msg.z)) return;
             const canMove = !(p.status.stun || p.status.freeze || p.status.petrify || p.status.float || p.status.root);
             if (canMove) {
                 const def = HEROES_LITE[p.heroKey];
                 const elapsed = Math.min(0.3, Math.max(0, this.now - p.lastStateT));
-                const slow = p.status.slow ? 0.55 : 1.0;
-                const maxD = (def.moveSpd * slow * elapsed * 1.6) + 0.5;
+                const spdMul = (p.status.slow ? 0.55 : 1.0) * (p.status.haste ? 1.35 : 1.0);
+                const maxD = (def.moveSpd * spdMul * elapsed * 1.6) + 0.5;
                 const dx = msg.x - p.x, dz = msg.z - p.z;
                 const dist = Math.sqrt(dx*dx + dz*dz);
                 if (dist > maxD && dist > 0) {
@@ -90,7 +116,13 @@ export class Sim {
             p.ry = msg.ry || 0;
             p.moving = !!msg.moving;
             p.lastStateT = this.now;
+        } else if (msg.t === 'clashMash' && this.phase === 'fight') {
+            this.handleClashMash(slot);
         } else if (msg.t === 'cast' && this.phase === 'fight') {
+            if (this.clash) {
+                if (msg.slot === 'atk') this.handleClashMash(slot);
+                return;
+            }
             this.handleCast(slot, msg.slot, msg.ry, msg.tx, msg.tz);
         }
     }
@@ -225,6 +257,8 @@ export class Sim {
             this.timer -= dt;
             if (this.timer <= 0) { this.endRound(); }
             this.updateCombat(dt);
+            this.updatePickups(dt);
+            this.updateClash(dt);
         }
 
         for (const p of this.players) {
@@ -232,10 +266,157 @@ export class Sim {
             for (const k in p.cds) p.cds[k] = Math.max(0, p.cds[k] - dt);
             for (const k in p.status) {
                 p.status[k] = Math.max(0, p.status[k] - dt);
-                if (p.status[k] <= 0) delete p.status[k];
+                if (p.status[k] <= 0) {
+                    delete p.status[k];
+                    if (k === 'shield') p.shield = 0;
+                }
             }
             if (p.immunity > 0) p.immunity -= dt;
             if (p.invuln > 0) p.invuln -= dt;
+        }
+    }
+
+    // --- M3: Server-Authoritative Arena Pickups ---
+
+    spawnPickup(kind, x, z) {
+        const k = kind || 'heal';
+        let px = x, pz = z;
+        if (!Number.isFinite(px) || !Number.isFinite(pz)) {
+            for (let attempt = 0; attempt < 10; attempt++) {
+                const ang = Math.random() * Math.PI * 2;
+                const rad = 1.8 + Math.random() * 4.2;
+                px = Math.cos(ang) * rad;
+                pz = Math.sin(ang) * rad;
+                const tooClose = this.players.some(p => p && Math.hypot(p.x - px, p.z - pz) < 2.2)
+                    || this.pickups.some(it => Math.hypot(it.x - px, it.z - pz) < 2.0);
+                if (!tooClose) break;
+            }
+        }
+        const item = { id: ++this.pickupId, kind: k, x: px, z: pz };
+        this.pickups.push(item);
+        return item;
+    }
+
+    updatePickups(dt) {
+        this.pickupTimer -= dt;
+        if (this.pickupTimer <= 0) {
+            this.pickupTimer = 7.5;
+            if (this.pickups.length < 2) {
+                const r = Math.random();
+                const kind = r < 0.65 ? 'heal' : (r < 0.85 ? 'speed' : 'shield');
+                this.spawnPickup(kind);
+            }
+        }
+        for (let i = this.pickups.length - 1; i >= 0; i--) {
+            const it = this.pickups[i];
+            let collector = null;
+            let bestD = 1.55;
+            for (const p of this.players) {
+                if (!p || !p.alive) continue;
+                const d = Math.hypot(p.x - it.x, p.z - it.z);
+                if (d < bestD) { bestD = d; collector = p; }
+            }
+            if (collector) {
+                let amount = 0;
+                if (it.kind === 'heal') {
+                    amount = Math.round(collector.maxHp * 0.18);
+                    collector.hp = Math.min(collector.maxHp, collector.hp + amount);
+                } else if (it.kind === 'speed') {
+                    collector.status.haste = 4.5;
+                    amount = 35;
+                } else if (it.kind === 'shield') {
+                    amount = Math.round(collector.maxHp * 0.16);
+                    collector.shield = amount;
+                    collector.status.shield = 6.5;
+                }
+                this.emit({ e: 'pickup', id: it.id, kind: it.kind, slot: collector.slot, x: it.x, z: it.z, amount });
+                this.pickups.splice(i, 1);
+            }
+        }
+    }
+
+    // --- M4: Toggleable Body Clash (对撞) ---
+
+    startClash() {
+        const p0 = this.players[0], p1 = this.players[1];
+        if (!this.clashEnabled || !p0 || !p1 || !p0.alive || !p1.alive || this.clash) return false;
+        const dx = p1.x - p0.x, dz = p1.z - p0.z;
+        const d = Math.hypot(dx, dz) || 1;
+        const ax = dx / d, az = dz / d;
+        const mx = (p0.x + p1.x) * 0.5, mz = (p0.z + p1.z) * 0.5;
+        this.clash = { progress: 0, timer: CLASH_CFG.duration, mx, mz, ax, az, lastMash: [-1, -1] };
+        this._syncClashPositions();
+        this.emit({ e: 'clashStart', x: mx, z: mz });
+        return true;
+    }
+
+    _syncClashPositions() {
+        if (!this.clash) return;
+        const p0 = this.players[0], p1 = this.players[1];
+        const half = CLASH_CFG.lockDist * 0.5;
+        const shift = -this.clash.progress * 0.55; // p0 pushes toward +a when progress < 0
+        const cx = this.clash.mx + this.clash.ax * shift;
+        const cz = this.clash.mz + this.clash.az * shift;
+        p0.x = cx - this.clash.ax * half; p0.z = cz - this.clash.az * half;
+        p1.x = cx + this.clash.ax * half; p1.z = cz + this.clash.az * half;
+        this.clamp(p0); this.clamp(p1);
+        p0.ry = Math.atan2(this.clash.ax, this.clash.az);
+        p1.ry = Math.atan2(-this.clash.ax, -this.clash.az);
+        p0.moving = false; p1.moving = false;
+        this.emit({ e: 'pos', slot: 0, x: p0.x, z: p0.z, ry: p0.ry });
+        this.emit({ e: 'pos', slot: 1, x: p1.x, z: p1.z, ry: p1.ry });
+    }
+
+    handleClashMash(slot) {
+        if (!this.clash) return;
+        if (this.now - this.clash.lastMash[slot] < CLASH_CFG.mashInterval) return;
+        this.clash.lastMash[slot] = this.now;
+        this.clash.progress = Math.max(-1, Math.min(1, this.clash.progress + (slot === 0 ? -CLASH_CFG.pushStep : CLASH_CFG.pushStep)));
+        this._syncClashPositions();
+        this.emit({ e: 'clashPulse', slot, progress: this.clash.progress, x: this.clash.mx, z: this.clash.mz });
+        if (Math.abs(this.clash.progress) >= 1) {
+            this._finishClash();
+        }
+    }
+
+    _finishClash() {
+        if (!this.clash) return;
+        const c = this.clash;
+        this.clash = null;
+        this.clashCd = CLASH_CFG.cooldown;
+        const winner = c.progress <= 0 ? 0 : 1;
+        const loser = 1 - winner;
+        const pW = this.players[winner], pL = this.players[loser];
+        if (pW && pL && pL.alive) {
+            const dir = winner === 0 ? 1 : -1;
+            pL.x += c.ax * dir * CLASH_CFG.shoveDist;
+            pL.z += c.az * dir * CLASH_CFG.shoveDist;
+            this.clamp(pL);
+            this.emit({ e: 'pos', slot: loser, x: pL.x, z: pL.z });
+            this.emit({ e: 'clashEnd', winner, loser, x: c.mx, z: c.mz });
+            this.applyDmg(winner, loser, CLASH_CFG.shoveDmg, { kind: 'stun', dur: CLASH_CFG.stunDur }, 0, 0, 'clash_shove');
+        }
+    }
+
+    updateClash(dt) {
+        if (!this.clashEnabled) return;
+        if (this.clashCd > 0) this.clashCd = Math.max(0, this.clashCd - dt);
+        const p0 = this.players[0], p1 = this.players[1];
+        if (!p0 || !p1 || !p0.alive || !p1.alive) {
+            this.clash = null;
+            return;
+        }
+        if (this.clash) {
+            this.clash.timer -= dt;
+            if (this.clash.timer <= 0) this._finishClash();
+            return;
+        }
+        if (this.clashCd > 0) return;
+        const blocked = (p) => !!(p.status.stun || p.status.freeze || p.status.petrify || p.status.float);
+        if (blocked(p0) || blocked(p1)) return;
+        const dist = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+        if (dist < CLASH_CFG.triggerDist) {
+            this.startClash();
         }
     }
 
@@ -311,16 +492,26 @@ export class Sim {
         if (!tgt || !tgt.alive || dmg <= 0) return;
         let d = dmg, crit = Math.random() < PVP_TUNING.CRIT_CHANCE;
         if (crit) d *= PVP_TUNING.CRIT_MUL;
-        tgt.hp -= Math.floor(d);
-        if (k) { const a = Math.atan2(tgt.x - src.x, tgt.z - src.z); tgt.x += Math.sin(a)*k; tgt.z += Math.cos(a)*k; this.clamp(tgt); this.emit({e:'pos',slot:tgtS,x:tgt.x,z:tgt.z}); }
+        const totalDmg = Math.floor(d);
+        let rem = totalDmg;
+        if (tgt.shield > 0) {
+            const absorbed = Math.min(tgt.shield, rem);
+            tgt.shield -= absorbed;
+            rem -= absorbed;
+            if (tgt.shield <= 0) delete tgt.status.shield;
+        }
+        tgt.hp -= rem;
+        // M1: Always apply subtle tactile knockback on hit unless overridden by pull/k
+        const kb = k || (!pull && sid !== 'clash_shove' ? (crit ? 0.55 : 0.28) : 0);
+        if (kb) { const a = Math.atan2(tgt.x - src.x, tgt.z - src.z); tgt.x += Math.sin(a)*kb; tgt.z += Math.cos(a)*kb; this.clamp(tgt); this.emit({e:'pos',slot:tgtS,x:tgt.x,z:tgt.z}); }
         if (pull) { const a = Math.atan2(src.x - tgt.x, src.z - tgt.z); tgt.x += Math.sin(a)*pull; tgt.z += Math.cos(a)*pull; this.clamp(tgt); this.emit({e:'pos',slot:tgtS,x:tgt.x,z:tgt.z}); }
-        const ev = { e: 'hit', target: tgtS, src: srcS, dmg: Math.floor(d), hp: tgt.hp, crit, x: tgt.x, z: tgt.z, id: sid };
+        const ev = { e: 'hit', target: tgtS, src: srcS, dmg: totalDmg, hp: tgt.hp, crit, x: tgt.x, z: tgt.z, id: sid };
         if (st && tgt.immunity <= 0) {
             const dur = Math.min(st.dur, 1.6); tgt.status[st.kind] = dur; ev.status = { kind: st.kind, dur };
             if (['stun', 'freeze', 'petrify', 'float'].includes(st.kind)) tgt.immunity = dur + 2.5;
         }
         this.emit(ev);
-        if (tgt.hp <= 0) { tgt.hp = 0; tgt.alive = false; this.emit({ e: 'ko', slot: tgtS }); this.endRound(srcS); }
+        if (tgt.hp <= 0) { tgt.hp = 0; tgt.alive = false; this.clash = null; this.emit({ e: 'ko', slot: tgtS }); this.endRound(srcS); }
     }
 
     clamp(p) {
@@ -343,8 +534,9 @@ export class Sim {
 
     nextRound() {
         this.round++; this.phase = 'countdown'; this.timer = 3; this.volumes = [];
+        this.pickups = []; this.pickupTimer = 5.5; this.clash = null; this.clashCd = 1.5;
         this.players.forEach(p => {
-            p.hp = p.maxHp; p.alive = true; p.x = 0; p.z = p.slot === 0 ? 8 : -8;
+            p.hp = p.maxHp; p.shield = 0; p.alive = true; p.x = 0; p.z = p.slot === 0 ? 4.6 : -4.6;
             p.ry = p.slot === 0 ? Math.PI : 0; p.cds = { atk: 0, q: 0, e: 0, r: 0 };
             p.status = {}; p.immunity = 0; p.invuln = 0; p.lastStateT = this.now;
         });
@@ -357,9 +549,11 @@ export class Sim {
     snapshot() {
         return {
             phase: this.phase, round: this.round, timeLeft: Math.ceil(this.timer), score: [...this.score],
+            pickups: this.pickups.map(it => ({ id: it.id, kind: it.kind, x: it.x, z: it.z })),
+            clash: this.clash ? { progress: this.clash.progress, timer: Number(this.clash.timer.toFixed(2)), x: this.clash.mx, z: this.clash.mz } : null,
             players: this.players.map(p => p ? {
                 slot: p.slot, hero: p.heroKey, name: p.name, x: p.x, z: p.z, ry: p.ry,
-                moving: p.moving, hp: p.hp, maxHp: p.maxHp, cds: { ...p.cds }, status: { ...p.status }, alive: p.alive
+                moving: p.moving, hp: p.hp, maxHp: p.maxHp, shield: p.shield || 0, cds: { ...p.cds }, status: { ...p.status }, alive: p.alive
             } : null)
         };
     }

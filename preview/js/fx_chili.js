@@ -10,59 +10,100 @@ import * as THREE from 'three';
 
 export const CHILI_FX = {
     atk(fx, ctx) {
-        const start = ctx.casterPos.clone().add(new THREE.Vector3(0, 0.95, 0));
+        // K1: Triple-volley of FAT flaming fireballs with roaring ember tails & blazing 3D fire-tongue splash (zero generic white starburst!)
+        const start = ctx.casterPos.clone().add(new THREE.Vector3(0, 1.25, 0));
         const forward = new THREE.Vector3(Math.sin(ctx.ry), 0, Math.cos(ctx.ry));
+        const right = new THREE.Vector3(Math.cos(ctx.ry), 0, -Math.sin(ctx.ry));
+        const tgtDist = ctx.targetPos ? THREE.MathUtils.clamp(ctx.casterPos.distanceTo(ctx.targetPos), 2.8, 6.2) : 4.5;
 
-        // Anticipation muzzle flare
-        fx.glow(start, { color: '#ff9624', size: 2.2, life: 0.22 });
-        fx.emitAdd(start, { count: 10, frame: 1, color: '#ffe44a', colorEnd: '#ff3b14', speed: 4.5, up: 1.5, gravity: -2, size: 0.45, life: 0.28, dir: forward });
+        // Anticipation fiery muzzle ring
+        fx.shockwave(ctx.casterPos, { color: '#ff3b10', innerColor: '#ffe438', radius: 2.2, life: 0.35 });
+        fx.emitAdd(start, { count: 16, frame: 1, color: '#ffe438', colorEnd: '#ff2800', speed: 6.5, up: 2.5, gravity: -2, size: 0.65, life: 0.36, dir: forward });
 
-        // Sculpted blazing fireball comet with layered flame crown & glowing core
-        const proj = new THREE.Group();
-        const outer = new THREE.Mesh(fx.geos.sphere, fx.toon('#ff3b14', { emissive: '#ff4b1f', emissiveIntensity: 0.65 }));
-        outer.scale.set(0.55, 0.5, 0.72);
-        fx.outline(outer, 0.045, '#3a1108');
-        proj.add(outer);
+        const volley = [
+            { delay: 0.00, offX: 0.0, sc: 1.45, angOff: 0.00, spd: 11.5 },
+            { delay: 0.07, offX: -0.55, sc: 1.05, angOff: -0.08, spd: 12.2 },
+            { delay: 0.13, offX: 0.55, sc: 1.05, angOff: 0.08, spd: 12.2 },
+        ];
 
-        const core = new THREE.Mesh(fx.geos.sphere, new THREE.MeshBasicMaterial({ color: '#fff3a0' }));
-        core.scale.set(0.32, 0.32, 0.45);
-        core.position.z = 0.14;
-        proj.add(core);
+        volley.forEach((v, idx) => {
+            fx.delay(v.delay, () => {
+                const proj = new THREE.Group();
+                const outer = new THREE.Mesh(fx.geos.sphere, fx.toon('#ff2e00', { emissive: '#ff5214', emissiveIntensity: 0.72 }));
+                outer.scale.set(0.68 * v.sc, 0.64 * v.sc, 0.92 * v.sc);
+                fx.outline(outer, 0.052, '#3a0e06');
+                proj.add(outer);
 
-        const tailMat = fx.assets.makeVortexMaterial({ colorA: '#ff3b14', colorB: '#ffe94a', ink: '#4a1208', speed: 9, twist: 6, additive: true, opacity: 0.95 });
-        const tail = new THREE.Mesh(fx.geos.funnel, tailMat);
-        tail.rotation.x = -Math.PI / 2;
-        tail.position.z = -0.85;
-        tail.scale.set(0.52, 1.55, 0.52);
-        proj.add(tail);
+                const mid = new THREE.Mesh(fx.geos.flame, fx.toon('#ff8814', { emissive: '#ffaa18', emissiveIntensity: 0.7 }));
+                mid.rotation.x = -Math.PI / 2;
+                mid.position.z = -0.35 * v.sc;
+                mid.scale.set(0.75 * v.sc, 1.35 * v.sc, 0.75 * v.sc);
+                fx.outline(mid, 0.035, '#4a1208');
+                proj.add(mid);
 
-        const maxDist = 4.2;
-        fx.projectile({
-            from: start,
-            dir: ctx.ry,
-            speed: 14,
-            maxDist,
-            mesh: proj,
-            update: (dt) => {
-                tailMat.uniforms.uTime.value += dt;
-                outer.rotation.z += dt * 14;
-                fx.emitAdd(proj.position, { count: 2, frame: 1, color: '#ffaa24', colorEnd: '#ff2e00', speed: 1.8, up: 1.6, gravity: -3.5, size: 0.55, sizeEnd: 0.12, life: 0.32 });
-                if (Math.random() < 0.65) {
-                    fx.emitAlpha(proj.position, { count: 1, frame: 0, color: '#3b241c', colorEnd: '#221410', speed: 1.2, up: 1.5, gravity: -1.5, size: 0.42, sizeEnd: 0.85, life: 0.45, alpha: 0.45 });
-                }
-            },
-            onArrive: (hitPos) => {
-                const gPos = new THREE.Vector3(hitPos.x, 0.04, hitPos.z);
-                fx.starburst(hitPos, { colors: ['#3a1108', '#ff3b14', '#ffe44a'], size: 3.3, life: 0.4 });
-                fx.glow(hitPos, { color: '#ff7b1c', size: 4.5, life: 0.35 });
-                fx.shockwave(gPos, { color: '#ff4810', innerColor: '#ffe94a', radius: 2.7, life: 0.42, heightRing: true });
-                fx.decal(gPos, { kind: 'scorch', radius: 1.75, life: 2.6, opacity: 0.78 });
-                fx.emitAdd(hitPos, { count: 34, frame: 1, color: '#ffe44a', colorEnd: '#ff2e00', speed: 8.5, up: 5, gravity: -2, size: 0.72, life: 0.52 });
-                fx.emitAdd(hitPos, { count: 20, frame: 2, color: '#fff3a0', colorEnd: '#ff5214', speed: 11, up: 6, gravity: 9, size: 0.48, life: 0.58 });
-                fx.lightPulse(hitPos, '#ff6a1a', 8.5, 12, 0.32);
-            }
+                const core = new THREE.Mesh(fx.geos.sphere, new THREE.MeshBasicMaterial({ color: '#fff080' }));
+                core.scale.set(0.38 * v.sc, 0.38 * v.sc, 0.52 * v.sc);
+                core.position.z = 0.22 * v.sc;
+                proj.add(core);
+
+                const tailMat = fx.assets.makeVortexMaterial({ colorA: '#ff2800', colorB: '#ffe638', ink: '#4a1006', speed: 12, twist: 6, additive: false, opacity: 0.92 });
+                const tail = new THREE.Mesh(fx.geos.funnel, tailMat);
+                tail.rotation.x = -Math.PI / 2;
+                tail.position.z = -1.15 * v.sc;
+                tail.scale.set(0.68 * v.sc, 2.0 * v.sc, 0.68 * v.sc);
+                proj.add(tail);
+
+                const spawnPos = start.clone().addScaledVector(right, v.offX);
+                fx.projectile({
+                    from: spawnPos,
+                    dir: ctx.ry + v.angOff,
+                    speed: v.spd,
+                    maxDist: tgtDist,
+                    mesh: proj,
+                    update: (dt) => {
+                        tailMat.uniforms.uTime.value += dt;
+                        outer.rotation.z += dt * 14;
+                        mid.rotation.y += dt * 16;
+                        fx.emitAdd(proj.position, { count: 3, frame: 1, color: '#ffae18', colorEnd: '#ff2200', speed: 2.5, up: 2.2, gravity: -3.5, size: 0.75 * v.sc, sizeEnd: 0.15, life: 0.38 });
+                        if (Math.random() < 0.75) {
+                            fx.emitAlpha(proj.position, { count: 2, frame: 0, color: '#422218', colorEnd: '#1e100c', speed: 1.5, up: 2.0, gravity: -1.5, size: 0.55, sizeEnd: 1.05, life: 0.48, alpha: 0.52 });
+                        }
+                    },
+                    onArrive: (hitPos) => {
+                        const gPos = new THREE.Vector3(hitPos.x, 0.04, hitPos.z);
+                        // Blazing 3D Fire-Tongue Splash Crown (unmistakably fiery, zero white starburst!)
+                        const crown = new THREE.Group();
+                        crown.position.copy(gPos);
+                        const tongueCount = idx === 0 ? 7 : 4;
+                        for (let k = 0; k < tongueCount; k++) {
+                            const a = (k / tongueCount) * Math.PI * 2 + idx * 0.4;
+                            const fl = new THREE.Mesh(fx.geos.flame, fx.toon(k % 2 ? '#ff3800' : '#ff9810', { emissive: '#ff5210', emissiveIntensity: 0.75 }));
+                            fl.position.set(Math.cos(a) * (idx === 0 ? 0.95 : 0.6), 0.75, Math.sin(a) * (idx === 0 ? 0.95 : 0.6));
+                            fl.scale.set(0.65 * v.sc, 1.35 * v.sc, 0.65 * v.sc);
+                            fl.rotation.set(Math.sin(a) * 0.42, -a, -Math.cos(a) * 0.42);
+                            fx.outline(fl, 0.04, '#3a0e06');
+                            crown.add(fl);
+                        }
+                        fx.add(crown, 0.45, (dt, t) => {
+                            const pop = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
+                            crown.scale.set(1 + t * 0.45, Math.max(0.05, pop * 1.25), 1 + t * 0.45);
+                            crown.rotation.y += dt * 4;
+                        });
+
+                        fx.shockwave(gPos, { color: '#ff3400', innerColor: '#ffe838', radius: idx === 0 ? 3.2 : 2.1, life: 0.44, heightRing: idx === 0 });
+                        fx.decal(gPos, { kind: idx === 0 ? 'lava' : 'scorch', radius: idx === 0 ? 2.1 : 1.3, life: 2.6, opacity: 0.85 });
+                        fx.emitAdd(hitPos, { count: idx === 0 ? 34 : 16, frame: 1, color: '#ffe438', colorEnd: '#ff2200', speed: 9.5, up: 6.5, gravity: -2.5, size: 0.82, life: 0.56 });
+                        fx.emitAdd(hitPos, { count: idx === 0 ? 22 : 10, frame: 2, color: '#ffae20', colorEnd: '#ff2800', speed: 12, up: 7, gravity: 10, size: 0.55, life: 0.6 });
+                        if (idx === 0) {
+                            fx.particles(hitPos, { shape: 'chip', count: 12, color: '#ff5210', speed: 9.0, up: 7.0, gravity: 16, size: 0.34, life: 0.55 });
+                            fx.lightPulse(hitPos, '#ff5810', 10.0, 14, 0.36);
+                            fx.shake(0.95, 0.14);
+                        }
+                    }
+                });
+            });
         });
-        fx.comicWord('WHOOSH!', start.clone().add(new THREE.Vector3(0, 0.9, 0)), '#ffe44a', '#541c10', 0.65);
+        fx.comicWord('BURN!!', start.clone().add(new THREE.Vector3(0, 1.3, 0)), '#ffe438', '#4a1208', 0.95);
     },
 
     q(fx, ctx) {

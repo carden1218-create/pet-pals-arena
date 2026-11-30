@@ -39,7 +39,7 @@ export function createHero(key, opts = {}) {
             time += dt;
             let hitPitch = 0;
             if (hitFlash > 0) {
-                hitFlash -= dt;
+                hitFlash = Math.max(0, hitFlash - dt);
                 const recoil = Math.sin(hitFlash * 25);
                 rig.root.position.z = -recoil * (isQuad ? 0.16 : 0.15);
                 hitPitch = -Math.abs(Math.sin(hitFlash * 20)) * (isQuad ? 0.22 : 0.14);
@@ -49,13 +49,23 @@ export function createHero(key, opts = {}) {
                 rig.body.traverse(m => { if (m.material && m.material.emissive) m.material.emissive.setHex(0); });
             }
 
-            if (!state.alive) {
-                rig.root.rotation.z = Math.PI / 2;
-                rig.root.rotation.x = 0;
-                rig.root.position.y = -0.4;
+            // L2: Death animation is the ONLY state where a pet may tip onto its side!
+            if (state && state.alive === false) {
+                rig.root.rotation.set(0, 0, Math.PI / 2);
+                rig.root.position.set(0, -0.4, 0);
+                rig.body.rotation.set(0, 0, 0);
                 rig.eyes.forEach(e => e.scale.y = 0.1);
                 return;
             }
+
+            // L2: Unconditionally enforce upright orientation on every alive frame (fixes side-tip bug across rounds, hit-reacts, and knockbacks!)
+            rig.root.rotation.z = 0;
+            rig.root.rotation.y = 0;
+            rig.body.rotation.x = 0;
+            rig.body.rotation.y = 0;
+            group.rotation.x = 0;
+            group.rotation.z = 0;
+            if (rig.root.position.y < 0) rig.root.position.y = 0;
 
             blinkT -= dt;
             if (blinkT < 0) {
@@ -150,7 +160,18 @@ export function createHero(key, opts = {}) {
                 rig.body.traverse(m => { if (m.material && m.material.emissive) m.material.emissive.setHex(0x222222); });
             }
         },
-        playAnim(name) { if (name === 'hit') hitFlash = 0.15; },
+        playAnim(name) {
+            if (name === 'hit') {
+                hitFlash = 0.15;
+            } else if (name === 'victory' || name === 'reset' || name === 'idle') {
+                hitFlash = 0;
+                rig.root.rotation.set(0, 0, 0);
+                rig.root.position.set(0, 0, 0);
+                rig.body.rotation.set(0, 0, 0);
+                group.rotation.x = 0;
+                group.rotation.z = 0;
+            }
+        },
         setStatusTint(kind) {
             let col = null;
             if (kind === 'freeze') col = 0x99ffff;

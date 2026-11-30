@@ -10,49 +10,82 @@ import * as THREE from 'three';
 
 export const BLUEBERRY_FX = {
     atk(fx, ctx) {
-        const start = ctx.casterPos.clone().add(new THREE.Vector3(0, 1.0, 0));
+        // K1: 3-Shard Spinning Ice Crystal Volley -> Erupting 6-Spike Glacier Crystal Burst & Flying Ice Shards!
+        const start = ctx.casterPos.clone().add(new THREE.Vector3(0, 1.3, 0));
+        const right = new THREE.Vector3(Math.cos(ctx.ry), 0, -Math.sin(ctx.ry));
+        const tgtDist = ctx.targetPos ? THREE.MathUtils.clamp(ctx.casterPos.distanceTo(ctx.targetPos), 2.8, 6.2) : 4.5;
 
-        // Anticipation frost shimmer
-        fx.glow(start, { color: '#7ee8ff', size: 2.2, life: 0.22 });
+        fx.shockwave(ctx.casterPos, { color: '#1888ff', innerColor: '#b8f6ff', radius: 2.2, life: 0.36 });
 
-        // Sculpted 6-point crystalline snowflake + faceted crystal spear
-        const proj = new THREE.Group();
-        const crystal = new THREE.Mesh(fx.geos.crystal, fx.toon('#7ee8ff', { emissive: '#3c7cf5', emissiveIntensity: 0.55 }));
-        crystal.scale.set(0.45, 0.45, 0.85);
-        fx.outline(crystal, 0.04, '#102458');
-        proj.add(crystal);
+        const shards = [
+            { delay: 0.00, offX: 0.0, sc: 1.45, angOff: 0.00, spd: 11.2 },
+            { delay: 0.06, offX: -0.65, sc: 1.05, angOff: -0.10, spd: 12.0 },
+            { delay: 0.11, offX: 0.65, sc: 1.05, angOff: 0.10, spd: 12.0 },
+        ];
 
-        for (let i = 0; i < 3; i++) {
-            const arm = new THREE.Mesh(fx.geos.box, fx.toon('#e2f9ff', { emissive: '#7ee8ff', emissiveIntensity: 0.6 }));
-            arm.scale.set(1.15, 0.14, 0.14);
-            arm.rotation.z = (i / 3) * Math.PI;
-            fx.outline(arm, 0.025, '#102458');
-            proj.add(arm);
-        }
+        shards.forEach((s, idx) => {
+            fx.delay(s.delay, () => {
+                const proj = new THREE.Group();
+                const crystal = new THREE.Mesh(fx.geos.icicle, fx.toon('#1888ff', { emissive: '#0e66e8', emissiveIntensity: 0.5 }));
+                crystal.rotation.x = Math.PI / 2;
+                crystal.scale.set(0.42 * s.sc, 1.15 * s.sc, 0.42 * s.sc);
+                fx.outline(crystal, 0.048, '#0a1c4c');
+                proj.add(crystal);
 
-        fx.projectile({
-            from: start,
-            dir: ctx.ry,
-            speed: 12.5,
-            maxDist: 4.3,
-            mesh: proj,
-            update: (dt) => {
-                proj.rotation.z += dt * 13;
-                fx.emitAdd(proj.position, { count: 2, frame: 3, color: '#ffffff', colorEnd: '#68d4ff', speed: 2.2, up: 0.6, gravity: 1.5, size: 0.48, life: 0.42 });
-                fx.emitAlpha(proj.position, { count: 1, frame: 0, color: '#d8f7ff', colorEnd: '#7ee8ff', speed: 1.5, up: 0.5, gravity: 0.5, size: 0.45, sizeEnd: 0.9, life: 0.45, alpha: 0.55 });
-            },
-            onArrive: (hitPos) => {
-                const gPos = new THREE.Vector3(hitPos.x, 0.04, hitPos.z);
-                fx.starburst(hitPos, { colors: ['#0a1c4c', '#0e78ff', '#a8f2ff'], size: 3.4, life: 0.42 });
-                fx.glow(hitPos, { color: '#58dcff', size: 4.4, life: 0.34 });
-                fx.shockwave(gPos, { color: '#1888ff', innerColor: '#ffffff', radius: 2.8, life: 0.46, heightRing: true });
-                fx.decal(gPos, { kind: 'frost', radius: 2.0, life: 2.8, opacity: 0.85 });
-                fx.particles(hitPos, { count: 18, color: '#68dcff', speed: 8.5, up: 5.5, shape: 'shard', size: 0.65, life: 0.58 });
-                fx.emitAdd(hitPos, { count: 28, frame: 3, color: '#ffffff', colorEnd: '#1888ff', speed: 8.0, up: 4.5, gravity: 2.5, size: 0.68, life: 0.65 });
-                fx.lightPulse(hitPos, '#58dcff', 8.0, 12, 0.32);
-            }
+                for (let i = 0; i < 3; i++) {
+                    const arm = new THREE.Mesh(fx.geos.box, fx.toon('#8cecff', { emissive: '#38b8ff', emissiveIntensity: 0.55 }));
+                    arm.scale.set(1.25 * s.sc, 0.16 * s.sc, 0.16 * s.sc);
+                    arm.rotation.z = (i / 3) * Math.PI;
+                    fx.outline(arm, 0.03, '#0a1c4c');
+                    proj.add(arm);
+                }
+
+                fx.projectile({
+                    from: start.clone().addScaledVector(right, s.offX),
+                    dir: ctx.ry + s.angOff,
+                    speed: s.spd,
+                    maxDist: tgtDist,
+                    mesh: proj,
+                    update: (dt) => {
+                        proj.rotation.z += dt * 13;
+                        fx.emitAdd(proj.position, { count: 2, frame: 3, color: '#ffffff', colorEnd: '#1888ff', speed: 2.5, up: 1.0, gravity: 1.5, size: 0.58 * s.sc, life: 0.45 });
+                        fx.emitAlpha(proj.position, { count: 2, frame: 2, color: '#38b8ff', colorEnd: '#d0f8ff', speed: 2.2, up: 1.0, gravity: 4, size: 0.48, life: 0.42 });
+                    },
+                    onArrive: (hitPos) => {
+                        const gPos = new THREE.Vector3(hitPos.x, 0.04, hitPos.z);
+                        // Erupting 3D Glacier Crystal Spike Cluster (unmistakably icy, zero generic starburst!)
+                        const cluster = new THREE.Group();
+                        cluster.position.copy(gPos);
+                        const spikeN = idx === 0 ? 7 : 3;
+                        for (let k = 0; k < spikeN; k++) {
+                            const a = (k / spikeN) * Math.PI * 2 + idx * 0.5;
+                            const isCenter = k === 0 && idx === 0;
+                            const ic = new THREE.Mesh(fx.geos.icicle, fx.toon(k % 2 ? '#1888ff' : '#7ae8ff', { opacity: 0.96, emissive: '#0e64e0', emissiveIntensity: 0.4 }));
+                            ic.position.set(isCenter ? 0 : Math.cos(a) * 1.15, 0.0, isCenter ? 0 : Math.sin(a) * 1.15);
+                            const sc = isCenter ? 1.45 : (0.78 + (k % 3) * 0.16);
+                            ic.scale.set(sc * 0.72, sc * 1.65, sc * 0.72);
+                            ic.rotation.set(isCenter ? 0 : Math.sin(a) * 0.42, -a, isCenter ? 0 : -Math.cos(a) * 0.42);
+                            fx.outline(ic, 0.045, '#0a1c4c');
+                            cluster.add(ic);
+                        }
+                        fx.add(cluster, 0.56, (dt, t) => {
+                            const pop = t < 0.18 ? t / 0.18 : (t > 0.72 ? (1 - t) / 0.28 : 1.0);
+                            cluster.scale.set(1, Math.max(0.05, pop), 1);
+                        });
+
+                        fx.shockwave(gPos, { color: '#1888ff', innerColor: '#b8f6ff', radius: idx === 0 ? 3.2 : 2.0, life: 0.48, heightRing: idx === 0 });
+                        fx.decal(gPos, { kind: 'frost', radius: idx === 0 ? 2.4 : 1.4, life: 2.8, opacity: 0.88 });
+                        fx.particles(hitPos, { count: idx === 0 ? 24 : 10, color: '#48c8ff', speed: 9.5, up: 6.5, shape: 'shard', size: 0.62, life: 0.62 });
+                        fx.emitAdd(hitPos, { count: idx === 0 ? 32 : 12, frame: 3, color: '#ffffff', colorEnd: '#1888ff', speed: 8.5, up: 5.5, gravity: 2.5, size: 0.76, life: 0.65 });
+                        if (idx === 0) {
+                            fx.lightPulse(hitPos, '#48d4ff', 9.0, 14, 0.34);
+                            fx.shake(0.9, 0.12);
+                        }
+                    }
+                });
+            });
         });
-        fx.comicWord('CHILL!', start.clone().add(new THREE.Vector3(0, 0.85, 0)), '#b8f4ff', '#153d88', 0.65);
+        fx.comicWord('ICE!!', start.clone().add(new THREE.Vector3(0, 1.3, 0)), '#9ef2ff', '#0a2468', 0.95);
     },
 
     q(fx, ctx) {

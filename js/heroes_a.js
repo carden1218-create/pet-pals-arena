@@ -113,201 +113,248 @@ export const BUILDERS_A = {
         const body = new THREE.Group();
         root.add(body);
 
-        // Clearly horizontal elongated quadruped body (rz = 0.90 vs rx = 0.63) with lifted belly for 4-leg clearance!
+        // v7 Plush Bell-Pepper Quadruped: fuller chubby cheeks & taller crown matching chili_turnaround.png
         const profilePts = [
-            [0.00, 0.19, 0.00, 0.00, -0.02],
-            [0.08, 0.21, 0.38, 0.58, -0.02],
-            [0.20, 0.31, 0.58, 0.84, -0.02],
-            [0.36, 0.49, 0.63, 0.91, -0.01],
-            [0.56, 0.71, 0.58, 0.82,  0.00],
-            [0.76, 0.93, 0.48, 0.65,  0.04],
-            [0.90, 1.09, 0.30, 0.38,  0.08],
-            [0.97, 1.15, 0.14, 0.17,  0.09],
-            [1.00, 1.17, 0.00, 0.00,  0.09],
+            [0.00, 0.10, 0.00, 0.00, -0.01],
+            [0.08, 0.12, 0.50, 0.53, -0.01],
+            [0.20, 0.25, 0.74, 0.76, -0.01],
+            [0.36, 0.46, 0.77, 0.79,  0.00],
+            [0.56, 0.72, 0.71, 0.73,  0.01],
+            [0.76, 0.96, 0.57, 0.59,  0.03],
+            [0.90, 1.12, 0.37, 0.39,  0.05],
+            [0.97, 1.19, 0.16, 0.16,  0.06],
+            [1.00, 1.21, 0.00, 0.00,  0.06],
         ];
 
         const bodyMat = makePaintedToonMaterial(1024, 512, (ctx, W, H) => {
-            // Base warm crayon red
-            ctx.fillStyle = '#da281c';
+            // Bright plush storybook crimson-red
+            ctx.fillStyle = '#e83424';
             ctx.fillRect(0, 0, W, H);
 
-            // Subtle darker bell-pepper rib shading grooves on the back and flanks
-            const ribUs = [0.00, 0.14, 0.86, 1.00];
+            // Bold bell-pepper vertical ridge grooves + sunlit lobe highlights across the back & sides (J5)
+            const ribUs = [0.00, 0.13, 0.87, 1.00];
             for (const ru of ribUs) {
                 const gx = ru * W;
-                const rg = ctx.createLinearGradient(gx - 38, 0, gx + 38, 0);
-                rg.addColorStop(0, 'rgba(135, 16, 12, 0)');
-                rg.addColorStop(0.5, 'rgba(135, 16, 12, 0.34)');
-                rg.addColorStop(1, 'rgba(135, 16, 12, 0)');
+                const rg = ctx.createLinearGradient(gx - 34, 0, gx + 34, 0);
+                rg.addColorStop(0, 'rgba(128, 14, 10, 0)');
+                rg.addColorStop(0.5, 'rgba(128, 14, 10, 0.34)');
+                rg.addColorStop(1, 'rgba(128, 14, 10, 0)');
                 ctx.fillStyle = rg;
-                ctx.fillRect(gx - 38, H * 0.10, 76, H * 0.78);
+                ctx.fillRect(gx - 34, H * 0.08, 68, H * 0.80);
+                // Crisp subtle crayon crease stroke along each back pepper ridge
+                ctx.strokeStyle = 'rgba(110, 12, 10, 0.42)';
+                ctx.lineWidth = 4.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(gx, H * 0.10);
+                ctx.quadraticCurveTo(gx + (ru < 0.5 ? 6 : -6), H * 0.48, gx, H * 0.82);
+                ctx.stroke();
+            }
+            // Bright warm-red specular bands on the plump lobes between back ridges
+            for (const hu of [0.065, 0.21, 0.79, 0.935]) {
+                drawCrayonHighlight(ctx, W * hu, H * 0.36, W * 0.026, H * 0.12, 0.0, 0.26);
             }
 
-            // Deeper warm red shading along bottom belly
-            const grad = ctx.createLinearGradient(0, H * 0.72, 0, H);
-            grad.addColorStop(0, 'rgba(148, 16, 10, 0)');
-            grad.addColorStop(1, 'rgba(148, 16, 10, 0.42)');
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, H * 0.72, W, H * 0.28);
+            // Cute golden-cream chili seed specks scattered neatly across the back & flanks (J5)
+            const backSeeds = [
+                [0.04, 0.34, 0.3], [0.09, 0.54, -0.4], [0.17, 0.42, 0.5], [0.02, 0.62, 0.1],
+                [0.96, 0.36, -0.3], [0.91, 0.56, 0.4], [0.83, 0.44, -0.5], [0.93, 0.26, 0.2],
+                [0.07, 0.25, -0.2], [0.88, 0.68, 0.3], [0.12, 0.69, -0.3], [0.98, 0.50, 0.0]
+            ];
+            for (const [su, sv, srot] of backSeeds) {
+                ctx.save();
+                ctx.translate(su * W, sv * H);
+                ctx.rotate(srot);
+                ctx.fillStyle = 'rgba(120, 18, 10, 0.38)';
+                ctx.beginPath(); ctx.ellipse(2, 3, 9, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffe9a6';
+                ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff9df';
+                ctx.beginPath(); ctx.ellipse(-2, -1, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
 
-            // Bold hand-colored crayon hatching across the back & flanks
+            // Soft warm shading along bottom belly
+            const grad = ctx.createLinearGradient(0, H * 0.74, 0, H);
+            grad.addColorStop(0, 'rgba(158, 22, 14, 0)');
+            grad.addColorStop(1, 'rgba(158, 22, 14, 0.30)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, H * 0.74, W, H * 0.26);
+
+            // Ultra-clean velvety crayon hatching (matching Lemon!)
             drawBackCrayonHatch(ctx, W, H, {
                 seed: 109,
-                darkColor: 'rgba(128, 14, 10, 0.20)',
-                lightColor: 'rgba(255, 196, 170, 0.18)',
-                count: 420,
+                darkColor: 'rgba(140, 18, 12, 0.08)',
+                lightColor: 'rgba(255, 220, 198, 0.10)',
+                count: 200,
             });
 
-            // Single upper-left glossy crayon highlight on front & single on upper-left back (no symmetric pair!)
-            drawCrayonHighlight(ctx, W * 0.40, H * 0.19, W * 0.036, H * 0.044, -0.55, 0.48);
-            drawCrayonHighlight(ctx, W * 0.91, H * 0.21, W * 0.038, H * 0.046, -0.55, 0.42);
+            // Soft glossy crayon highlights
+            drawCrayonHighlight(ctx, W * 0.40, H * 0.18, W * 0.040, H * 0.048, -0.55, 0.58);
+            drawCrayonHighlight(ctx, W * 0.91, H * 0.20, W * 0.040, H * 0.048, -0.55, 0.46);
 
-            // Small brown calyx socket ring right around top stem
+            // Small calyx ring at very crown
             ctx.fillStyle = '#7b3828';
-            ctx.fillRect(0, 0, W, H * 0.055);
+            ctx.fillRect(0, 0, W, H * 0.045);
 
-            // Signature cream face & belly patch with wavy 'w' top edge
+            // Plump wide cream face & belly mask with cute cheeks
             drawWavyFacePatch(ctx, W, H, {
-                fill: '#f5e7ca',
-                shadowFill: '#e1d0ae',
-                topY: 0.43,
-                eyeArcY: 0.33,
-                bottomY: 0.91,
-                halfW: 0.182,
-                eyeUOff: 0.072,
-                eyeR: 0.056,
-                blushColor: '#d4908b',
-                blushY: 0.515,
-                blushUOff: 0.124,
-                blushRx: 0.026,
+                fill: '#fff6e2',
+                shadowFill: '#ede0c2',
+                topY: 0.42,
+                eyeArcY: 0.305,
+                bottomY: 0.93,
+                halfW: 0.222,
+                eyeUOff: 0.076,
+                eyeR: 0.068,
+                blushColor: '#f09b92',
+                blushY: 0.52,
+                blushUOff: 0.140,
+                blushRx: 0.032,
                 blushRy: 0.052,
             });
 
-            // Bold dark zigzag crack marks on the sides/flanks
+            // Clean crisp zigzag chili marks on flanks
             const drawCrack = (cx, cy, dir) => {
                 ctx.save();
-                ctx.strokeStyle = '#361b1c';
-                ctx.lineWidth = 14;
+                ctx.strokeStyle = '#381a1c';
+                ctx.lineWidth = 10;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
                 ctx.beginPath();
-                ctx.moveTo(cx - 52 * dir, cy - 10);
-                ctx.lineTo(cx - 16 * dir, cy + 26);
-                ctx.lineTo(cx + 16 * dir, cy - 14);
-                ctx.lineTo(cx + 50 * dir, cy + 16);
+                ctx.moveTo(cx - 38 * dir, cy - 8);
+                ctx.lineTo(cx - 11 * dir, cy + 18);
+                ctx.lineTo(cx + 11 * dir, cy - 10);
+                ctx.lineTo(cx + 38 * dir, cy + 10);
                 ctx.stroke();
                 ctx.restore();
             };
-            drawCrack(W * 0.22, H * 0.48, 1);
-            drawCrack(W * 0.78, H * 0.48, -1);
+            drawCrack(W * 0.23, H * 0.49, 1);
+            drawCrack(W * 0.77, H * 0.49, -1);
         }, {
-            grainOpts: { seed: 101, strokeAlpha: 0.075, lightAlpha: 0.068, strokeCount: 1200, speckleCount: 3200 },
+            grainOpts: { seed: 101, strokeAlpha: 0.034, lightAlpha: 0.038, strokeCount: 680, speckleCount: 1600 },
         });
 
         const sculpted = createSculptedBody({
             profilePts,
             deform: (phi, t, p) => {
                 const env = Math.sin(t * Math.PI);
-                const backWeight = 0.55 + 0.45 * Math.max(0, -Math.cos(phi));
-                const lobe = 1 + 0.046 * Math.cos(phi * 4) * Math.pow(env, 1.2) * backWeight;
-                const lowHip = 1 + 0.050 * Math.pow(Math.sin(phi), 2) * Math.sin(Math.pow(1 - t, 1.35) * Math.PI);
+                const backWeight = 0.52 + 0.48 * Math.max(0, -Math.cos(phi));
+                const lobe = 1 + 0.052 * Math.cos(phi * 4) * Math.pow(env, 1.15) * backWeight;
+                const lowHip = 1 + 0.048 * Math.pow(Math.sin(phi), 2) * Math.sin(Math.pow(1 - t, 1.35) * Math.PI);
                 p.x *= lobe * lowHip;
                 p.z *= lobe;
-                // Gentle quadruped spine arch along the elongated back
-                if (Math.cos(phi) < 0 && t > 0.45 && t < 0.86) {
-                    p.y -= 0.045 * Math.max(0, -Math.cos(phi)) * Math.sin(((t - 0.45) / 0.41) * Math.PI);
-                }
                 if (t > 0.92) {
                     const dt = (t - 0.92) / 0.08;
-                    p.y -= 0.025 * dt * dt;
+                    p.y -= 0.022 * dt * dt;
                 }
             },
             material: bodyMat,
-            outlineThickness: 0.050,
+            outlineThickness: 0.048,
         });
         body.add(sculpted.mesh);
 
-        // Green stem + 5 chunky draped leafy calyx sepals sitting cleanly atop the front crown
+        // Sleek curved green pepper stem + 6 lush calyx sepals & cascading back stem leaves (J5)
         const stemGrp = new THREE.Group();
-        stemGrp.position.set(0, 1.17, 0.09);
+        stemGrp.position.set(0, 1.20, 0.06);
 
-        for (let i = 0; i < 5; i++) {
-            const ang = (i / 5) * Math.PI * 2 + 0.3;
-            const sepal = makePlumpLeaf({ width: 0.155, length: 0.27, thickness: 0.065, color: '#3b964e', outline: 0.034 });
+        for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + 0.25;
+            const isBack = Math.cos(ang) < -0.15;
+            const sepal = makePlumpLeaf({
+                width: isBack ? 0.19 : 0.15,
+                length: isBack ? 0.34 : 0.25,
+                thickness: 0.064,
+                color: isBack ? '#44aa52' : '#38944a',
+                outline: 0.032,
+            });
             sepal.rotation.order = 'YXZ';
             sepal.rotation.y = ang;
-            sepal.rotation.x = Math.PI * 0.54;
-            sepal.position.y = 0.015;
+            sepal.rotation.x = isBack ? Math.PI * 0.64 : Math.PI * 0.55;
+            sepal.position.y = 0.012;
             stemGrp.add(sepal);
         }
 
+        // Two extra playful green stem leaves arching over the back shoulder so Chili's back pops!
+        for (const side of [-1, 1]) {
+            const backLeaf = makePlumpLeaf({ width: 0.18, length: 0.32, thickness: 0.065, color: '#52bd5e', outline: 0.034 });
+            backLeaf.position.set(side * 0.12, 0.04, -0.10);
+            backLeaf.rotation.order = 'YXZ';
+            backLeaf.rotation.y = Math.PI + side * 0.45;
+            backLeaf.rotation.x = Math.PI * 0.42;
+            backLeaf.rotation.z = side * 0.22;
+            stemGrp.add(backLeaf);
+        }
+
         const stem = makeTaperedStem([
-            new THREE.Vector3(0.00, -0.03, 0.00),
-            new THREE.Vector3(-0.01, 0.13, 0.00),
-            new THREE.Vector3(-0.05, 0.26, -0.01),
-            new THREE.Vector3(-0.14, 0.34, -0.02),
+            new THREE.Vector3(0.00, -0.02, 0.00),
+            new THREE.Vector3(-0.01, 0.12, 0.00),
+            new THREE.Vector3(-0.05, 0.24, -0.01),
+            new THREE.Vector3(-0.14, 0.31, -0.02),
         ], {
-            rStart: 0.13,
-            rEnd: 0.095,
-            color: '#348d48',
-            outline: 0.044,
+            rStart: 0.105,
+            rEnd: 0.075,
+            color: '#34944a',
+            outline: 0.040,
         });
         stemGrp.add(stem);
         body.add(stemGrp);
 
-        // Cute curled chili-pepper tail sticking playfully out the rear rump
+        // Cute curled chili-pepper tail tucked cozily at the rear rump
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.42, -0.86);
+        tailGrp.position.set(0, 0.36, -0.71);
         const chiliTail = makeTaperedStem([
             new THREE.Vector3(0, 0.00,  0.04),
-            new THREE.Vector3(0, 0.06, -0.11),
-            new THREE.Vector3(0, 0.18, -0.20),
-            new THREE.Vector3(0, 0.29, -0.13),
+            new THREE.Vector3(0, 0.05, -0.10),
+            new THREE.Vector3(0, 0.16, -0.17),
+            new THREE.Vector3(0, 0.25, -0.11),
         ], {
-            rStart: 0.10,
-            rEnd: 0.038,
+            rStart: 0.092,
+            rEnd: 0.036,
             color: '#e54d1e',
-            outline: 0.038,
+            outline: 0.036,
         });
         tailGrp.add(chiliTail);
         body.add(tailGrp);
 
-        // Separate blinking green-ringed eyes
+        // Glossy round green-ringed button eyes with crisp highlight
         const drawChiliEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
-            drawOval(ctx, cx, cy, w * 0.44, h * 0.45, '#2d9965');
-            drawOval(ctx, cx, cy, w * 0.18, h * 0.19, '#f3edcc');
+            drawOval(ctx, cx, cy, w * 0.45, h * 0.45, '#1d543c');
+            drawOval(ctx, cx, cy, w * 0.40, h * 0.40, '#2ea46b');
+            drawOval(ctx, cx, cy, w * 0.18, h * 0.18, '#fbf4dc');
+            drawOval(ctx, cx - w * 0.12, cy - h * 0.11, w * 0.075, h * 0.075, '#ffffff');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.43,
+            phi: -0.45,
             v: 0.575,
-            rx: 0.144,
+            rx: 0.152,
             ry: 0.156,
             lift: 0.016,
             drawFn: drawChiliEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.43,
+            phi: 0.45,
             v: 0.575,
-            rx: 0.144,
+            rx: 0.152,
             ry: 0.156,
             lift: 0.016,
             drawFn: drawChiliEye,
         });
         body.add(eyeL, eyeR);
 
-        // 4 clearly separated chunky quadruped legs: [FL, FR, BL, BR] with visible side stance!
-        const hipY = 0.28;
-        const legFL = makeQuadLegMesh('#cca095', { hipY, radiusTop: 0.145, radiusBot: 0.125, outline: 0.042 });
-        legFL.position.set(-0.35, hipY,  0.46);
-        const legFR = makeQuadLegMesh('#cca095', { hipY, radiusTop: 0.145, radiusBot: 0.125, outline: 0.042 });
-        legFR.position.set( 0.35, hipY,  0.46);
-        const legBL = makeQuadLegMesh('#cca095', { hipY, radiusTop: 0.145, radiusBot: 0.125, outline: 0.042 });
-        legBL.position.set(-0.35, hipY, -0.49);
-        const legBR = makeQuadLegMesh('#cca095', { hipY, radiusTop: 0.145, radiusBot: 0.125, outline: 0.042 });
-        legBR.position.set( 0.35, hipY, -0.49);
+        // 4 adorable chubby stubby quadruped paws: [FL, FR, BL, BR]
+        const hipY = 0.19;
+        const legFL = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
+        legFL.position.set(-0.37, hipY,  0.34);
+        const legFR = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
+        legFR.position.set( 0.37, hipY,  0.34);
+        const legBL = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
+        legBL.position.set(-0.37, hipY, -0.36);
+        const legBR = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
+        legBR.position.set( 0.37, hipY, -0.36);
         const feet = [legFL, legFR, legBL, legBR];
         root.add(...feet);
 
@@ -579,168 +626,185 @@ export const BUILDERS_A = {
         const body = new THREE.Group();
         root.add(body);
 
+        // v7 Plush Royal-Indigo Owl: taller mochi crown & crisp facial disc matching blueberry_turnaround.png
         const profilePts = [
-            [0.00, 0.08, 0.00, 0.00, 0.00],
-            [0.07, 0.10, 0.40, 0.37, 0.00],
-            [0.18, 0.21, 0.61, 0.56, 0.00],
-            [0.36, 0.45, 0.68, 0.63, 0.00],
-            [0.58, 0.74, 0.64, 0.60, 0.00],
-            [0.78, 1.01, 0.55, 0.52, 0.00],
-            [0.92, 1.19, 0.34, 0.33, 0.00],
-            [0.98, 1.26, 0.15, 0.15, 0.00],
-            [1.00, 1.28, 0.00, 0.00, 0.00],
+            [0.00, 0.05, 0.00, 0.00, 0.00],
+            [0.07, 0.07, 0.50, 0.45, 0.00],
+            [0.18, 0.21, 0.72, 0.66, 0.00],
+            [0.36, 0.47, 0.78, 0.71, 0.00],
+            [0.58, 0.80, 0.74, 0.68, 0.00],
+            [0.78, 1.09, 0.64, 0.60, 0.00],
+            [0.92, 1.27, 0.41, 0.39, 0.00],
+            [0.98, 1.34, 0.17, 0.17, 0.00],
+            [1.00, 1.36, 0.00, 0.00, 0.00],
         ];
 
         const bodyMat = makePaintedToonMaterial(1024, 512, (ctx, W, H) => {
-            ctx.fillStyle = '#1c4487';
+            ctx.fillStyle = '#20509e';
             ctx.fillRect(0, 0, W, H);
 
-            const grad = ctx.createLinearGradient(0, H * 0.75, 0, H);
-            grad.addColorStop(0, 'rgba(14, 30, 68, 0)');
-            grad.addColorStop(1, 'rgba(14, 30, 68, 0.42)');
+            const grad = ctx.createLinearGradient(0, H * 0.74, 0, H);
+            grad.addColorStop(0, 'rgba(14, 34, 78, 0)');
+            grad.addColorStop(1, 'rgba(14, 34, 78, 0.34)');
             ctx.fillStyle = grad;
-            ctx.fillRect(0, H * 0.75, W, H * 0.25);
+            ctx.fillRect(0, H * 0.74, W, H * 0.26);
 
+            // Rich layered scalloped owl feather pattern across the back & flanks (J5 — matching Lemon's expressive back!)
             drawBackCrayonHatch(ctx, W, H, {
                 seed: 309,
-                darkColor: 'rgba(12, 24, 58, 0.26)',
-                lightColor: 'rgba(124, 174, 238, 0.22)',
-                count: 420,
+                darkColor: 'rgba(12, 26, 62, 0.11)',
+                lightColor: 'rgba(140, 200, 255, 0.12)',
+                count: 200,
             });
 
-            ctx.strokeStyle = 'rgba(118, 168, 232, 0.55)';
-            ctx.lineWidth = 6.0;
             ctx.lineCap = 'round';
             const backRows = [
-                { y: 0.36, us: [0.04, 0.12, 0.88, 0.96] },
-                { y: 0.48, us: [0.00, 0.08, 0.16, 0.84, 0.92, 1.00] },
-                { y: 0.60, us: [0.04, 0.12, 0.88, 0.96] },
-                { y: 0.71, us: [0.00, 0.08, 0.92, 1.00] },
+                { y: 0.27, us: [0.00, 0.09, 0.18, 0.82, 0.91, 1.00], r: 22, fill: '#356ec4', hi: '#8cc4fa' },
+                { y: 0.39, us: [0.045, 0.135, 0.22, 0.78, 0.865, 0.955], r: 25, fill: '#3c78cf', hi: '#a4d4ff' },
+                { y: 0.52, us: [0.00, 0.09, 0.18, 0.82, 0.91, 1.00], r: 27, fill: '#356ec4', hi: '#92cafc' },
+                { y: 0.65, us: [0.045, 0.135, 0.865, 0.955], r: 24, fill: '#2c60b5', hi: '#7cb8f4' },
             ];
             for (const row of backRows) {
                 for (const u of row.us) {
+                    const fx = u * W, fy = row.y * H;
+                    // Filled scalloped feather petal
+                    ctx.fillStyle = row.fill;
                     ctx.beginPath();
-                    ctx.arc(u * W, row.y * H, 19, 0.18 * Math.PI, 0.82 * Math.PI);
+                    ctx.arc(fx, fy, row.r, 0.12 * Math.PI, 0.88 * Math.PI);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Soft dark ink shadow rim under feather
+                    ctx.strokeStyle = 'rgba(14, 30, 74, 0.52)';
+                    ctx.lineWidth = 4.5;
+                    ctx.beginPath();
+                    ctx.arc(fx, fy + 2, row.r, 0.15 * Math.PI, 0.85 * Math.PI);
                     ctx.stroke();
-                    drawOval(ctx, u * W, row.y * H + 8, 5.5, 5.5, 'rgba(126, 178, 234, 0.52)');
+                    // Bright ice-blue crayon highlight arc
+                    ctx.strokeStyle = row.hi;
+                    ctx.lineWidth = 5.0;
+                    ctx.beginPath();
+                    ctx.arc(fx, fy - 2, row.r * 0.72, 0.20 * Math.PI, 0.80 * Math.PI);
+                    ctx.stroke();
                 }
             }
 
+            // Crisp bright creamy heart-shaped owl facial disc
             const cx = W * 0.5;
             ctx.save();
-            ctx.fillStyle = '#f8ebd6';
+            ctx.fillStyle = '#fff6e4';
             ctx.beginPath();
-            ctx.moveTo(cx, H * 0.285);
-            ctx.bezierCurveTo(cx + W * 0.04, H * 0.15, cx + W * 0.16, H * 0.16, cx + W * 0.172, H * 0.35);
-            ctx.bezierCurveTo(cx + W * 0.178, H * 0.53, cx + W * 0.09, H * 0.58, cx, H * 0.58);
-            ctx.bezierCurveTo(cx - W * 0.09, H * 0.58, cx - W * 0.178, H * 0.53, cx - W * 0.172, H * 0.35);
-            ctx.bezierCurveTo(cx - W * 0.16, H * 0.16, cx - W * 0.04, H * 0.15, cx, H * 0.285);
+            ctx.moveTo(cx, H * 0.26);
+            ctx.bezierCurveTo(cx + W * 0.048, H * 0.13, cx + W * 0.205, H * 0.14, cx + W * 0.214, H * 0.35);
+            ctx.bezierCurveTo(cx + W * 0.220, H * 0.54, cx + W * 0.115, H * 0.595, cx, H * 0.595);
+            ctx.bezierCurveTo(cx - W * 0.115, H * 0.595, cx - W * 0.220, H * 0.54, cx - W * 0.214, H * 0.35);
+            ctx.bezierCurveTo(cx - W * 0.205, H * 0.14, cx - W * 0.048, H * 0.13, cx, H * 0.26);
             ctx.closePath();
             ctx.fill();
 
             ctx.clip();
-            drawOval(ctx, cx - W * 0.13, H * 0.485, W * 0.036, H * 0.056, '#ebb49d');
-            drawOval(ctx, cx + W * 0.13, H * 0.485, W * 0.036, H * 0.056, '#ebb49d');
+            drawOval(ctx, cx - W * 0.155, H * 0.485, W * 0.039, H * 0.056, '#f4baa4');
+            drawOval(ctx, cx + W * 0.155, H * 0.485, W * 0.039, H * 0.056, '#f4baa4');
             ctx.restore();
 
-            const dotCol = '#81b4ea';
-            drawOval(ctx, cx - W * 0.072, H * 0.665, W * 0.017, H * 0.038, dotCol);
-            drawOval(ctx, cx,             H * 0.675, W * 0.017, H * 0.038, dotCol);
-            drawOval(ctx, cx + W * 0.072, H * 0.665, W * 0.017, H * 0.038, dotCol);
-            drawOval(ctx, cx - W * 0.038, H * 0.775, W * 0.016, H * 0.036, dotCol);
-            drawOval(ctx, cx + W * 0.038, H * 0.775, W * 0.016, H * 0.036, dotCol);
+            // Crisp bright sky-blue belly polka spots
+            const dotCol = '#9ed2fc';
+            drawOval(ctx, cx - W * 0.084, H * 0.672, W * 0.023, H * 0.046, dotCol);
+            drawOval(ctx, cx,             H * 0.686, W * 0.023, H * 0.046, dotCol);
+            drawOval(ctx, cx + W * 0.084, H * 0.672, W * 0.023, H * 0.046, dotCol);
+            drawOval(ctx, cx - W * 0.046, H * 0.790, W * 0.022, H * 0.043, dotCol);
+            drawOval(ctx, cx + W * 0.046, H * 0.790, W * 0.022, H * 0.043, dotCol);
         }, {
-            grainOpts: { seed: 303, strokeAlpha: 0.065, lightAlpha: 0.06, strokeCount: 1100, speckleCount: 3000 },
+            grainOpts: { seed: 303, strokeAlpha: 0.034, lightAlpha: 0.036, strokeCount: 680, speckleCount: 1600 },
         });
 
         const sculpted = createSculptedBody({
             profilePts,
             material: bodyMat,
-            outlineThickness: 0.050,
+            outlineThickness: 0.048,
         });
         body.add(sculpted.mesh);
 
         const drawOwlEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
             drawOval(ctx, cx, cy, w * 0.46, h * 0.46, '#231d2e');
-            drawOval(ctx, cx, cy, w * 0.365, h * 0.365, '#78ace3');
-            drawOval(ctx, cx, cy, w * 0.225, h * 0.225, '#1b2238');
-            drawOval(ctx, cx - w * 0.08, cy - h * 0.08, w * 0.06, h * 0.06, '#e6f2ff');
+            drawOval(ctx, cx, cy, w * 0.375, h * 0.375, '#7cb4ec');
+            drawOval(ctx, cx, cy, w * 0.225, h * 0.225, '#192238');
+            drawOval(ctx, cx - w * 0.09, cy - h * 0.09, w * 0.078, h * 0.078, '#ffffff');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.44,
+            phi: -0.45,
             v: 0.625,
-            rx: 0.175,
-            ry: 0.180,
+            rx: 0.188,
+            ry: 0.192,
             lift: 0.016,
             drawFn: drawOwlEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.44,
+            phi: 0.45,
             v: 0.625,
-            rx: 0.175,
-            ry: 0.180,
+            rx: 0.188,
+            ry: 0.192,
             lift: 0.016,
             drawFn: drawOwlEye,
         });
         body.add(eyeL, eyeR);
 
-        // Tiny cute cream diamond-dome owl beak
-        const beakSurf = sculpted.surfaceAt(0, 0.545);
+        // Cute plump cream-gold owl beak
+        const beakSurf = sculpted.surfaceAt(0, 0.54);
         const beakGrp = new THREE.Group();
         beakGrp.position.copy(beakSurf.pos).addScaledVector(beakSurf.normal, 0.002);
 
         const beakMat = makePaintedToonMaterial(256, 256, (ctx, W, H) => {
-            ctx.fillStyle = '#f5e4c8';
+            ctx.fillStyle = '#f8e6c6';
             ctx.fillRect(0, 0, W, H);
             ctx.strokeStyle = '#2a1f36';
-            ctx.lineWidth = 18;
+            ctx.lineWidth = 16;
             ctx.beginPath();
             ctx.moveTo(W * 0.15, H * 0.56);
             ctx.quadraticCurveTo(W * 0.5, H * 0.66, W * 0.85, H * 0.56);
             ctx.stroke();
         }, { grainOpts: false });
 
-        const beakGeo = new THREE.ConeGeometry(0.072, 0.14, 8);
-        beakGeo.scale(1.0, 1.0, 0.85);
+        const beakGeo = new THREE.ConeGeometry(0.092, 0.16, 10);
+        beakGeo.scale(1.05, 1.0, 0.82);
         beakGeo.rotateX(Math.PI / 2 + 0.08);
         const beak = new THREE.Mesh(beakGeo, beakMat);
-        beak.position.set(0, 0.005, 0.050);
-        addOutline(beak, 0.034, '#2a1f36', { smooth: true });
+        beak.position.set(0, 0.005, 0.056);
+        addOutline(beak, 0.032, '#2a1f36', { smooth: true });
         beakGrp.add(beak);
         body.add(beakGrp);
 
-        // Chunky rounded-tip navy ear tufts
-        const earL = makeRoundedTuft(0.20, 0.34, '#1c4487', 0.044);
-        earL.position.set(-0.37, 1.07, 0.01);
-        earL.rotation.z = 0.34;
-        const earR = makeRoundedTuft(0.20, 0.34, '#1c4487', 0.044);
-        earR.position.set(0.37, 1.07, 0.01);
-        earR.rotation.z = -0.34;
+        // Clean sculpted owl ear tufts matching the turnaround silhouette
+        const earL = makeRoundedTuft(0.22, 0.34, '#20509e', 0.042);
+        earL.position.set(-0.43, 1.13, 0.01);
+        earL.rotation.z = 0.36;
+        const earR = makeRoundedTuft(0.22, 0.34, '#20509e', 0.042);
+        earR.position.set(0.43, 1.13, 0.01);
+        earR.rotation.z = -0.36;
         body.add(earL, earR);
 
-        // Little crown of 3 chunky rounded-tip feather tufts
+        // Soft 3-tuft crown crest
         const crownSpecs = [
-            { x: -0.14, y: 1.18, r: 0.11, h: 0.21, rz: 0.20 },
-            { x:  0.00, y: 1.21, r: 0.125, h: 0.25, rz: 0.00 },
-            { x:  0.14, y: 1.18, r: 0.11, h: 0.21, rz: -0.20 },
+            { x: -0.14, y: 1.24, r: 0.11, h: 0.18, rz: 0.18 },
+            { x:  0.00, y: 1.26, r: 0.125, h: 0.21, rz: 0.00 },
+            { x:  0.14, y: 1.24, r: 0.11, h: 0.18, rz: -0.18 },
         ];
         for (const sp of crownSpecs) {
-            const sm = makeRoundedTuft(sp.r, sp.h, '#1c4487', 0.040);
+            const sm = makeRoundedTuft(sp.r, sp.h, '#20509e', 0.036);
             sm.position.set(sp.x, sp.y, 0.0);
             sm.rotation.z = sp.rz;
             body.add(sm);
         }
 
-        // Two-tiered scalloped layered owl wings
+        // Two-tiered scalloped layered owl wings hugging the plump owl sides
         const makeLayeredWing = (side) => {
             const wg = new THREE.Group();
-            wg.position.set(side * 0.61, 0.47, -0.05);
-            wg.rotation.y = side * (Math.PI / 2 - 0.32);
+            wg.position.set(side * 0.67, 0.46, -0.05);
+            wg.rotation.y = side * (Math.PI / 2 - 0.30);
             wg.rotation.z = side * 0.22;
-            wg.rotation.x = 0.28;
+            wg.rotation.x = 0.26;
 
             const mainShape = new THREE.Shape();
             mainShape.moveTo(0, 0.27);
@@ -753,8 +817,8 @@ export const BUILDERS_A = {
                 bevelThickness: 0.036,
                 bevelSize: 0.030,
                 bevelSegments: 2,
-                color: '#1c4487',
-                outline: 0.044,
+                color: '#1e4a92',
+                outline: 0.040,
             });
             wg.add(mainWing);
 
@@ -768,8 +832,8 @@ export const BUILDERS_A = {
                 bevelThickness: 0.020,
                 bevelSize: 0.018,
                 bevelSegments: 2,
-                color: '#2957a3',
-                outline: 0.034,
+                color: '#2c5da8',
+                outline: 0.030,
             });
             upperCovert.position.set(0.01, 0.03, 0.065);
             wg.add(upperCovert);
@@ -778,22 +842,35 @@ export const BUILDERS_A = {
         };
         body.add(makeLayeredWing(-1), makeLayeredWing(1));
 
-        // Wide fanned 5-feather owl tail sticking cleanly out the lower back
+        // Wide fanned 5-feather owl tail + layered 3D sky-blue back feather crest (J5 — like Lemon's iconic back!)
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.25, -0.57);
+        tailGrp.position.set(0, 0.28, -0.62);
         const featherAngles = [-0.62, -0.31, 0, 0.31, 0.62];
         for (let i = 0; i < featherAngles.length; i++) {
             const ang = featherAngles[i];
             const isCenter = i === 2;
-            const len = isCenter ? 0.30 : (Math.abs(i - 2) === 1 ? 0.28 : 0.24);
-            const col = i % 2 === 0 ? '#1c4487' : '#2c5ca8';
-            const f = makePlumpLeaf({ width: 0.145, length: len, thickness: 0.068, color: col, outline: 0.036 });
+            const len = isCenter ? 0.34 : (Math.abs(i - 2) === 1 ? 0.30 : 0.25);
+            const col = isCenter ? '#6cb8f8' : (i % 2 === 0 ? '#1c4487' : '#3a76cc');
+            const f = makePlumpLeaf({ width: 0.155, length: len, thickness: 0.072, color: col, outline: 0.038 });
             f.rotation.order = 'YXZ';
             f.rotation.y = ang * 0.85;
-            f.rotation.x = -Math.PI * 0.48;
-            f.rotation.z = -ang * 0.55;
-            f.position.set(Math.sin(ang) * 0.14, isCenter ? 0.015 : 0, -Math.abs(ang) * 0.02);
+            f.rotation.x = -Math.PI * 0.44;
+            f.rotation.z = -ang * 0.52;
+            f.position.set(Math.sin(ang) * 0.15, isCenter ? 0.02 : 0, -Math.abs(ang) * 0.02);
             tailGrp.add(f);
+        }
+        // Upper 3-tuft bright ice-blue back plumage crest hugging the lower back right above tail!
+        const backTufts = [
+            { x: -0.17, y: 0.12, z: 0.02, rz: 0.34, r: 0.11, h: 0.24, col: '#5aa8f4' },
+            { x:  0.00, y: 0.15, z: -0.01, rz: 0.00, r: 0.135, h: 0.30, col: '#94d0ff' },
+            { x:  0.17, y: 0.12, z: 0.02, rz: -0.34, r: 0.11, h: 0.24, col: '#5aa8f4' },
+        ];
+        for (const bt of backTufts) {
+            const tf = makeRoundedTuft(bt.r, bt.h, bt.col, 0.036);
+            tf.position.set(bt.x, bt.y, bt.z);
+            tf.rotation.x = -0.38;
+            tf.rotation.z = bt.rz;
+            tailGrp.add(tf);
         }
         body.add(tailGrp);
 

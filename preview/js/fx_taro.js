@@ -10,56 +10,92 @@ import * as THREE from 'three';
 
 export const TARO_FX = {
     atk(fx, ctx) {
+        // K1: 3 Hurled Chunky Crayon Boulders arcing from Taro -> Erupting Jagged Stone-Shrapnel Crater & Swirling Dust Cloud!
+        const origin = ctx.casterPos.clone();
         const target = ctx.targetPos.clone();
+        const right = new THREE.Vector3(Math.cos(ctx.ry), 0, -Math.sin(ctx.ry));
 
-        // 1. Anticipation ground target crack telegraph
-        fx.telegraph(target.x, target.z, 1.35, 0.34, '#c9925a');
-        fx.emitAlpha(target, { count: 8, frame: 3, color: '#9c785c', colorEnd: '#6b5040', speed: 2.5, up: 3.2, gravity: 5, size: 0.32, life: 0.35 });
+        fx.shockwave(origin, { color: '#b48254', innerColor: '#c480ff', radius: 2.2, life: 0.35 });
+        fx.emitAlpha(origin.clone().add(new THREE.Vector3(0, 0.5, 0)), { count: 12, frame: 0, color: '#e0c098', colorEnd: '#8c6d56', speed: 4.5, up: 3.0, gravity: 2, size: 0.75, sizeEnd: 1.4, life: 0.45, alpha: 0.72 });
 
-        // 2. Sculpted chunky faceted crayon boulder plummeting from the sky with fiery streak
-        const boulder = new THREE.Group();
-        const rock = new THREE.Mesh(fx.geos.rock, fx.toon('#8a6d59'));
-        rock.scale.set(1.28, 1.12, 1.22);
-        fx.outline(rock, 0.055, '#2a1f36');
-        boulder.add(rock);
+        const rocks = [
+            { delay: 0.00, sc: 1.38, side: 0.0, arcH: 3.4, dur: 0.36 },
+            { delay: 0.06, sc: 0.95, side: -0.95, arcH: 2.8, dur: 0.38 },
+            { delay: 0.11, sc: 0.95, side: 0.95, arcH: 2.9, dur: 0.38 },
+        ];
 
-        // Glowing taro-violet crystal vein embedded in the boulder!
-        const gem = new THREE.Mesh(fx.geos.crystal, fx.toon('#b468ff', { emissive: '#a456ff', emissiveIntensity: 0.72 }));
-        gem.scale.set(0.45, 0.75, 0.45);
-        gem.position.set(0.45, 0.48, 0.35);
-        gem.rotation.set(0.4, 0.2, -0.5);
-        fx.outline(gem, 0.03, '#2a1f36');
-        boulder.add(gem);
+        rocks.forEach((rk, idx) => {
+            fx.delay(rk.delay, () => {
+                const startP = origin.clone().add(new THREE.Vector3(0, 1.5, 0)).addScaledVector(right, rk.side * 0.45);
+                const destP = target.clone().addScaledVector(right, rk.side * 0.75);
 
-        boulder.position.set(target.x, 11.5, target.z);
-        let smashed = false;
+                const boulder = new THREE.Group();
+                const rockMesh = new THREE.Mesh(fx.geos.rock, fx.toon(idx === 0 ? '#8c6a52' : '#7a5c48'));
+                rockMesh.scale.set(0.95 * rk.sc, 0.85 * rk.sc, 0.92 * rk.sc);
+                fx.outline(rockMesh, 0.055, '#2a1f36');
+                boulder.add(rockMesh);
 
-        fx.add(boulder, 0.72, (dt, t) => {
-            if (t < 0.48) {
-                const f = t / 0.48;
-                boulder.position.y = THREE.MathUtils.lerp(11.5, 0.85, f * f);
-                boulder.rotation.x += dt * 7;
-                boulder.rotation.z += dt * 5;
-                if (Math.random() < 0.75) {
-                    fx.emitAlpha(boulder.position, { count: 2, frame: 0, color: '#dfc29c', colorEnd: '#8c6d56', speed: 1.8, up: 1.8, gravity: 0, size: 0.75, sizeEnd: 1.3, life: 0.45, alpha: 0.62 });
+                if (idx === 0) {
+                    const gem = new THREE.Mesh(fx.geos.crystal, fx.toon('#b468ff', { emissive: '#a456ff', emissiveIntensity: 0.72 }));
+                    gem.scale.set(0.45, 0.78, 0.45);
+                    gem.position.set(0.42, 0.44, 0.3);
+                    gem.rotation.set(0.4, 0.2, -0.5);
+                    fx.outline(gem, 0.032, '#2a1f36');
+                    boulder.add(gem);
                 }
-            } else {
-                if (!smashed) {
-                    smashed = true;
-                    boulder.position.y = 0.78;
-                    fx.starburst(target.clone().add(new THREE.Vector3(0, 1.1, 0)), { colors: ['#2a1f36', '#c9925a', '#fff0c8'], size: 3.4, life: 0.42 });
-                    fx.shockwave(target, { color: '#c9925a', innerColor: '#c480ff', radius: 3.4, life: 0.5, heightRing: true });
-                    fx.decal(target, { kind: 'crater', radius: 2.35, life: 3.4, opacity: 0.9 });
-                    fx.particles(target.clone().add(new THREE.Vector3(0, 0.6, 0)), { count: 26, color: '#8a6d59', speed: 9.5, up: 7.5, shape: 'chip', size: 0.76, life: 0.82 });
-                    fx.emitAlpha(target.clone().add(new THREE.Vector3(0, 0.55, 0)), { count: 26, frame: 0, color: '#e5c8a0', colorEnd: '#8c725e', speed: 6.5, up: 3.8, gravity: 1.5, size: 1.15, sizeEnd: 2.15, life: 0.85, alpha: 0.8 });
-                    fx.emitAdd(target.clone().add(new THREE.Vector3(0, 0.9, 0)), { count: 18, frame: 4, color: '#d090ff', colorEnd: '#ffaa44', speed: 8, up: 5.5, gravity: 6, size: 0.56, life: 0.52 });
-                    fx.lightPulse(target, '#ffaa55', 9.5, 14, 0.36);
-                    fx.shake(1.35, 0.18);
-                    fx.comicWord('SMASH!', target.clone().add(new THREE.Vector3(0, 2.5, 0)), '#ffe4b0', '#3e2614', 1.15);
-                }
-                const shrink = Math.max(0.01, 1 - (t - 0.48) / 0.52);
-                boulder.scale.setScalar(shrink);
-            }
+
+                boulder.position.copy(startP);
+                let smashed = false;
+
+                fx.add(boulder, rk.dur + 0.36, (dt, t, age) => {
+                    if (age < rk.dur) {
+                        const f = age / rk.dur;
+                        boulder.position.x = THREE.MathUtils.lerp(startP.x, destP.x, f);
+                        boulder.position.z = THREE.MathUtils.lerp(startP.z, destP.z, f);
+                        boulder.position.y = THREE.MathUtils.lerp(startP.y, 0.72, f) + Math.sin(f * Math.PI) * rk.arcH;
+                        boulder.rotation.x += dt * 9;
+                        boulder.rotation.z += dt * 6;
+                        if (Math.random() < 0.75) {
+                            fx.emitAlpha(boulder.position, { count: 2, frame: 0, color: '#dfc29c', colorEnd: '#8c6d56', speed: 2.0, up: 1.5, gravity: 1, size: 0.72, sizeEnd: 1.35, life: 0.45, alpha: 0.65 });
+                        }
+                    } else {
+                        if (!smashed) {
+                            smashed = true;
+                            const gPos = new THREE.Vector3(destP.x, 0.04, destP.z);
+                            // Erupting 3D Stone Shrapnel Ring (unmistakably rocky, zero generic white starburst!)
+                            const shrap = new THREE.Group();
+                            shrap.position.copy(gPos);
+                            const nWedges = idx === 0 ? 6 : 3;
+                            for (let k = 0; k < nWedges; k++) {
+                                const a = (k / nWedges) * Math.PI * 2 + idx * 0.6;
+                                const wedge = new THREE.Mesh(fx.geos.rock, fx.toon(k % 2 ? '#8c6a52' : '#a88464'));
+                                wedge.position.set(Math.cos(a) * 1.15, 0.55, Math.sin(a) * 1.15);
+                                wedge.scale.set(0.58 * rk.sc, 0.95 * rk.sc, 0.52 * rk.sc);
+                                wedge.rotation.set(Math.sin(a) * 0.45, -a, -Math.cos(a) * 0.45);
+                                fx.outline(wedge, 0.045, '#2a1f36');
+                                shrap.add(wedge);
+                            }
+                            fx.add(shrap, 0.52, (dt2, t2) => {
+                                const pop = t2 < 0.16 ? t2 / 0.16 : 1 - (t2 - 0.16) / 0.84;
+                                shrap.scale.set(1 + t2 * 0.25, Math.max(0.05, pop), 1 + t2 * 0.25);
+                            });
+
+                            fx.shockwave(gPos, { color: '#c48b52', innerColor: '#c480ff', radius: idx === 0 ? 3.5 : 2.1, life: 0.48, heightRing: idx === 0 });
+                            fx.decal(gPos, { kind: 'crater', radius: idx === 0 ? 2.6 : 1.5, life: 3.4, opacity: 0.92 });
+                            fx.particles(destP.clone().add(new THREE.Vector3(0, 0.7, 0)), { count: idx === 0 ? 28 : 12, color: '#8a6d59', speed: 10.5, up: 8.0, shape: 'chip', size: 0.78, life: 0.82 });
+                            fx.emitAlpha(destP.clone().add(new THREE.Vector3(0, 0.55, 0)), { count: idx === 0 ? 26 : 10, frame: 0, color: '#e5c8a0', colorEnd: '#8c725e', speed: 6.5, up: 4.0, gravity: 1.5, size: 1.15, sizeEnd: 2.1, life: 0.85, alpha: 0.82 });
+                            fx.emitAdd(destP.clone().add(new THREE.Vector3(0, 0.9, 0)), { count: idx === 0 ? 18 : 8, frame: 4, color: '#d090ff', colorEnd: '#ffaa44', speed: 8.5, up: 6.0, gravity: 6, size: 0.62, life: 0.55 });
+                            if (idx === 0) {
+                                fx.lightPulse(destP, '#ffaa55', 10.0, 14, 0.36);
+                                fx.shake(1.35, 0.18);
+                                fx.comicWord('SMASH!!', destP.clone().add(new THREE.Vector3(0, 2.6, 0)), '#ffe4b0', '#3e2614', 1.15);
+                            }
+                        }
+                        const shrink = Math.max(0.01, 1 - (age - rk.dur) / 0.36);
+                        boulder.scale.setScalar(shrink);
+                    }
+                });
+            });
         });
     },
 

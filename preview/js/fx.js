@@ -278,6 +278,8 @@ export class FX {
         this.objects = [];
         this.timers = [];
         this.texCache = new Map();
+        this.activeDmgNums = [];
+        this.dmgLaneCounter = 0;
         this.time = 0;
 
         this.shakeVal = 0;
@@ -411,7 +413,7 @@ export class FX {
                         if (m.isMesh && m.material && m.material.emissive && !m.material.isEye) {
                             if (active) {
                                 m.material.emissive.copy(fl.color);
-                                m.material.emissiveIntensity = Math.min(1, fl.left / 0.16) * 0.85;
+                                m.material.emissiveIntensity = Math.min(1, fl.left / (fl.max || 0.14)) * 1.15;
                             } else {
                                 m.material.emissive.setHex(0x000000);
                                 m.material.emissiveIntensity = 1;
@@ -957,9 +959,194 @@ export class FX {
         return sprite;
     }
 
-    damageNumber(n, pos, crit = false, color = '#ffffff') {
-        const label = crit ? `${n}!` : `${n}`;
-        this.comicWord(label, pos, crit ? '#ffe24a' : color, crit ? '#7a1200' : '#2a1f36', crit ? 0.92 : 0.56);
+    damageNumber(n, pos, opts = false, legacyColor = '#fffdf5') {
+        const cfg = typeof opts === 'object' && opts !== null
+            ? opts
+            : { crit: !!opts, isSkill: false, isHeal: false, color: legacyColor };
+        const crit = !!cfg.crit;
+        const isSkill = !!cfg.isSkill;
+        const isHeal = !!cfg.isHeal;
+        const val = Math.max(1, Math.round(Number(n) || 0));
+
+        // N1: Distinct readable styles — normal white/yellow, skill orange, crit big red "暴击!", heal green "+N"
+        const label = isHeal ? `+${val}` : (crit ? `暴击! ${val}` : `${val}`);
+        const fillTop = isHeal ? '#e8ffec' : (crit ? '#ff9b80' : (isSkill ? '#ffe47a' : '#ffffff'));
+        const fillBot = isHeal ? '#22d958' : (crit ? '#ff1f24' : (isSkill ? '#ff7214' : (cfg.color || '#ffe852')));
+        const rimCol  = isHeal ? '#ffffff' : (crit ? '#ffe44a' : '#ffffff');
+        const outline = isHeal ? '#0e331c' : (crit ? '#26060b' : (isSkill ? '#2d1106' : '#1f142b'));
+        const scale   = isHeal ? 1.18 : (crit ? 1.48 : (isSkill ? 1.24 : 1.06));
+
+        const key = `DMGN|${label}|${fillBot}|${outline}`;
+        if (this.texCache.size > 260) {
+            for (const k of this.texCache.keys()) {
+                if (k.startsWith('DMGN|') || k.startsWith('DMG|')) {
+                    this.texCache.get(k)?.dispose();
+                    this.texCache.delete(k);
+                    if (this.texCache.size <= 180) break;
+                }
+            }
+        }
+        if (!this.texCache.has(key)) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 220;
+            const ctx = canvas.getContext('2d');
+            const fontSize = crit ? 104 : (isSkill || isHeal ? 112 : 114);
+            ctx.font = `900 ${fontSize}px "Fredoka", "Noto Sans SC", "Microsoft YaHei", "Comic Sans MS", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            const cx = 320, cy = 112;
+            // Deep comic drop shadow
+            ctx.fillStyle = 'rgba(20, 12, 30, 0.80)';
+            ctx.fillText(label, cx + 8, cy + 12);
+            // Thick dark crayon outer outline
+            ctx.strokeStyle = outline;
+            ctx.lineWidth = 30;
+            ctx.strokeText(label, cx, cy);
+            // Crisp sticker inner rim (gold on crit, white on others)
+            ctx.strokeStyle = rimCol;
+            ctx.lineWidth = crit ? 13 : 10;
+            ctx.strokeText(label, cx, cy);
+            // Bold crayon gradient fill
+            const grad = ctx.createLinearGradient(0, cy - 58, 0, cy + 58);
+            grad.addColorStop(0, fillTop);
+            grad.addColorStop(0.42, fillBot);
+            grad.addColorStop(1, fillBot);
+            ctx.fillStyle = grad;
+            ctx.fillText(label, cx, cy);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            this.texCache.set(key, tex);
+        }
+
+        const mat = new THREE.SpriteMaterial({
+            map: this.texCache.get(key),
+            transparent: true,
+            depthWrite: false,
+            depthTest: false
+        });
+        const sprite = new THREE.Sprite(mat);
+
+        // N1: Float cleanly ABOVE the pet's HP bar / name tag (world y >= 3.22)
+        // and stagger each new number horizontally + stack older nearby numbers cleanly so ZERO overlap occurs!
+        const spawnPos = pos.clone();
+        spawnPos.y = Math.max(spawnPos.y, 3.22);
+
+        // Prune expired entries
+        this.activeDmgNums = this.activeDmgNums.filter(e => e.alive);
+
+        // Wide alternating horizontal stagger lanes so rapid multi-hits form a crisp readable staircase
+        const lanes = [-1.75, 1.75, -0.55, 0.72, -2.15, 2.15];
+        const laneIdx = this.dmgLaneCounter++;
+        const laneX = lanes[laneIdx % lanes.length];
+        const jitterX = (Math.random() - 0.5) * 0.22;
+        spawnPos.x += laneX + jitterX;
+
+        const baseW = 3.55 * scale;
+        const baseH = 1.22 * scale;
+        const halfW = (crit ? 1.85 : 1.15);
+        const halfH = (crit ? 0.68 : 0.52);
+
+        sprite.position.copy(spawnPos);
+        sprite.renderOrder = 1050 + (this.dmgLaneCounter % 40);
+        mat.rotation = (Math.random() - 0.5) * (crit ? 0.06 : 0.05);
+
+        const entry = {
+            sprite, baseX: pos.x, baseZ: pos.z, crit,
+            halfW, halfH, laneSign: laneX >= 0 ? 1 : -1, alive: true
+        };
+
+        // Screen-space / world-space non-overlap resolver: push older overlapping numbers cleanly UP (or outward near top edge)
+        const separateFromOlder = () => {
+            const nearby = this.activeDmgNums.filter(e =>
+                e.alive && Math.abs(e.baseX - pos.x) < 3.0 && Math.abs(e.baseZ - pos.z) < 3.0
+            );
+            // Sort bottom-to-top so pushing propagates cleanly up the stack
+            nearby.sort((a, b) => a.sprite.position.y - b.sprite.position.y);
+            const all = [entry, ...nearby];
+            for (let pass = 0; pass < 3; pass++) {
+                for (let i = 0; i < all.length; i++) {
+                    for (let j = i + 1; j < all.length; j++) {
+                        const a = all[i], b = all[j]; // b is older -> move b!
+                        const dx = b.sprite.position.x - a.sprite.position.x;
+                        const dy = b.sprite.position.y - a.sprite.position.y;
+                        const minX = (a.halfW + b.halfW) * 0.88;
+                        const minY = (a.halfH + b.halfH) * 0.96;
+                        if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+                            // Check if b still has vertical room on screen
+                            const projB = this.camera ? b.sprite.position.clone().project(this.camera) : { y: 0 };
+                            if (projB.y < 0.78) {
+                                b.sprite.position.y = Math.max(b.sprite.position.y, a.sprite.position.y + minY + 0.06);
+                            } else {
+                                const pushDir = dx === 0 ? b.laneSign : Math.sign(dx);
+                                b.sprite.position.x = a.sprite.position.x + pushDir * (minX + 0.12);
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        separateFromOlder();
+        this.activeDmgNums.push(entry);
+
+        const driftX = (laneX >= 0 ? 1 : -1) * (0.22 + Math.random() * 0.14);
+        const dur = crit ? 0.96 : 0.90;
+        this.add(sprite, dur, (dt, t) => {
+            const pop = t < 0.12 ? THREE.MathUtils.lerp(0.35, 1.24, t / 0.12)
+                : (t < 0.26 ? THREE.MathUtils.lerp(1.24, 1.0, (t - 0.12) / 0.14) : 1.0);
+            sprite.scale.set(baseW * pop, baseH * pop, 1);
+            sprite.position.x += driftX * dt;
+            // Gentle upward float, slowing cleanly near top of frame so numbers never clip or collide at ceiling
+            const proj = this.camera ? sprite.position.clone().project(this.camera) : { y: 0 };
+            const topBrake = proj.y > 0.78 ? Math.max(0.05, 1 - (proj.y - 0.78) / 0.14) : 1.0;
+            sprite.position.y += dt * (t < 0.35 ? 1.10 : (t < 0.72 ? 0.52 : 0.20)) * topBrake;
+            mat.opacity = t < 0.64 ? 1.0 : Math.max(0, 1 - (t - 0.64) / 0.36);
+        }, () => {
+            entry.alive = false;
+        });
+        return sprite;
+    }
+
+    /** M3: Pickup burst + readable floating badge */
+    playPickup(ev) {
+        if (!ev) return;
+        const pos = new THREE.Vector3(ev.x ?? 0, 1.15, ev.z ?? 0);
+        const ground = new THREE.Vector3(ev.x ?? 0, 0.05, ev.z ?? 0);
+        if (ev.kind === 'heal') {
+            this.shockwave(ground, { color: '#4ef072', innerColor: '#ffffff', radius: 2.3, life: 0.48 });
+            this.glow(pos, { color: '#68ff8a', size: 3.4, life: 0.38 });
+            this.emitAdd(pos, { count: 22, frame: 3, color: '#68ff8a', colorEnd: '#ffe868', speed: 5.5, up: 5.5, gravity: 4, size: 0.48, life: 0.65 });
+            this.damageNumber(ev.amount || 400, new THREE.Vector3(ev.x ?? 0, 3.35, ev.z ?? 0), { isHeal: true });
+        } else if (ev.kind === 'speed') {
+            this.shockwave(ground, { color: '#ffd93d', innerColor: '#ffffff', radius: 2.3, life: 0.44 });
+            this.glow(pos, { color: '#ffe852', size: 3.4, life: 0.34 });
+            this.emitAdd(pos, { count: 22, frame: 2, color: '#fff368', colorEnd: '#ff8a1f', speed: 8.0, up: 4.5, gravity: 5, size: 0.44, life: 0.55 });
+            this.comicWord('疾速 SPEED!', pos.clone().add(new THREE.Vector3(0, 0.9, 0)), '#ffe44a', '#4a2606', 0.95);
+        } else if (ev.kind === 'shield') {
+            this.shockwave(ground, { color: '#38c8ff', innerColor: '#ffffff', radius: 2.4, life: 0.46 });
+            this.glow(pos, { color: '#78e6ff', size: 3.5, life: 0.36 });
+            this.emitAdd(pos, { count: 22, frame: 4, color: '#88ecff', colorEnd: '#389cff', speed: 6.0, up: 4.5, gravity: 3, size: 0.48, life: 0.62 });
+            this.comicWord(`护盾 +${ev.amount || 350}`, pos.clone().add(new THREE.Vector3(0, 0.9, 0)), '#72e4ff', '#103454', 0.92);
+        }
+    }
+
+    /** M4: Body Clash continuous sparks + winner shove burst */
+    playClashSpark(pos, intensity = 1.0) {
+        const p = pos.clone().setY(1.05);
+        this.emitAdd(p, { count: Math.round(10 * intensity), frame: 2, color: '#fff899', colorEnd: '#ff6d28', speed: 9.0, up: 5.0, gravity: 9, size: 0.42, life: 0.32 });
+        this.glow(p, { color: '#ffe44a', size: 2.2 * intensity, life: 0.16 });
+    }
+
+    playClashShove(pos, isMeWin = true) {
+        const p = pos.clone().setY(1.05);
+        const ground = pos.clone().setY(0.05);
+        this.starburst(p, { colors: ['#2a1f36', isMeWin ? '#ffe44a' : '#ff546e', '#ffffff'], size: 3.0, life: 0.44 });
+        this.shockwave(ground, { color: isMeWin ? '#ffe44a' : '#ff546e', innerColor: '#ffffff', radius: 3.4, life: 0.48, additive: true });
+        this.emitAdd(p, { count: 28, frame: 2, color: '#ffffff', colorEnd: isMeWin ? '#ff9d1f' : '#ff4468', speed: 12, up: 5.5, gravity: 8, size: 0.52, life: 0.52 });
+        this.comicWord('推飞! SHOVE!!', p.clone().add(new THREE.Vector3(0, 1.15, 0)), '#ffe44a', '#5a1208', 1.18);
+        this.shake(1.45, 0.16);
     }
 
     telegraph(x, z, r, dur, color = '#ff5a1f') {
@@ -1127,13 +1314,28 @@ export class FX {
         const crit = !!ev.crit;
         const mul = crit ? 1.45 : 1.0;
 
-        // Brief flash on hit target hero
+        // M1: Crisp pure-white hit flash on the struck pet
         if (ev.target !== undefined) {
+            const flashDur = crit ? 0.17 : 0.12;
             this.targetFlashes.set(ev.target, {
-                left: crit ? 0.2 : 0.14,
-                color: new THREE.Color(crit ? '#fff3a8' : (colors.main || '#ffffff'))
+                left: flashDur,
+                max: flashDur,
+                color: new THREE.Color('#ffffff')
             });
         }
+
+        // M1: Universal crisp white-gold impact sparks for tactile punch on every hit
+        this.emitAdd(pos, {
+            count: crit ? 18 : 11,
+            frame: 2,
+            color: '#ffffff',
+            colorEnd: crit ? '#ffcf24' : (colors.main || '#ffe44a'),
+            speed: crit ? 11.5 : 8.5,
+            up: 4.2,
+            gravity: 10,
+            size: crit ? 0.46 : 0.34,
+            life: 0.34
+        });
 
         // Element-unique hit bursts
         if (elem === 'fire') {
@@ -1200,13 +1402,21 @@ export class FX {
         }
 
         const isKO = ev.hp !== undefined && ev.hp <= 0;
+        const isSkill = !!(ev.id && !ev.id.endsWith('_atk')) || (ev.dmg !== undefined && ev.dmg >= 65);
         if (!isKO) {
-            const idx = Math.abs((ev.seed ?? Math.floor(Math.random() * 999)) | 0) % words.length;
-            this.comicWord(words[idx], pos.clone().add(new THREE.Vector3(0, 0.95, 0)), crit ? '#ffe44a' : (colors.core || '#ffffff'), colors.wordOl || '#2a1f36', crit ? 1.15 : 0.72);
+            // Keep sky above HP bar 100% uncluttered for damage numbers; place comic words cleanly to the side on heavy crits only
+            if (crit) {
+                const idx = Math.abs((ev.seed ?? Math.floor(Math.random() * 999)) | 0) % words.length;
+                const side = (Math.random() < 0.5 ? -1 : 1) * 1.75;
+                this.comicWord(words[idx], new THREE.Vector3((ev.x ?? 0) + side, 1.35, ev.z ?? 0), '#ffe44a', colors.wordOl || '#2a1f36', 0.72);
+            }
             if (ev.dmg !== undefined) {
-                this.damageNumber(ev.dmg, pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.7, 0)), crit, colors.core || '#ffffff');
+                this.damageNumber(ev.dmg, new THREE.Vector3(ev.x ?? 0, 3.30, ev.z ?? 0), { crit, isSkill });
             }
         } else {
+            if (ev.dmg !== undefined) {
+                this.damageNumber(ev.dmg, new THREE.Vector3(ev.x ?? 0, 3.40, ev.z ?? 0), { crit: true, isSkill: true });
+            }
             // Automatic dramatic Death / KO FX when killing blow lands (cleanly replaces hit word!)
             this.playDeath(ground, hKey);
         }
@@ -1385,6 +1595,35 @@ export class FX {
             ring.scale.setScalar(1.05);
             return ring;
         });
+
+        toggle('haste', status.haste, () => {
+            const g = new THREE.Group();
+            const ring = new THREE.Mesh(this.geos.ringThin, new THREE.MeshBasicMaterial({ color: '#ffe44a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.y = 0.08;
+            ring.scale.setScalar(1.18);
+            g.add(ring);
+            for (let i = 0; i < 3; i++) {
+                const a = (i / 3) * Math.PI * 2;
+                const s = new THREE.Mesh(this.geos.star, new THREE.MeshBasicMaterial({ color: '#fff066' }));
+                s.scale.setScalar(0.18);
+                s.position.set(Math.cos(a) * 0.88, 0.55, Math.sin(a) * 0.88);
+                g.add(s);
+            }
+            g.onBeforeRender = () => { g.rotation.y = this.time * 7; };
+            return g;
+        });
+
+        toggle('shield', status.shield, () => {
+            const mat = new THREE.MeshBasicMaterial({
+                color: '#6ce8ff', transparent: true, opacity: 0.28,
+                side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+            });
+            const dome = new THREE.Mesh(this.geos.sphere, mat);
+            dome.scale.setScalar(1.18);
+            dome.position.y = 0.78;
+            return dome;
+        });
     }
 
     clearAll() {
@@ -1394,6 +1633,8 @@ export class FX {
         }
         this.objects.length = 0;
         this.timers.length = 0;
+        this.activeDmgNums.length = 0;
+        this.dmgLaneCounter = 0;
         this.addCloud.clear();
         this.alphaCloud.clear();
         for (const key in this.particlePools) {

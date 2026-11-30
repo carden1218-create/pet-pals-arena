@@ -11,6 +11,8 @@ import { createHero } from './models.js';
 import { createArena } from './arena.js';
 import { FX } from './fx.js';
 import { AimIndicator } from './aim.js';
+import { PickupManager } from './pickups.js';
+import { ClashController } from './clash.js';
 import { getSkillIconSvg, getElementIconSvg, UI_ICONS } from './icons.js';
 
 /**
@@ -29,6 +31,9 @@ class App {
         this.arena = null;
         this.fx = null;
         this.aim = null;
+        this.pickups = null;
+        this.clashUI = null;
+        this.hitstop = 0;
         this.net = new Net();
         this.clock = new THREE.Clock();
         this.elapsed = 0;
@@ -48,6 +53,8 @@ class App {
         };
 
         const params = new URLSearchParams(location.search);
+        const savedZoomRaw = parseFloat(localStorage.getItem('ppa-cam-zoom'));
+        const savedZoom = Number.isFinite(savedZoomRaw) ? THREE.MathUtils.clamp(savedZoomRaw, 0.52, 1.32) : 1.0;
         this.state = {
             screen: 'title',
             mySlot: 0,
@@ -56,7 +63,7 @@ class App {
             snapshot: null,
             players: [null, null],
             input: { x: 0, z: 0, move: false, keys: new Set(), joy: { dx: 0, dz: 0, active: false }, atk_key: false },
-            cam: { targetYaw: Math.PI },
+            cam: { targetYaw: Math.PI, zoom: savedZoom, targetZoom: savedZoom, pinchDist: 0, pinchStartZoom: savedZoom },
             syncCounter: 0,
             fps: 60,
             botCfg: { idle: params.get('bot') === 'idle', nextActionT: 0, reactDelay: 0.25 }
@@ -82,6 +89,8 @@ class App {
 
         this.arena = createArena(this.scene, this.renderer);
         this.aim = new AimIndicator(this.scene);
+        this.pickups = new PickupManager(this.scene);
+        this.clashUI = new ClashController({ enabled: true });
         this.fx = new FX(this.scene, this.camera, {
             getHeroPos: (slot) => this.state.players[slot]?.group.position || new THREE.Vector3(),
             getHeroGroup: (slot) => this.state.players[slot]?.group,
@@ -138,7 +147,7 @@ class App {
             'room-code', 'btn-copy-link', 'btn-copy-code', 'wait-status', 'btn-cancel',
             'hp-me-fill', 'hp-me-num', 'hp-opp-fill', 'hp-opp-num', 'name-me', 'name-opp',
             'hud-timer', 'hud-round', 'pips-me', 'pips-opp', 'btn-atk', 'btn-q', 'btn-e', 'btn-r',
-            'joy-base', 'joy-knob', 'banner', 'net-badge', 'btn-menu', 'result-title', 'result-score',
+            'joy-base', 'joy-knob', 'banner', 'net-badge', 'btn-menu', 'btn-zoom-in', 'btn-zoom-out', 'result-title', 'result-score',
             'btn-rematch', 'btn-home', 'flash', 'toast-area', 'hud-me', 'hud-opp'
         ];
         ids.forEach(id => this.ui[id] = document.getElementById(id));
@@ -166,6 +175,9 @@ class App {
         this.ui['btn-home'].onclick = () => { this.net.close(); location.reload(); };
         this.ui['btn-rematch'].onclick = () => this.net.send({ t: 'rematch' });
         this.ui['btn-menu'].onclick = () => { if (confirm('Exit?')) location.reload(); };
+        if (this.ui['btn-zoom-in']) this.ui['btn-zoom-in'].onclick = () => this.setCamZoom(this.state.cam.targetZoom - 0.12);
+        if (this.ui['btn-zoom-out']) this.ui['btn-zoom-out'].onclick = () => this.setCamZoom(this.state.cam.targetZoom + 0.12);
+        this.syncZoomButtons();
 
         this.ui['btn-copy-code'].onclick = () => this.copyToClipboard(this.net.code, t('copied'));
         this.ui['btn-copy-link'].onclick = () => {
@@ -306,7 +318,7 @@ class App {
         tag.innerText = t(`elem_${h.element}`);
 
         const setBar = (id, val, max) => this.ui['hero-detail'].querySelector(id).style.width = (val / max * 100) + '%';
-        setBar('#bar-hp', h.maxHp, 1500);
+        setBar('#bar-hp', h.maxHp, 3000);
         setBar('#bar-atk', h.dmg, 60);
         setBar('#bar-spd', h.moveSpd, 6);
         setBar('#bar-rng', h.range, 5);
@@ -389,6 +401,9 @@ class App {
             if (this.previewHero) this.scene.remove(this.previewHero.group);
             this.titleHeroes?.forEach(h => this.scene.remove(h.group));
             this.applyBoardCamera();
+        } else {
+            this.pickups?.clear();
+            this.clashUI?.hide();
         }
     }
 
@@ -489,7 +504,10 @@ class App {
             if (e.code === 'KeyE') this.beginAim('e', 'key');
             if (e.code === 'KeyR') this.beginAim('r', 'key');
             if (e.code === 'Escape' && this.aimState.active) this.releaseAim(true);
-            if (e.code === 'KeyJ' || e.code === 'Space') this.state.input.atk_key = true;
+            if (e.code === 'KeyJ' || e.code === 'Space') {
+                this.state.input.atk_key = true;
+                if (this.state.snapshot?.clash) this.net.send({ t: 'cast', slot: 'atk' });
+            }
         });
 
         window.addEventListener('keyup', e => {
@@ -515,6 +533,34 @@ class App {
                 }
             }
         });
+
+        // L1: Mouse wheel camera zoom (changes distance only along the fixed 39° oblique view!)
+        window.addEventListener('wheel', e => {
+            if (this.state.screen !== 'hud') return;
+            e.preventDefault();
+            const step = Math.sign(e.deltaY) * 0.08;
+            this.setCamZoom(this.state.cam.targetZoom + step);
+        }, { passive: false });
+
+        // L1: Two-finger pinch camera zoom on phone/tablet
+        this.renderer.domElement.addEventListener('touchstart', e => {
+            if (this.state.screen !== 'hud' || e.touches.length !== 2) return;
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            this.state.cam.pinchDist = Math.hypot(dx, dy);
+            this.state.cam.pinchStartZoom = this.state.cam.targetZoom;
+        }, { passive: true });
+        this.renderer.domElement.addEventListener('touchmove', e => {
+            if (this.state.screen !== 'hud' || e.touches.length !== 2 || this.state.cam.pinchDist <= 0) return;
+            e.preventDefault();
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const cur = Math.max(20, Math.hypot(dx, dy));
+            this.setCamZoom(this.state.cam.pinchStartZoom * (this.state.cam.pinchDist / cur));
+        }, { passive: false });
+        this.renderer.domElement.addEventListener('touchend', e => {
+            if (e.touches.length < 2) this.state.cam.pinchDist = 0;
+        }, { passive: true });
 
         // Right-click cancels active aim
         window.addEventListener('contextmenu', e => {
@@ -562,10 +608,14 @@ class App {
             }
         });
 
-        // Action Skill Buttons: Atk taps immediately; Q/E/R support tap (quick-cast) OR press-and-drag aiming!
+        // Action Skill Buttons: Atk taps immediately (or mashes during Body Clash!); Q/E/R support tap OR drag aim!
         this.ui['btn-atk'].addEventListener('pointerdown', (e) => {
             e.preventDefault();
-            this.cast('atk');
+            if (this.state.snapshot?.clash) {
+                this.net.send({ t: 'cast', slot: 'atk' });
+            } else {
+                this.cast('atk');
+            }
         });
 
         ['q', 'e', 'r'].forEach(sk => {
@@ -629,7 +679,8 @@ class App {
                     const ph = this.state.players[i];
                     if (ph && p) {
                         ph.group.position.set(p.x, 0, p.z);
-                        ph.group.rotation.y = p.ry !== undefined ? p.ry : (i === 0 ? Math.PI : 0);
+                        ph.group.rotation.set(0, p.ry !== undefined ? p.ry : (i === 0 ? Math.PI : 0), 0);
+                        ph.hero.playAnim('reset');
                         ph.buffer = [];
                     }
                 });
@@ -830,19 +881,55 @@ class App {
     }
 
     handleEvent(ev) {
-        const p = this.state.players[ev.slot];
-        if (!p) return;
+        if (!ev) return;
+        const p = ev.slot !== undefined ? this.state.players[ev.slot] : null;
         switch (ev.e) {
             case 'cast':
+                if (!p) return;
                 this.fx.playCast(ev, new THREE.Vector3(ev.x, 0, ev.z), new THREE.Vector3(ev.tx, 0, ev.tz), p.key);
                 p.hero.playAnim(ev.skill === 'e' ? 'ult' : 'attack');
+                break;
+            case 'tele':
+                this.fx.onTele(ev);
+                break;
+            case 'strike':
+                this.fx.onStrike(ev);
+                break;
+            case 'pos':
+                if (p && Number.isFinite(ev.x) && Number.isFinite(ev.z)) {
+                    p.group.position.set(ev.x, 0, ev.z);
+                    if (Number.isFinite(ev.ry)) p.group.rotation.y = ev.ry;
+                    p.buffer = [];
+                }
                 break;
             case 'hit':
                 this.fx.playHit(ev, this.state.players[ev.src]?.key);
                 this.state.players[ev.target]?.hero.playAnim('hit');
+                // M1: Brief anime impact freeze (hitstop ~45-65ms) for snappy hit feel!
+                if (ev.dmg > 0) {
+                    const isHeavy = !!ev.crit || ev.dmg >= 65 || (ev.id && !ev.id.endsWith('_atk'));
+                    this.hitstop = Math.max(this.hitstop, ev.crit ? 0.065 : (isHeavy ? 0.055 : 0.042));
+                }
+                break;
+            case 'pickup':
+                this.fx.playPickup(ev);
+                break;
+            case 'clashStart':
+                this.fx.playClashSpark(new THREE.Vector3(ev.x || 0, 0, ev.z || 0), 1.4);
+                this.fx.shake(1.1, 0.12);
+                break;
+            case 'clashPulse':
+                this.fx.playClashSpark(new THREE.Vector3(ev.x || 0, 0, ev.z || 0), 1.0);
+                this.clashUI?.pulse();
+                this.state.players[ev.slot]?.hero.playAnim('attack');
+                break;
+            case 'clashEnd':
+                this.fx.playClashShove(new THREE.Vector3(ev.x || 0, 0, ev.z || 0), ev.winner === this.state.mySlot);
+                this.clashUI?.hide();
                 break;
             case 'ko':
-                p.hero.playAnim('ko');
+                if (p) p.hero.playAnim('ko');
+                this.clashUI?.hide();
                 this.banner('KO!', 1500);
                 break;
             case 'phase':
@@ -859,12 +946,15 @@ class App {
                     });
                 }
                 break;
-            case 'roundEnd':
+            case 'roundEnd': {
                 const win = ev.winner === this.state.mySlot;
+                this.clashUI?.hide();
                 this.banner(win ? t('win') : (ev.winner === -1 ? t('draw') : t('lose')));
                 if (ev.winner !== -1) this.state.players[ev.winner]?.hero.playAnim('victory');
                 break;
+            }
             case 'matchEnd':
+                this.clashUI?.hide();
                 setTimeout(() => {
                     this.ui['result-title'].innerText = ev.winner === this.state.mySlot ? t('win') : t('lose');
                     this.ui['result-score'].innerText = `${ev.score[0]} - ${ev.score[1]}`;
@@ -877,13 +967,19 @@ class App {
     updateHUD(s) {
         this.ui['hud-timer'].innerText = s.timeLeft;
         this.ui['hud-round'].innerText = t('round', { n: s.round });
+        this.pickups?.sync(s.pickups || []);
+        const meName = this.state.players[this.state.mySlot]?.name || 'ME';
+        const oppName = this.state.players[1 - this.state.mySlot]?.name || 'OPP';
+        this.clashUI?.sync(s.clash || null, this.state.mySlot, meName, oppName);
+
         [0, 1].forEach(slot => {
             const ps = s.players[slot], ph = this.state.players[slot];
             if (!ps || !ph) return;
             const suffix = slot === this.state.mySlot ? 'me' : 'opp';
             const pct = ps.hp / ps.maxHp;
             this.ui[`hp-${suffix}-fill`].style.width = (pct * 100) + '%';
-            this.ui[`hp-${suffix}-num`].innerText = `${Math.ceil(ps.hp)}/${ps.maxHp}`;
+            const shTxt = ps.shield > 0 ? ` (+${Math.ceil(ps.shield)})` : '';
+            this.ui[`hp-${suffix}-num`].innerText = `${Math.ceil(ps.hp)}/${ps.maxHp}${shTxt}`;
             ph.hero.setStatusTint(Object.keys(ps.status)[0]);
             this.fx.setStatusFx(slot, ps.status, ph.group);
 
@@ -898,7 +994,8 @@ class App {
                     const btn = this.ui[`btn-${k}`], val = ps.cds[k], max = k === 'atk' ? HEROES[ph.key].atkRate : HEROES[ph.key].skills[k].cd;
                     btn.querySelector('.cd-mask').style.setProperty('--cd', val / max);
                     btn.querySelector('.cd-txt').innerText = val > 0 ? val.toFixed(1) : '';
-                    btn.disabled = val > 0;
+                    // Allow ATK button mashing during Body Clash regardless of atk CD!
+                    btn.disabled = (k === 'atk' && s.clash) ? false : (val > 0);
                 });
             }
         });
@@ -953,12 +1050,18 @@ class App {
         } else if (this.state.screen === 'select') {
             if (this.previewHero) this.previewHero.update(dt, { moving: false, alive: true });
         } else if (this.state.screen === 'hud') {
-            this.updateMatch(dt);
+            if (this.hitstop > 0) {
+                this.hitstop = Math.max(0, this.hitstop - dt);
+            } else {
+                this.updateMatch(dt);
+            }
         }
 
-        this.arena?.update(dt, this.elapsed);
+        const fxDt = this.hitstop > 0 ? dt * 0.25 : dt;
+        this.arena?.update(fxDt, this.elapsed);
+        this.pickups?.update(fxDt, this.elapsed);
         this.updateCamera(dt);
-        this.fx.update(dt);
+        this.fx.update(fxDt);
 
         if (this.composer) this.composer.render();
         else this.renderer.render(this.scene, this.camera);
@@ -977,7 +1080,8 @@ class App {
 
         const sm = this.state.snapshot.players && this.state.snapshot.players[this.state.mySlot];
         if (!sm) return;
-        const canMove = sm.alive && this.state.snapshot.phase === 'fight' && !['stun', 'freeze', 'petrify', 'float', 'root'].some(s => sm.status[s]);
+        const inClash = !!this.state.snapshot.clash;
+        const canMove = !inClash && sm.alive && this.state.snapshot.phase === 'fight' && !['stun', 'freeze', 'petrify', 'float', 'root'].some(s => sm.status[s]);
 
         if (canMove) {
             // Fixed Board-Game Camera Movement: W=-Z (up), S=+Z (down), A=-X (left), D=+X (right)
@@ -1000,7 +1104,8 @@ class App {
 
             if (mx !== 0 || mz !== 0) {
                 const moveAng = Math.atan2(mx, mz);
-                const speed = HEROES[me.key].moveSpd * (sm.status.slow ? 0.55 : 1);
+                const spdMul = (sm.status.slow ? 0.55 : 1) * (sm.status.haste ? 1.35 : 1);
+                const speed = HEROES[me.key].moveSpd * spdMul;
                 me.group.position.x += Math.sin(moveAng) * speed * dt;
                 me.group.position.z += Math.cos(moveAng) * speed * dt;
                 const d = Math.hypot(me.group.position.x, me.group.position.z);
@@ -1037,36 +1142,56 @@ class App {
         }
 
         this.state.players.forEach((p, i) => {
-            if (p) p.hero.update(dt, { moving: i === this.state.mySlot ? this.state.input.move : p.moving, alive: !!(this.state.snapshot.players[i] && this.state.snapshot.players[i].alive) });
+            if (!p) return;
+            const sp = this.state.snapshot?.players?.[i];
+            const isAlive = sp ? (sp.alive !== false) : true;
+            p.hero.update(dt, { moving: i === this.state.mySlot ? this.state.input.move : p.moving, alive: isAlive });
         });
         if (this.net.mode === 'practice') this.runBotAI(dt);
     }
 
-    // --- Item A + H1 + I + J1 + J2: Close Fixed Angled Oblique MOBA/Board-Game Camera (39° pitch, compact ARENA_R=8.2, faces/sides clearly visible!) ---
+    setCamZoom(nextZoom, immediate = false) {
+        const clamped = THREE.MathUtils.clamp(nextZoom, 0.52, 1.32);
+        this.state.cam.targetZoom = clamped;
+        if (immediate) this.state.cam.zoom = clamped;
+        try { localStorage.setItem('ppa-cam-zoom', clamped.toFixed(3)); } catch {}
+        this.syncZoomButtons();
+    }
+
+    syncZoomButtons() {
+        const z = this.state.cam.targetZoom;
+        if (this.ui['btn-zoom-in']) this.ui['btn-zoom-in'].disabled = z <= 0.53;
+        if (this.ui['btn-zoom-out']) this.ui['btn-zoom-out'].disabled = z >= 1.31;
+    }
+
+    // --- Item A + H1 + I + J1 + J2 + L1: Fixed 39° Oblique Camera with Player-Adjustable Distance Zoom ---
     applyBoardCamera() {
         const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-        const pitchRad = THREE.MathUtils.degToRad(39); // 39° low oblique pitch (38-42°): faces, eyes, cheeks & sides clearly visible on desktop & phone!
+        const pitchRad = THREE.MathUtils.degToRad(39); // fixed 39° oblique pitch (same view angle for both players)
         const isPortrait = aspect < 1.0;
         const fov = isPortrait ? 50 : 38;
         this.camera.fov = fov;
         this.camera.aspect = aspect;
         this.camera.updateProjectionMatrix();
 
-        // Tight close framing of the compact R=8.2 circular arena + stone curb so pets are >=160px tall at 1280x720 and big on phone!
+        // Base distance fits the entire compact R=8.2 arena edge-to-edge; player zoom adjusts distance only [0.52..1.32]!
         const tanHalfV = Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
         const distV = 16.5;
         const distH = 8.65 / (tanHalfV * Math.max(0.42, aspect)) - (isPortrait ? 0.9 : 0);
-        const dist = isPortrait ? Math.max(distH, 32) : Math.max(distV, distH);
+        const baseDist = isPortrait ? Math.max(distH, 32) : Math.max(distV, distH);
+        const zoom = this.state.cam.zoom;
+        const dist = baseDist * zoom;
 
-        // Shift lookZ forward to balance 39° oblique perspective foreshortening so entire arena + north trees & sky frame cleanly!
-        const lookZ = isPortrait ? 1.2 : 2.35;
+        // Balance 39° foreshortening gently with zoom so arena center stays framed
+        const lookZ = (isPortrait ? 1.2 : 2.35) * THREE.MathUtils.lerp(0.65, 1.05, (zoom - 0.52) / (1.32 - 0.52));
         this.camera.position.set(0, Math.sin(pitchRad) * dist, Math.cos(pitchRad) * dist + lookZ);
         this.camera.lookAt(0, 0, lookZ);
     }
 
     updateCamera(dt) {
         if (this.state.screen === 'hud') {
-            // Fixed always-same oblique board-game battle camera: NEVER follows, orbits, or zooms!
+            // Smoothly approach player's chosen zoom distance while keeping the fixed 39° oblique angle!
+            this.state.cam.zoom += (this.state.cam.targetZoom - this.state.cam.zoom) * Math.min(1, dt * 12);
             this.applyBoardCamera();
             return;
         }
@@ -1084,6 +1209,16 @@ class App {
         if (this.state.botCfg.idle) return;
         const bot = this.state.snapshot.players[1], me = this.state.snapshot.players[0];
         if (!bot.alive || this.state.snapshot.phase !== 'fight') return;
+
+        if (this.state.snapshot.clash) {
+            // Bot mashes at fun human pace (~4.5 taps/sec) during Body Clash
+            const now = performance.now() / 1000;
+            if (now > (this.state.botCfg.nextClashMash || 0)) {
+                this.net.botSend({ t: 'cast', slot: 'atk' });
+                this.state.botCfg.nextClashMash = now + 0.19 + Math.random() * 0.08;
+            }
+            return;
+        }
 
         const h = HEROES[bot.hero], dx = me.x - bot.x, dz = me.z - bot.z, d = Math.hypot(dx, dz) || 0.001;
         const now = performance.now() / 1000;
@@ -1157,6 +1292,24 @@ class App {
                 return app.aimState.active;
             },
             releaseAim: (cancel = false) => window.__ppa.app.releaseAim(cancel),
+            setZoom: (z, imm = true) => { window.__ppa.app.setCamZoom(z, imm); window.__ppa.app.applyBoardCamera(); return window.__ppa.app.state.cam.zoom; },
+            getZoom: () => window.__ppa.app.state.cam.zoom,
+            spawnPickup: (kind, x, z) => {
+                const sim = window.__ppa.app.net.localServer?.sim;
+                if (!sim) return null;
+                const it = sim.spawnPickup(kind, x, z);
+                window.__ppa.app.pickups?.sync(sim.pickups);
+                return it;
+            },
+            startClash: () => {
+                const sim = window.__ppa.app.net.localServer?.sim;
+                if (!sim) return false;
+                return sim.startClash();
+            },
+            setClashEnabled: (b) => {
+                const sim = window.__ppa.app.net.localServer?.sim;
+                return window.__ppa.app.clashUI?.setEnabled(b, sim);
+            },
             showScreen: (name) => window.__ppa.app.showScreen(name),
             app: this
         };

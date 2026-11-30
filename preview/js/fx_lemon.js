@@ -20,17 +20,22 @@ export const LEMON_FX = {
         fx.bolt(casterHead, target.clone().add(new THREE.Vector3(0, 1.0, 0)), { color: '#0078ff', glowColor: '#ffe93b', width: 0.24, segments: 6, jitter: 0.5, branches: 2, life: 0.28 });
 
         fx.delay(0.06, () => {
-            // Colossal bold cobalt+gold sky thunderbolt with branching forks & lasting shock impact
-            fx.bolt(sky, target, { color: '#ffe420', glowColor: '#0070ff', width: 0.62, segments: 9, jitter: 0.9, branches: 5, life: 0.42 });
-            fx.bolt(sky.clone().add(new THREE.Vector3(0.4, 0, -0.3)), target, { color: '#0084ff', glowColor: '#ffe93b', width: 0.34, segments: 7, jitter: 0.7, branches: 3, life: 0.38 });
-            fx.glow(target.clone().add(new THREE.Vector3(0, 1.2, 0)), { color: '#ffe840', size: 5.4, life: 0.36 });
-            fx.starburst(target.clone().add(new THREE.Vector3(0, 1.15, 0)), { colors: ['#0c1c48', '#007eff', '#ffe824'], size: 3.8, life: 0.42 });
-            fx.shockwave(target, { color: '#007eff', innerColor: '#ffe93b', radius: 3.2, life: 0.48, heightRing: true });
-            fx.shockwave(target, { color: '#ffe93b', innerColor: '#ffffff', radius: 2.4, life: 0.38 });
-            fx.decal(target, { kind: 'ozone', radius: 2.1, life: 2.8, opacity: 0.88 });
-            fx.emitAdd(target.clone().add(new THREE.Vector3(0, 0.8, 0)), { count: 44, frame: 2, color: '#ffe93b', colorEnd: '#007eff', speed: 12.0, up: 6.5, gravity: 6, size: 0.62, life: 0.52 });
-            fx.emitAdd(target.clone().add(new THREE.Vector3(0, 1.4, 0)), { count: 18, frame: 6, color: '#ffe93b', colorEnd: '#007eff', speed: 8.5, up: 5.0, gravity: 2, size: 0.85, life: 0.42 });
-            fx.particles(target.clone().add(new THREE.Vector3(0, 0.9, 0)), { shape: 'star', count: 14, color: '#ffe420', speed: 9.5, up: 6.5, gravity: 15, size: 0.34, life: 0.55 });
+            // K1: Massive vivid sky-to-target crackling lightning bolt + 6 branching arcs + ground arc spokes (zero pale wash!)
+            fx.bolt(sky, target, { color: '#ffe410', glowColor: '#0068ff', width: 0.72, segments: 9, jitter: 0.95, branches: 6, life: 0.46 });
+            fx.bolt(sky.clone().add(new THREE.Vector3(0.5, 0, -0.4)), target, { color: '#0078ff', glowColor: '#ffe920', width: 0.42, segments: 7, jitter: 0.75, branches: 3, life: 0.42 });
+            // 4 ground-crawling electric arc spokes radiating from the strike crater!
+            for (let a = 0; a < 4; a++) {
+                const ang = (a / 4) * Math.PI * 2 + 0.4;
+                const endPt = target.clone().add(new THREE.Vector3(Math.cos(ang) * 2.6, 0.15, Math.sin(ang) * 2.6));
+                fx.bolt(target.clone().add(new THREE.Vector3(0, 0.35, 0)), endPt, { color: '#ffe410', glowColor: '#0070ff', width: 0.22, segments: 5, jitter: 0.45, branches: 1, life: 0.38 });
+            }
+            fx.starburst(target.clone().add(new THREE.Vector3(0, 1.15, 0)), { colors: ['#0a1842', '#0074ff', '#ffe418'], size: 3.9, life: 0.44 });
+            fx.shockwave(target, { color: '#0074ff', innerColor: '#ffe418', radius: 3.5, life: 0.5, heightRing: true });
+            fx.shockwave(target, { color: '#ffe418', innerColor: '#0074ff', radius: 2.5, life: 0.4 });
+            fx.decal(target, { kind: 'ozone', radius: 2.3, life: 2.8, opacity: 0.9 });
+            fx.emitAdd(target.clone().add(new THREE.Vector3(0, 0.8, 0)), { count: 48, frame: 2, color: '#ffe418', colorEnd: '#0074ff', speed: 12.5, up: 7.0, gravity: 6, size: 0.65, life: 0.54 });
+            fx.emitAdd(target.clone().add(new THREE.Vector3(0, 1.4, 0)), { count: 22, frame: 6, color: '#ffe418', colorEnd: '#0074ff', speed: 9.0, up: 5.5, gravity: 2, size: 0.88, life: 0.44 });
+            fx.particles(target.clone().add(new THREE.Vector3(0, 0.9, 0)), { shape: 'star', count: 16, color: '#ffe418', speed: 10.0, up: 7.0, gravity: 15, size: 0.36, life: 0.56 });
             fx.lightPulse(target, '#ffe840', 12.0, 18, 0.36);
             fx.shake(1.15, 0.16);
             fx.comicWord('ZAP!!', target.clone().add(new THREE.Vector3(0, 2.5, 0)), '#ffe824', '#0c2460', 1.15);
@@ -38,63 +43,86 @@ export const LEMON_FX = {
     },
 
     q(fx, ctx) {
-        // 闪电之力 — Bold Storm-Indigo Zeus Cloud + Golden-Cobalt Zeus-Bird Phantom firing 5 Thick Vivid Thunderbolts!
+        // K2: MASSIVE Brooding Storm-Indigo Zeus Thundercloud + Multiple Heavy Branching Lightning Strikes, Ground Scorch & Connecting Arcs!
         const origin = ctx.casterPos.clone();
 
         // 1. Anticipation heavenly thunder summoning pillar
-        fx.bolt(new THREE.Vector3(origin.x, 14, origin.z), origin.clone().add(new THREE.Vector3(0, 2.6, 0)), { color: '#ffe824', glowColor: '#007eff', width: 0.56, segments: 8, jitter: 0.65, branches: 4, life: 0.42 });
-        fx.glow(origin.clone().add(new THREE.Vector3(0, 2.8, 0)), { color: '#ffe840', size: 6.0, life: 0.52 });
-        fx.shockwave(origin, { color: '#007eff', innerColor: '#ffe93b', radius: 4.2, life: 0.55, heightRing: true });
-        fx.decal(origin, { kind: 'ozone', radius: 2.4, life: 3.2, opacity: 0.82, spin: 1.5 });
-        fx.lightPulse(origin.clone().add(new THREE.Vector3(0, 2.8, 0)), '#ffe840', 12, 18, 0.7);
-        fx.comicWord('宙斯降临!', origin.clone().add(new THREE.Vector3(0, 4.0, 0)), '#ffe824', '#0c2460', 1.4);
+        fx.bolt(new THREE.Vector3(origin.x, 14, origin.z), origin.clone().add(new THREE.Vector3(0, 2.8, 0)), { color: '#ffe418', glowColor: '#006eff', width: 0.64, segments: 8, jitter: 0.7, branches: 5, life: 0.45 });
+        fx.shockwave(origin, { color: '#0074ff', innerColor: '#ffe418', radius: 4.6, life: 0.55, heightRing: true });
+        fx.decal(origin, { kind: 'ozone', radius: 2.8, life: 3.4, opacity: 0.88, spin: 1.8 });
+        fx.lightPulse(origin.clone().add(new THREE.Vector3(0, 2.8, 0)), '#ffe840', 14, 20, 0.75);
+        fx.comicWord('宙斯降临!!', origin.clone().add(new THREE.Vector3(0, 4.1, 0)), '#ffe824', '#0c2460', 1.48);
 
-        // 2. Sculpted Zeus-Bird Phantom riding a bold dark storm-indigo cumulus cloud
+        // 2. LARGE Sculpted Zeus-Bird Phantom riding a HUGE brooding storm-indigo thundercloud!
         const zeus = this._makeZeusPhantom(fx);
-        zeus.group.position.copy(origin).add(new THREE.Vector3(0, 3.0, 0));
+        zeus.group.position.copy(origin).add(new THREE.Vector3(0, 3.1, 0));
 
-        let nextShot = 0.38;
+        // Second menacing thundercloud hovering directly over the enemy target!
+        const tgtCloud = this._makeAngryCloud(fx, 1.55);
+        const initOpp = ctx.oppLive();
+        tgtCloud.group.position.set(initOpp.x, 3.85, initOpp.z);
+        fx.add(tgtCloud.group, 3.4, (dt, t, age) => {
+            const opp = ctx.oppLive();
+            tgtCloud.group.position.x = THREE.MathUtils.lerp(tgtCloud.group.position.x, opp.x, dt * 3.5);
+            tgtCloud.group.position.z = THREE.MathUtils.lerp(tgtCloud.group.position.z, opp.z, dt * 3.5);
+            tgtCloud.group.position.y = 3.85 + Math.sin(age * 4.5) * 0.2;
+            if (fx.camera) tgtCloud.face.lookAt(fx.camera.position.x, tgtCloud.group.position.y - 1.0, fx.camera.position.z);
+            const env = t < 0.08 ? t / 0.08 : (t > 0.88 ? (1 - t) / 0.12 : 1.0);
+            tgtCloud.group.scale.setScalar(1.55 * env);
+        });
+
+        let nextShot = 0.28;
         let shotsFired = 0;
         let sparkT = 0;
         fx.add(zeus.group, 3.45, (dt, t, age) => {
             const live = ctx.casterLive();
             const bob = Math.sin(age * 4.5) * 0.22;
-            zeus.group.position.set(live.x, 3.0 + bob, live.z);
+            zeus.group.position.set(live.x, 3.1 + bob, live.z);
             const opp = ctx.oppLive();
             zeus.bird.lookAt(opp.x, zeus.group.position.y, opp.z);
-            zeus.halo.rotation.z += dt * 4.0;
+            zeus.halo.rotation.z += dt * 4.2;
             zeus.wings.forEach((w, i) => { w.rotation.z = (i === 0 ? 1 : -1) * (0.35 + Math.sin(age * 11) * 0.28); });
 
             const env = t < 0.08 ? t / 0.08 : (t > 0.88 ? (1 - t) / 0.12 : 1.0);
-            zeus.group.scale.setScalar(1.38 * env);
+            zeus.group.scale.setScalar(1.62 * env);
 
             sparkT += dt;
-            if (sparkT > 0.05) {
+            if (sparkT > 0.045) {
                 sparkT = 0;
-                fx.emitAdd(zeus.group.position, { count: 6, frame: 2, color: '#ffe824', colorEnd: '#007eff', speed: 4.5, up: 2.0, gravity: -1, size: 0.56, life: 0.48 });
-                fx.emitAdd(zeus.group.position, { count: 3, frame: 6, color: '#0088ff', colorEnd: '#ffe824', speed: 4.0, up: 1.5, gravity: 1, size: 0.65, life: 0.36 });
+                fx.emitAdd(zeus.group.position, { count: 7, frame: 2, color: '#ffe418', colorEnd: '#0074ff', speed: 5.0, up: 2.0, gravity: -1, size: 0.62, life: 0.5 });
+                fx.emitAdd(tgtCloud.group.position, { count: 5, frame: 6, color: '#0084ff', colorEnd: '#ffe418', speed: 4.5, up: -1.5, gravity: 3, size: 0.72, life: 0.42 });
             }
 
-            // Fire 5 thick vivid cobalt+gold thunderbolts
+            // Fire 5 MULTI-BOLT heavy thunder volleys (from BOTH Zeus + Overhead Storm Cloud + Ground Arcs!)
             if (shotsFired < 5 && age >= nextShot) {
                 shotsFired++;
-                nextShot += 0.56;
+                nextShot += 0.55;
                 const tgt = ctx.oppLive();
-                const strikePos = tgt.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5));
-                const fromA = zeus.group.position.clone().add(new THREE.Vector3(-0.6, 0.2, 0));
-                const fromB = zeus.group.position.clone().add(new THREE.Vector3(0.6, 0.2, 0));
+                const strikePos = tgt.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0, (Math.random() - 0.5) * 0.4));
+                const sideA = strikePos.clone().add(new THREE.Vector3(-1.7, 0, 1.1));
+                const sideB = strikePos.clone().add(new THREE.Vector3(1.7, 0, -0.9));
+                const cloudTop = tgtCloud.group.position.clone().add(new THREE.Vector3(0, -0.4, 0));
 
-                fx.bolt(fromA, strikePos, { color: '#ffe420', glowColor: '#0078ff', width: 0.52, segments: 8, jitter: 0.75, branches: 4, life: 0.38 });
-                fx.bolt(fromB, strikePos.clone().add(new THREE.Vector3(0, 0.4, 0)), { color: '#0084ff', glowColor: '#ffe93b', width: 0.34, segments: 7, jitter: 0.65, branches: 3, life: 0.34 });
-                fx.starburst(strikePos.clone().add(new THREE.Vector3(0, 1.15, 0)), { colors: ['#0c1c48', '#007eff', '#ffe824'], size: 3.8, life: 0.42 });
-                fx.shockwave(strikePos, { color: '#007eff', innerColor: '#ffe93b', radius: 3.3, life: 0.48, heightRing: true });
-                fx.glow(strikePos.clone().add(new THREE.Vector3(0, 1.0, 0)), { color: '#ffe840', size: 5.0, life: 0.34 });
-                fx.decal(strikePos, { kind: 'ozone', radius: 2.1, life: 2.6, opacity: 0.85 });
-                fx.emitAdd(strikePos.clone().add(new THREE.Vector3(0, 0.8, 0)), { count: 38, frame: 2, color: '#ffe824', colorEnd: '#007eff', speed: 11.5, up: 6.5, gravity: 5, size: 0.62, life: 0.52 });
-                fx.emitAdd(strikePos.clone().add(new THREE.Vector3(0, 1.3, 0)), { count: 14, frame: 6, color: '#0084ff', colorEnd: '#ffe824', speed: 8.0, up: 5.0, gravity: 2, size: 0.82, life: 0.4 });
-                fx.particles(strikePos.clone().add(new THREE.Vector3(0, 0.8, 0)), { shape: 'star', count: 10, color: '#ffe420', speed: 9.0, up: 6.0, gravity: 15, size: 0.32, life: 0.5 });
-                fx.lightPulse(strikePos, '#ffe840', 11.5, 16, 0.32);
-                fx.shake(1.05, 0.14);
+                // 3 Heavy Simultaneous Lightning Strikes (Cloud -> Target, Zeus -> Cloud -> Target, Flanking Sky Bolts!)
+                fx.bolt(cloudTop, strikePos, { color: '#ffe418', glowColor: '#0070ff', width: 0.68, segments: 9, jitter: 0.9, branches: 5, life: 0.42 });
+                fx.bolt(zeus.group.position, cloudTop, { color: '#0084ff', glowColor: '#ffe418', width: 0.42, segments: 7, jitter: 0.65, branches: 3, life: 0.36 });
+                fx.bolt(cloudTop, sideA, { color: '#0084ff', glowColor: '#ffe418', width: 0.36, segments: 7, jitter: 0.7, branches: 2, life: 0.36 });
+                fx.bolt(cloudTop, sideB, { color: '#ffe418', glowColor: '#0074ff', width: 0.36, segments: 7, jitter: 0.7, branches: 2, life: 0.36 });
+                // Ground-crawling arcs linking the impact scorch craters!
+                fx.bolt(strikePos.clone().add(new THREE.Vector3(0, 0.3, 0)), sideA.clone().add(new THREE.Vector3(0, 0.25, 0)), { color: '#ffe418', glowColor: '#0074ff', width: 0.24, segments: 5, jitter: 0.45, branches: 1, life: 0.38 });
+                fx.bolt(strikePos.clone().add(new THREE.Vector3(0, 0.3, 0)), sideB.clone().add(new THREE.Vector3(0, 0.25, 0)), { color: '#0084ff', glowColor: '#ffe418', width: 0.24, segments: 5, jitter: 0.45, branches: 1, life: 0.38 });
+
+                fx.starburst(strikePos.clone().add(new THREE.Vector3(0, 1.2, 0)), { colors: ['#0a1842', '#0074ff', '#ffe418'], size: 4.2, life: 0.44 });
+                fx.shockwave(strikePos, { color: '#0074ff', innerColor: '#ffe418', radius: 3.9, life: 0.5, heightRing: true });
+                fx.shockwave(strikePos, { color: '#ffe418', innerColor: '#0074ff', radius: 2.7, life: 0.4 });
+                fx.decal(strikePos, { kind: 'ozone', radius: 2.7, life: 3.0, opacity: 0.9 });
+                fx.decal(sideA, { kind: 'scorch', radius: 1.4, life: 2.6, opacity: 0.8 });
+                fx.decal(sideB, { kind: 'scorch', radius: 1.4, life: 2.6, opacity: 0.8 });
+                fx.emitAdd(strikePos.clone().add(new THREE.Vector3(0, 0.8, 0)), { count: 44, frame: 2, color: '#ffe418', colorEnd: '#0074ff', speed: 12.5, up: 7.0, gravity: 5, size: 0.68, life: 0.54 });
+                fx.emitAdd(strikePos.clone().add(new THREE.Vector3(0, 1.4, 0)), { count: 18, frame: 6, color: '#0084ff', colorEnd: '#ffe418', speed: 9.0, up: 5.5, gravity: 2, size: 0.88, life: 0.44 });
+                fx.particles(strikePos.clone().add(new THREE.Vector3(0, 0.9, 0)), { shape: 'star', count: 14, color: '#ffe418', speed: 10.0, up: 6.5, gravity: 15, size: 0.36, life: 0.54 });
+                fx.lightPulse(strikePos, '#ffe840', 13.0, 18, 0.36);
+                fx.shake(1.2, 0.16);
             }
         });
     },

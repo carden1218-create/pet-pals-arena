@@ -83,7 +83,7 @@ export class Room {
                 ws.send(JSON.stringify({ t: 'snap', s: this.sim.snapshot() }));
                 this.broadcast({ t: 'lobby', players: this.sim.players.filter(Boolean).map(p => ({ slot: p.slot, name: p.name, hero: p.heroKey })) });
                 if (this.sockets.size === 2) { this.sim.start(); this.startTicking(); }
-            } else if (data.t === 'state' || data.t === 'cast') {
+            } else if (data.t === 'state' || data.t === 'cast' || data.t === 'clashMash') {
                 this.sim.input(slot, data);
                 if (data.t === 'state') {
                     const opp = this.sockets.get(1 - slot);

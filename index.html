@@ -7,12 +7,33 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Noto+Sans+SC:wght@700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=202611291904">
     <script type="importmap">
     {
         "imports": {
             "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+            "./js/aim.js": "./js/aim.js?v=202611291904",
+            "./js/arena.js": "./js/arena.js?v=202611291904",
+            "./js/clash.js": "./js/clash.js?v=202611291904",
+            "./js/config.js": "./js/config.js?v=202611291904",
+            "./js/fx.js": "./js/fx.js?v=202611291904",
+            "./js/fx_assets.js": "./js/fx_assets.js?v=202611291904",
+            "./js/fx_blueberry.js": "./js/fx_blueberry.js?v=202611291904",
+            "./js/fx_chestnut.js": "./js/fx_chestnut.js?v=202611291904",
+            "./js/fx_chili.js": "./js/fx_chili.js?v=202611291904",
+            "./js/fx_coco.js": "./js/fx_coco.js?v=202611291904",
+            "./js/fx_lemon.js": "./js/fx_lemon.js?v=202611291904",
+            "./js/fx_taro.js": "./js/fx_taro.js?v=202611291904",
+            "./js/hero_kit.js": "./js/hero_kit.js?v=202611291904",
+            "./js/heroes_a.js": "./js/heroes_a.js?v=202611291904",
+            "./js/heroes_b.js": "./js/heroes_b.js?v=202611291904",
+            "./js/icons.js": "./js/icons.js?v=202611291904",
+            "./js/main.js": "./js/main.js?v=202611291904",
+            "./js/models.js": "./js/models.js?v=202611291904",
+            "./js/net.js": "./js/net.js?v=202611291904",
+            "./js/pickups.js": "./js/pickups.js?v=202611291904",
+            "./js/rules.js": "./js/rules.js?v=202611291904"
         }
     }
     </script>
@@ -36,12 +57,12 @@
         <div class="logo-box">
             <h1 class="crayon-text">萌宠决斗场</h1>
             <h2 class="crayon-text-en">Pet Pals Arena</h2>
-            <p class="subtitle">萌宠防线 · 3D 对战</p>
+            <p class="subtitle">萌宠防线 · 3D 1v1 Arena</p>
         </div>
         <div class="panel login-panel">
-            <input type="text" id="name-input" maxlength="10" placeholder="你的名字 Name...">
-            <button id="btn-play" class="btn btn-yellow big">开始冒险 START</button>
-            <button id="btn-lang" class="btn btn-sky">中文 / EN</button>
+            <input type="text" id="name-input" maxlength="10" placeholder="你的名字 / Your Name">
+            <button id="btn-play" class="btn btn-yellow big">开始游戏 PLAY</button>
+            <button id="btn-lang" class="btn btn-sky">中英双语 · Bilingual</button>
         </div>
     </div>
 
@@ -63,13 +84,13 @@
                         <span id="det-element" class="tag fire">FIRE</span>
                     </div>
                     <div class="stats-box">
-                        <div class="stat-row"><span>HP</span><div class="bar-bg"><div id="bar-hp" class="bar-fill hp"></div></div></div>
+                        <div class="stat-row"><span>生命 HP</span><div class="bar-bg"><div id="bar-hp" class="bar-fill hp"></div></div></div>
                         <div class="stat-row"><span>攻击 ATK</span><div class="bar-bg"><div id="bar-atk" class="bar-fill atk"></div></div></div>
                         <div class="stat-row"><span>速度 SPD</span><div class="bar-bg"><div id="bar-spd" class="bar-fill spd"></div></div></div>
                         <div class="stat-row"><span>射程 RNG</span><div class="bar-bg"><div id="bar-rng" class="bar-fill rng"></div></div></div>
                     </div>
                     <div class="moves-list">
-                        <div class="move-item"><span class="m-ico">⚔️</span><div class="m-info"><b>普攻</b><p id="det-atk-desc"></p></div></div>
+                        <div class="move-item"><span class="m-ico">⚔️</span><div class="m-info"><b id="det-atk-name">普攻 · Basic</b><p id="det-atk-desc"></p></div></div>
                         <div class="move-item"><span class="m-ico">Q</span><div class="m-info"><b id="det-q-name"></b> <small id="det-q-cd"></small><p id="det-q-desc"></p></div></div>
                         <div class="move-item"><span class="m-ico">E</span><div class="m-info"><b id="det-e-name"></b> <small id="det-e-cd"></small><p id="det-e-desc"></p></div></div>
                         <div class="move-item"><span class="m-ico">R</span><div class="m-info"><b id="det-r-name"></b> <small id="det-r-cd"></small><p id="det-r-desc"></p></div></div>
@@ -135,15 +156,33 @@
         <div id="joy-base" class="joystick"><div id="joy-knob"></div></div>
 
         <div class="action-bar">
-            <div class="skill-slot"><button id="btn-r" class="btn-skill"><span class="ico">R</span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">R</span></button></div>
-            <div class="skill-slot"><button id="btn-e" class="btn-skill ult"><span class="ico">E</span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">E</span></button></div>
-            <div class="skill-slot"><button id="btn-q" class="btn-skill"><span class="ico">Q</span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">Q</span></button></div>
-            <div class="skill-slot"><button id="btn-atk" class="btn-skill atk"><span class="ico">⚔️</span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">J</span></button></div>
+            <div class="skill-slot"><button id="btn-r" class="btn-skill"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">R</span></button></div>
+            <div class="skill-slot"><button id="btn-e" class="btn-skill ult"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">E</span></button></div>
+            <div class="skill-slot"><button id="btn-q" class="btn-skill"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">Q</span></button></div>
+            <div class="skill-slot"><button id="btn-atk" class="btn-skill atk"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">J</span></button></div>
+        </div>
+
+        <div id="clash-bar" class="clash-bar hidden" aria-live="polite">
+            <div class="clash-head">
+                <span id="clash-name-me" class="clash-nm me">ME</span>
+                <span class="clash-title">⚡ 对撞 CLASH! <em id="clash-timer">2.4s</em></span>
+                <span id="clash-name-opp" class="clash-nm opp">OPP</span>
+            </div>
+            <div class="clash-track">
+                <div id="clash-fill-me" class="clash-fill me"></div>
+                <div id="clash-fill-opp" class="clash-fill opp"></div>
+                <div id="clash-marker" class="clash-marker">★</div>
+            </div>
+            <div class="clash-hint">狂按攻击! MASH J / ATK!</div>
         </div>
 
         <div id="banner" class="banner hidden">FIGHT!</div>
         <div id="net-badge" class="net-badge">--- ms</div>
-        <button id="btn-menu" class="btn-menu">⚙️</button>
+        <button id="btn-menu" class="btn-menu" aria-label="Settings"></button>
+        <div id="zoom-controls" class="zoom-controls">
+            <button id="btn-zoom-in" class="btn-zoom" aria-label="Zoom In" title="放大 Zoom In">+</button>
+            <button id="btn-zoom-out" class="btn-zoom" aria-label="Zoom Out" title="缩小 Zoom Out">−</button>
+        </div>
     </div>
 
     <!-- Result Screen -->
@@ -161,6 +200,6 @@
     <div id="toast-area"></div>
     <div id="flash" class="flash"></div>
 
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=202611291904"></script>
 </body>
 </html>

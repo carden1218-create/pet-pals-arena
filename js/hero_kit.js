@@ -111,9 +111,9 @@ export function getCrayonTexture() {
 let _gradTex = null;
 export function getGradientMap() {
     if (_gradTex) return _gradTex;
-    // Soft 3-step crayon toon ramp: keeps colors vibrant without harsh black shadows
-    const data = new Uint8Array([168, 220, 255]);
-    _gradTex = new THREE.DataTexture(data, 3, 1, THREE.RedFormat);
+    // Warm 4-step storybook crayon toon ramp: lush midtones & bright sunlit tops
+    const data = new Uint8Array([152, 200, 232, 255]);
+    _gradTex = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
     _gradTex.magFilter = _gradTex.minFilter = THREE.NearestFilter;
     _gradTex.generateMipmaps = false;
     _gradTex.needsUpdate = true;
@@ -121,13 +121,28 @@ export function getGradientMap() {
 }
 
 export function makeToonMaterial(color, opts = {}) {
-    const { grain = true, isEye = false, ...rest } = opts;
+    const { grain = true, isEye = false, rim = !isEye, ...rest } = opts;
     const mat = new THREE.MeshToonMaterial({
         color: new THREE.Color(color),
         gradientMap: getGradientMap(),
         map: rest.map !== undefined ? rest.map : (grain ? getCrayonTexture() : null),
         ...rest,
     });
+    if (rim) {
+        mat.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+                '#include <dithering_fragment>',
+                `
+                vec3 rimN = normalize( vNormal );
+                vec3 rimV = normalize( vViewPosition );
+                float rimAmt = pow( 1.0 - max( dot( rimN, rimV ), 0.0 ), 3.0 );
+                gl_FragColor.rgb += vec3( 1.0, 0.94, 0.78 ) * smoothstep( 0.25, 0.92, rimAmt ) * 0.22;
+                #include <dithering_fragment>
+                `
+            );
+        };
+        mat.customProgramCacheKey = () => 'toon-crayon-rim-v1';
+    }
     mat.userData.origCol = mat.color.getHex();
     if (isEye) mat.isEye = true;
     return mat;

@@ -14,40 +14,41 @@ export const CHESTNUT_FX = {
         const ry = ctx.ry;
         const fwd = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
 
-        // 1. Massive bold anime-manga double crescent sword-qi slash (saturated electric sapphire + vivid gold + dark ink!)
+        // 1. K1: HUGE Sculpted High-Contrast Crescent Sword-Wave Slash launching forward (bold sapphire + gold + crisp dark ink!)
         const slashGroup = new THREE.Group();
         slashGroup.position.copy(origin);
         slashGroup.rotation.y = ry;
 
-        const mat1 = fx.assets.makeSlashMaterial({ color: '#007eff', core: '#e8fcff', accent: '#ffba18', opacity: 1.0 });
+        const mat1 = fx.assets.makeSlashMaterial({ color: '#0078ff', core: '#e8fcff', accent: '#ffba18', opacity: 1.0 });
         mat1.blending = THREE.NormalBlending;
         const arc1 = new THREE.Mesh(fx.geos.crescent, mat1);
-        arc1.scale.setScalar(3.75);
-        arc1.rotation.z = 0.22;
+        arc1.scale.setScalar(4.4);
+        arc1.rotation.z = 0.18;
         slashGroup.add(arc1);
 
-        const mat2 = fx.assets.makeSlashMaterial({ color: '#ffae14', core: '#ffffff', accent: '#0088ff', opacity: 0.96 });
+        const mat2 = fx.assets.makeSlashMaterial({ color: '#ffae14', core: '#fff8c8', accent: '#0078ff', opacity: 0.98 });
         mat2.blending = THREE.NormalBlending;
         const arc2 = new THREE.Mesh(fx.geos.crescent, mat2);
-        arc2.scale.setScalar(3.15);
-        arc2.rotation.z = -0.32;
-        arc2.position.y = 0.16;
+        arc2.scale.setScalar(3.65);
+        arc2.rotation.z = -0.26;
+        arc2.position.y = 0.22;
         slashGroup.add(arc2);
 
-        // Bold dark comic ink accent edge backing the primary crescent
-        const inkArc = new THREE.Mesh(fx.geos.crescent, new THREE.MeshBasicMaterial({ color: '#0c1c42', transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false }));
-        inkArc.scale.setScalar(3.92);
-        inkArc.rotation.z = 0.22;
-        inkArc.position.y = -0.04;
+        // Bold sculpted 3D crescent blade-wave backing so the crescent silhouette reads unmistakably from 39°!
+        const inkArc = new THREE.Mesh(fx.geos.crescent, new THREE.MeshBasicMaterial({ color: '#0a1838', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+        inkArc.scale.setScalar(4.65);
+        inkArc.rotation.z = 0.18;
+        inkArc.position.y = -0.06;
         slashGroup.add(inkArc);
 
-        fx.add(slashGroup, 0.4, (dt, t) => {
-            mat1.uniforms.uProg.value = t * 1.45;
-            mat2.uniforms.uProg.value = Math.max(0, (t - 0.1) * 1.55);
-            mat1.uniforms.uAlpha.value = 1 - Math.pow(t, 1.6);
-            mat2.uniforms.uAlpha.value = 0.96 * (1 - Math.pow(t, 1.4));
-            inkArc.material.opacity = 0.72 * (1 - Math.pow(t, 1.5));
-            slashGroup.scale.setScalar(0.92 + t * 0.3);
+        fx.add(slashGroup, 0.44, (dt, t) => {
+            mat1.uniforms.uProg.value = t * 1.4;
+            mat2.uniforms.uProg.value = Math.max(0, (t - 0.08) * 1.48);
+            mat1.uniforms.uAlpha.value = 1 - Math.pow(t, 1.7);
+            mat2.uniforms.uAlpha.value = 0.98 * (1 - Math.pow(t, 1.5));
+            inkArc.material.opacity = 0.85 * (1 - Math.pow(t, 1.6));
+            slashGroup.position.copy(origin).addScaledVector(fwd, t * 2.2);
+            slashGroup.scale.setScalar(0.95 + t * 0.28);
             arc1.rotation.y = -0.45 + t * 0.95;
             inkArc.rotation.y = arc1.rotation.y;
             arc2.rotation.y = 0.45 - t * 0.95;
@@ -81,73 +82,72 @@ export const CHESTNUT_FX = {
         const orbitGroup = new THREE.Group();
         orbitGroup.position.copy(origin);
 
-        // Bold high-contrast sapphire/gold spinning ground sword-seal ring (alpha-blended so it pops on sunlit grass!)
-        const sealMat = new THREE.MeshBasicMaterial({ map: fx.assets.getDecalTexture('swordSeal'), color: '#1478f0', transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide });
+        // Bold high-contrast sapphire/gold spinning ground sword-seal ring sweeping a big 6.4u danger area!
+        const sealMat = new THREE.MeshBasicMaterial({ map: fx.assets.getDecalTexture('swordSeal'), color: '#0e6ee8', transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide });
         const seal = new THREE.Mesh(fx.geos.plane, sealMat);
         seal.rotation.x = -Math.PI / 2;
         seal.position.y = 0.06;
-        seal.scale.setScalar(5.6);
+        seal.scale.setScalar(6.6);
         orbitGroup.add(seal);
 
-        // Continuous bold alpha-blended orbital blade-vortex ribbon around Chestnut!
-        const trailMat = fx.assets.makeVortexMaterial({ colorA: '#0074ee', colorB: '#ffd438', ink: '#0c1c42', speed: 13, twist: 4, additive: false, opacity: 0.84 });
+        // Continuous bold alpha-blended orbital blade-vortex ribbon sweeping wide around Chestnut!
+        const trailMat = fx.assets.makeVortexMaterial({ colorA: '#006ce8', colorB: '#ffd028', ink: '#0a1838', speed: 14, twist: 4.5, additive: false, opacity: 0.88 });
         const trailRing = new THREE.Mesh(fx.geos.cylOpen, trailMat);
-        trailRing.position.y = 1.25;
-        trailRing.scale.set(2.75, 0.85, 2.75);
+        trailRing.position.y = 1.3;
+        trailRing.scale.set(3.25, 1.05, 3.25);
         orbitGroup.add(trailRing);
 
+        // 6 HUGE whirling glowing blades sweeping a big area!
         const blades = [];
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 6; i++) {
             const saw = new THREE.Group();
-            // Pair of LARGE forged sapphire & gold spirit swords forming a bold spinning saw-wheel!
-            const sw1 = this._makeForgedSword(fx, '#0088ff', '#ffba18', 1.32);
+            const sw1 = this._makeForgedSword(fx, i % 2 === 0 ? '#0084ff' : '#ffbe18', '#ffba18', 1.45);
             sw1.rotation.x = Math.PI / 2;
-            sw1.position.z = -0.85;
-            const sw2 = this._makeForgedSword(fx, '#ffca28', '#0088ff', 1.32);
+            sw1.position.z = -0.9;
+            const sw2 = this._makeForgedSword(fx, i % 2 === 0 ? '#ffca28' : '#0084ff', '#0084ff', 1.45);
             sw2.rotation.x = -Math.PI / 2;
-            sw2.position.z = 0.85;
+            sw2.position.z = 0.9;
             saw.add(sw1, sw2);
 
-            // Bold high-contrast sapphire-ink saw-energy halo disc!
-            const sawRing = new THREE.Mesh(fx.geos.ring, new THREE.MeshBasicMaterial({ color: '#0090ff', transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false }));
+            const sawRing = new THREE.Mesh(fx.geos.ring, new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#0088ff' : '#ffbe18', transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false }));
             sawRing.rotation.x = Math.PI / 2;
-            sawRing.scale.setScalar(1.42);
+            sawRing.scale.setScalar(1.52);
             saw.add(sawRing);
 
-            const sawCore = new THREE.Mesh(fx.geos.star, new THREE.MeshBasicMaterial({ color: '#ffca28', transparent: true, opacity: 0.95 }));
+            const sawCore = new THREE.Mesh(fx.geos.star, new THREE.MeshBasicMaterial({ color: '#ffca28', transparent: true, opacity: 0.96 }));
             sawCore.rotation.x = Math.PI / 2;
-            sawCore.scale.setScalar(0.95);
+            sawCore.scale.setScalar(0.98);
             saw.add(sawCore);
 
             orbitGroup.add(saw);
-            blades.push({ group: saw, angleOff: (i / 4) * Math.PI * 2 });
+            blades.push({ group: saw, angleOff: (i / 6) * Math.PI * 2 });
         }
 
         let sparkT = 0;
         fx.add(orbitGroup, 6.0, (dt, t, age) => {
             const live = ctx.casterLive();
             orbitGroup.position.copy(live);
-            seal.rotation.z -= dt * 3.8;
+            seal.rotation.z -= dt * 4.2;
             trailMat.uniforms.uTime.value += dt;
 
             const env = t < 0.06 ? t / 0.06 : (t > 0.92 ? (1 - t) / 0.08 : 1.0);
-            sealMat.opacity = 0.88 * env;
-            trailMat.uniforms.uAlpha.value = 0.84 * env;
+            sealMat.opacity = 0.92 * env;
+            trailMat.uniforms.uAlpha.value = 0.88 * env;
 
             blades.forEach(b => {
-                const a = b.angleOff + age * 6.8;
-                b.group.position.set(Math.sin(a) * 2.65, 1.25 + Math.sin(age * 10 + b.angleOff) * 0.18, Math.cos(a) * 2.65);
-                b.group.rotation.y += dt * 22;
+                const a = b.angleOff + age * 7.0;
+                b.group.position.set(Math.sin(a) * 3.15, 1.3 + Math.sin(age * 10 + b.angleOff) * 0.2, Math.cos(a) * 3.15);
+                b.group.rotation.y += dt * 24;
                 b.group.scale.setScalar(env);
             });
 
             sparkT += dt;
-            if (sparkT > 0.032 && t < 0.94) {
+            if (sparkT > 0.03 && t < 0.94) {
                 sparkT = 0;
                 const a = Math.random() * Math.PI * 2;
-                const sp = live.clone().add(new THREE.Vector3(Math.sin(a) * 2.65, 1.25, Math.cos(a) * 2.65));
-                fx.emitAdd(sp, { count: 7, frame: 7, color: '#00a8ff', colorEnd: '#ffca28', speed: 8.0, up: 3.0, gravity: 3, size: 0.62, life: 0.44 });
-                fx.emitAlpha(sp, { count: 4, frame: 6, color: '#0084ff', colorEnd: '#ffca28', speed: 6.5, up: 3.0, gravity: 6, size: 0.46, life: 0.45 });
+                const sp = live.clone().add(new THREE.Vector3(Math.sin(a) * 3.15, 1.3, Math.cos(a) * 3.15));
+                fx.emitAdd(sp, { count: 8, frame: 7, color: '#00a4ff', colorEnd: '#ffca28', speed: 8.5, up: 3.5, gravity: 3, size: 0.66, life: 0.45 });
+                fx.emitAlpha(sp, { count: 5, frame: 6, color: '#0080ff', colorEnd: '#ffbe18', speed: 7.0, up: 3.5, gravity: 6, size: 0.5, life: 0.48 });
             }
         });
     },
@@ -296,45 +296,33 @@ export const CHESTNUT_FX = {
     },
 
     r(fx, ctx) {
-        // 万剑齐发 — Celestial Sky Portal + 12 Forged Flying Swords Plunging into a Ring -> Simultaneous Blinding 3D X-Slash Detonation!
+        // K3: 万剑齐发 — Crisp High-Contrast Rain of 14 LARGE Outlined Swords Slamming Down w/ Impact Cracks & Golden Shockwaves (ZERO washed-out white!)
         const target = ctx.targetPos.clone();
 
-        // 1. Anticipation: Radiant Sword-Array Seal on ground AND high in the sky!
-        fx.telegraph(target.x, target.z, 3.1, 0.65, '#ffe24a');
-        fx.decal(target, { kind: 'swordSeal', radius: 3.4, life: 2.2, opacity: 0.95, spin: 2.2, additive: true });
-        fx.lightPulse(target.clone().add(new THREE.Vector3(0, 4.0, 0)), '#5cf2ff', 10, 18, 1.4);
-        fx.comicWord('万剑齐发!', ctx.casterPos.clone().add(new THREE.Vector3(-1.4, 2.5, 0.5)), '#72f5ff', '#1a2858', 1.15);
+        // 1. Anticipation: Crisp non-additive royal-blue/gold sword-array seal + ground crack crater!
+        fx.telegraph(target.x, target.z, 3.6, 0.62, '#ffbe18');
+        fx.decal(target, { kind: 'swordSeal', radius: 4.1, life: 2.8, opacity: 0.92, spin: 2.0 });
+        fx.lightPulse(target.clone().add(new THREE.Vector3(0, 4.0, 0)), '#ffca28', 10, 18, 1.4);
+        fx.comicWord('万剑齐发!!', ctx.casterPos.clone().add(new THREE.Vector3(-1.2, 2.8, 0.4)), '#ffde38', '#0c1c42', 1.35);
 
-        // Sky portal ring floating at y=7.5
-        const skyMat = new THREE.MeshBasicMaterial({ map: fx.assets.getDecalTexture('swordSeal'), transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-        const skyPortal = new THREE.Mesh(fx.geos.plane, skyMat);
-        skyPortal.rotation.x = Math.PI / 2;
-        skyPortal.position.set(target.x, 7.6, target.z);
-        skyPortal.scale.setScalar(7.2);
-        fx.add(skyPortal, 0.95, (dt, t) => {
-            skyPortal.rotation.z += dt * 4.5;
-            const env = t < 0.15 ? t / 0.15 : (t > 0.72 ? (1 - t) / 0.28 : 1.0);
-            skyMat.opacity = 0.92 * env;
-        });
-
-        // 2. 12 Forged Flying Swords plunging down in staggered rapid-fire sequence and stabbing into the ground!
-        const swordCount = 12;
+        // 2. 14 LARGE Forged Sapphire & Gold Swords with thick dark outlines slamming down & staying planted visibly!
+        const swordCount = 14;
         const detonateTime = 0.72;
         for (let i = 0; i < swordCount; i++) {
             const ang = (i / swordCount) * Math.PI * 2;
-            const rad = i % 2 === 0 ? 2.65 : 1.55;
+            const rad = i % 2 === 0 ? 3.15 : 1.75;
             const sx = target.x + Math.cos(ang) * rad;
             const sz = target.z + Math.sin(ang) * rad;
-            const dropDelay = i * 0.028;
-            const fallDur = 0.19;
+            const dropDelay = i * 0.025;
+            const fallDur = 0.18;
 
-            const sw = this._makeForgedSword(fx, i % 2 === 0 ? '#0084ff' : '#ffca28', '#ffba18', 1.55);
-            sw.rotation.x = Math.PI; // Blade pointing straight down!
-            sw.rotation.z = (Math.random() - 0.5) * 0.16;
-            sw.position.set(sx, 8.2, sz);
+            const sw = this._makeForgedSword(fx, i % 2 === 0 ? '#007eff' : '#ffbe18', i % 2 === 0 ? '#ffbe18' : '#007eff', 1.78);
+            sw.rotation.x = Math.PI; // Blade pointing straight down into the earth!
+            sw.rotation.z = (Math.random() - 0.5) * 0.22;
+            sw.position.set(sx, 9.2, sz);
             let stabbed = false;
 
-            fx.add(sw, detonateTime + 0.18, (dt, t, age) => {
+            fx.add(sw, detonateTime + 0.68, (dt, t, age) => {
                 if (age < dropDelay) {
                     sw.visible = false;
                     return;
@@ -342,83 +330,82 @@ export const CHESTNUT_FX = {
                 sw.visible = true;
                 const fallT = Math.min(1, (age - dropDelay) / fallDur);
                 if (fallT < 1) {
-                    sw.position.y = THREE.MathUtils.lerp(8.2, 2.0, fallT * fallT);
-                    fx.emitAdd(sw.position, { count: 1, frame: 7, color: '#5cf2ff', colorEnd: '#ffe24a', speed: 1.5, up: 3, gravity: 0, size: 0.42, life: 0.22 });
+                    sw.position.y = THREE.MathUtils.lerp(9.2, 2.8, fallT * fallT);
+                    fx.emitAlpha(sw.position, { count: 2, frame: 6, color: '#0084ff', colorEnd: '#ffbe18', speed: 2.0, up: 3.5, gravity: 2, size: 0.48, life: 0.25 });
                 } else {
-                    sw.position.y = 2.0;
+                    sw.position.y = 2.8;
                     if (!stabbed) {
                         stabbed = true;
-                        const gp = new THREE.Vector3(sx, 0.05, sz);
-                        fx.shockwave(gp, { color: '#5cf2ff', innerColor: '#ffffff', radius: 1.0, life: 0.32, additive: true });
-                        fx.emitAdd(gp, { count: 6, frame: 2, color: '#ffe24a', colorEnd: '#5cf2ff', speed: 5, up: 4, gravity: 6, size: 0.35, life: 0.35 });
+                        const gp = new THREE.Vector3(sx, 0.04, sz);
+                        fx.shockwave(gp, { color: '#ffbe18', innerColor: '#007eff', radius: 1.45, life: 0.36 });
+                        if (i % 2 === 0) fx.decal(gp, { kind: 'crater', radius: 1.15, life: 3.0, opacity: 0.85 });
+                        fx.particles(gp, { shape: 'chip', count: 4, color: '#8a6d59', speed: 5.5, up: 5.0, size: 0.36, life: 0.45 });
                     }
-                    // Vibrate & glow white-hot right before detonation!
-                    const charge = Math.max(0, (age - (detonateTime - 0.2)) / 0.2);
-                    if (charge > 0) {
-                        sw.position.x = sx + (Math.random() - 0.5) * 0.08 * charge;
-                        sw.position.z = sz + (Math.random() - 0.5) * 0.08 * charge;
-                    }
+                    const fade = age > detonateTime + 0.28 ? Math.max(0.01, 1 - (age - (detonateTime + 0.28)) / 0.4) : 1.0;
+                    sw.scale.setScalar(1.78 * fade);
                 }
             });
         }
 
-        // 3. Climax (0.72s): ALL 12 SWORDS DETONATE simultaneously in blinding crossed 3D razor X-slashes!
+        // 3. Climax (0.72s): Crisp High-Contrast Cracked Earth + Golden Shockwaves + Outlined Sapphire & Gold X-Slash Detonation (NO white wash!)
         fx.delay(detonateTime, () => {
-            const center = target.clone().add(new THREE.Vector3(0, 1.35, 0));
-            fx.flash('#ffffff', 0.34, 2.8);
+            const center = target.clone().add(new THREE.Vector3(0, 1.5, 0));
+            fx.flash('#ffcf30', 0.16, 3.0);
             fx.shake(1.6, 0.32);
-            fx.lightPulse(center, '#78f6ff', 16, 24, 0.55);
-            fx.glow(center, { color: '#ffe866', size: 8.2, life: 0.45 });
-            fx.starburst(center, { colors: ['#0c1c42', '#0084ff', '#ffca28'], size: 6.2, life: 0.52 });
-            fx.shockwave(target, { color: '#0084ff', innerColor: '#ffca28', radius: 6.0, life: 0.62, heightRing: true });
-            fx.shockwave(target, { color: '#ffca28', innerColor: '#ffffff', radius: 4.4, life: 0.48 });
+            fx.lightPulse(center, '#ffca28', 14, 22, 0.55);
+            fx.decal(target, { kind: 'crater', radius: 4.2, life: 3.8, opacity: 0.92 });
+            fx.starburst(center, { colors: ['#0a1838', '#0078ff', '#ffbe18'], size: 5.8, life: 0.52 });
+            fx.shockwave(target, { color: '#ffbe18', innerColor: '#0078ff', radius: 6.4, life: 0.62, heightRing: true });
+            fx.shockwave(target, { color: '#0078ff', innerColor: '#ffbe18', radius: 4.6, life: 0.48, heightRing: true });
 
-            // 8 Intersecting Giant High-Contrast 3D X-Shaped Razor Slash Blades!
+            // 8 Crisp High-Contrast 3D X-Shaped Slash Blades backed with dark navy ink borders (zero additive wash!)
             for (let k = 0; k < 8; k++) {
                 const isGold = k % 2 === 1;
                 const smat = new THREE.MeshBasicMaterial({
-                    color: isGold ? '#ffbe18' : '#008cff',
+                    color: isGold ? '#ffbe18' : '#007eff',
                     transparent: true,
-                    opacity: 0.94,
+                    opacity: 0.96,
                     depthWrite: false,
                     side: THREE.DoubleSide
                 });
                 const slash = new THREE.Mesh(fx.geos.plane, smat);
                 slash.position.copy(center);
-                slash.rotation.set((Math.random() - 0.5) * 0.8, (k / 8) * Math.PI, (k % 2 === 0 ? 1 : -1) * Math.PI * 0.25);
-                slash.scale.set(0.35, 6.2, 1);
+                slash.rotation.set((Math.random() - 0.5) * 0.7, (k / 8) * Math.PI, (k % 2 === 0 ? 1 : -1) * Math.PI * 0.25);
+                slash.scale.set(0.42, 6.8, 1);
 
-                // Inner pure-white razor core
-                const cMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-                const core = new THREE.Mesh(fx.geos.plane, cMat);
-                core.scale.set(0.35, 1.02, 1);
-                slash.add(core);
+                const inkMat = new THREE.MeshBasicMaterial({ color: '#0a1838', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+                const inkBack = new THREE.Mesh(fx.geos.plane, inkMat);
+                inkBack.scale.set(1.38, 1.04, 1);
+                inkBack.position.z = -0.02;
+                slash.add(inkBack);
 
-                fx.add(slash, 0.36, (dt, t) => {
-                    slash.scale.set(0.35 + t * 1.4, 6.2 + t * 3.0, 1);
-                    smat.opacity = 1 - Math.pow(t, 1.4);
-                    cMat.opacity = 1 - Math.pow(t, 1.2);
+                fx.add(slash, 0.42, (dt, t) => {
+                    slash.scale.set(0.42 + t * 1.1, 6.8 + t * 2.5, 1);
+                    smat.opacity = 0.96 * (1 - Math.pow(t, 1.5));
+                    inkMat.opacity = 0.85 * (1 - Math.pow(t, 1.5));
                 });
             }
 
-            // Swirling razor crescent ring bursts
+            // Swirling non-additive sapphire & gold razor crescent rings
             for (let c = 0; c < 3; c++) {
-                const cMat = fx.assets.makeSlashMaterial({ color: c === 1 ? '#ffe24a' : '#4bf2ff', accent: '#ffffff' });
+                const cMat = fx.assets.makeSlashMaterial({ color: c === 1 ? '#ffbe18' : '#007eff', core: '#fff6c8', accent: '#0a1838' });
+                cMat.blending = THREE.NormalBlending;
                 const arc = new THREE.Mesh(fx.geos.crescent, cMat);
                 arc.position.copy(center);
-                arc.rotation.set((c - 1) * 0.6, c * 2.1, (c - 1) * 0.5);
-                arc.scale.setScalar(3.8);
-                fx.add(arc, 0.42, (dt, t) => {
+                arc.rotation.set((c - 1) * 0.55, c * 2.1, (c - 1) * 0.45);
+                arc.scale.setScalar(4.4);
+                fx.add(arc, 0.46, (dt, t) => {
                     cMat.uniforms.uProg.value = t * 1.35;
                     cMat.uniforms.uAlpha.value = 1 - t;
                     arc.rotation.y += dt * 5;
                 });
             }
 
-            fx.emitAdd(center, { count: 65, frame: 7, color: '#ffffff', colorEnd: '#4bf2ff', speed: 14, up: 7, gravity: 4, size: 0.72, life: 0.6 });
-            fx.emitAdd(center, { count: 35, frame: 2, color: '#ffe24a', colorEnd: '#4bf2ff', speed: 12, up: 6, gravity: 6, size: 0.52, life: 0.65 });
-            fx.emitAlpha(center, { count: 24, frame: 6, color: '#b8ffff', colorEnd: '#ffe24a', speed: 9.5, up: 6, gravity: 7, size: 0.48, life: 0.75 });
-            fx.comicWord('斩!!', center.clone().add(new THREE.Vector3(0, 2.0, 0)), '#ffe866', '#1a2858', 1.55);
+            fx.particles(center, { shape: 'shard', count: 24, color: '#0088ff', speed: 12.5, up: 8.5, gravity: 17, size: 0.48, life: 0.72 });
+            fx.particles(center, { shape: 'chip', count: 16, color: '#ffbe18', speed: 11.5, up: 8.0, gravity: 18, size: 0.44, life: 0.7 });
+            fx.emitAdd(center, { count: 55, frame: 7, color: '#ffca28', colorEnd: '#007eff', speed: 14, up: 7, gravity: 4, size: 0.76, life: 0.6 });
+            fx.emitAlpha(center, { count: 38, frame: 6, color: '#0084ff', colorEnd: '#ffbe18', speed: 10.5, up: 6.5, gravity: 7, size: 0.56, life: 0.75 });
+            fx.comicWord('万剑斩!!', center.clone().add(new THREE.Vector3(0, 2.2, 0)), '#ffe438', '#0a1838', 1.6);
         });
     },
 

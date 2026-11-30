@@ -10,30 +10,40 @@ import * as THREE from 'three';
 
 export const COCO_FX = {
     atk(fx, ctx) {
-        const start = ctx.casterPos.clone().add(new THREE.Vector3(0, 0.95, 0));
+        // K1: Pressurized Ocean Jet + Giant Foaming Water Orb -> Sculpted 3D 6-Prong Splash Crown & Bouncing Water Spheres!
+        const start = ctx.casterPos.clone().add(new THREE.Vector3(0, 1.25, 0));
+        const tgtDist = ctx.targetPos ? THREE.MathUtils.clamp(ctx.casterPos.distanceTo(ctx.targetPos), 2.8, 6.2) : 4.5;
 
-        // Anticipation splash spray
-        fx.emitAlpha(start, { count: 10, frame: 1, color: '#38bfff', colorEnd: '#e6fbff', speed: 4.5, up: 3, gravity: 12, size: 0.36, life: 0.35 });
+        // Anticipation foaming launch splash
+        fx.shockwave(ctx.casterPos, { color: '#0088ff', innerColor: '#e6fcff', radius: 2.4, life: 0.38 });
+        fx.emitAlpha(start, { count: 18, frame: 1, color: '#0096ff', colorEnd: '#e6fbff', speed: 6.0, up: 4.5, gravity: 13, size: 0.52, life: 0.42 });
 
-        // Glossy surging water orb + foaming wake ribbon + orbiting droplets
+        // Giant glossy surging ocean orb + swirling pressurized water jet wake + 6 orbiting droplets
         const proj = new THREE.Group();
-        const orb = new THREE.Mesh(fx.geos.sphere, fx.toon('#1e98ff', { opacity: 0.88, emissive: '#00a8ff', emissiveIntensity: 0.35 }));
-        orb.scale.set(0.56, 0.52, 0.78);
-        fx.outline(orb, 0.04, '#0e3564');
+        const orb = new THREE.Mesh(fx.geos.sphere, fx.toon('#0084ff', { opacity: 0.94, emissive: '#009eff', emissiveIntensity: 0.4 }));
+        orb.scale.set(0.92, 0.86, 1.25);
+        fx.outline(orb, 0.052, '#082c5c');
         proj.add(orb);
 
-        const foam = new THREE.Mesh(fx.geos.ring, fx.toon('#eefbff', { double: true }));
-        foam.scale.setScalar(0.68);
+        const jetMat = fx.assets.makeVortexMaterial({ colorA: '#0074ee', colorB: '#d8fcff', ink: '#062248', speed: 12, twist: 7, additive: false, opacity: 0.92 });
+        const jet = new THREE.Mesh(fx.geos.funnel, jetMat);
+        jet.rotation.x = -Math.PI / 2;
+        jet.position.z = -1.35;
+        jet.scale.set(0.85, 2.6, 0.85);
+        proj.add(jet);
+
+        const foam = new THREE.Mesh(fx.geos.ring, fx.toon('#e8fcff', { double: true }));
+        foam.scale.setScalar(1.18);
         foam.position.z = -0.15;
         proj.add(foam);
 
         const drops = [];
-        for (let i = 0; i < 4; i++) {
-            const d = new THREE.Mesh(fx.geos.sphere, fx.toon('#8ce4ff'));
-            d.scale.setScalar(0.18);
-            const a = (i / 4) * Math.PI * 2;
-            d.position.set(Math.cos(a) * 0.62, Math.sin(a) * 0.52, -0.35 - i * 0.14);
-            fx.outline(d, 0.02, '#0e3564');
+        for (let i = 0; i < 6; i++) {
+            const d = new THREE.Mesh(fx.geos.sphere, fx.toon('#5cd8ff'));
+            d.scale.setScalar(0.26);
+            const a = (i / 6) * Math.PI * 2;
+            d.position.set(Math.cos(a) * 1.05, Math.sin(a) * 0.9, -0.4 - i * 0.16);
+            fx.outline(d, 0.03, '#082c5c');
             proj.add(d);
             drops.push(d);
         }
@@ -41,33 +51,63 @@ export const COCO_FX = {
         fx.projectile({
             from: start,
             dir: ctx.ry,
-            speed: 12,
-            maxDist: 4.2,
+            speed: 11.2,
+            maxDist: tgtDist,
             mesh: proj,
             update: (dt, t, age) => {
-                foam.rotation.z += dt * 12;
+                jetMat.uniforms.uTime.value += dt;
+                foam.rotation.z += dt * 13;
                 drops.forEach((d, i) => {
-                    const a = age * 10 + (i / 4) * Math.PI * 2;
-                    d.position.x = Math.cos(a) * 0.6;
-                    d.position.y = Math.sin(a) * 0.5;
+                    const a = age * 11 + (i / 6) * Math.PI * 2;
+                    d.position.x = Math.cos(a) * 1.05;
+                    d.position.y = Math.sin(a) * 0.88;
                 });
-                fx.emitAlpha(proj.position, { count: 2, frame: 1, color: '#38c0ff', colorEnd: '#e6fbff', speed: 2.5, up: 2.5, gravity: 11, size: 0.36, life: 0.38 });
-                if (Math.random() < 0.45) {
-                    fx.emitAlpha(proj.position, { count: 1, frame: 4, color: '#c8f6ff', colorEnd: '#ffffff', speed: 1.5, up: 2.2, gravity: -1.5, size: 0.4, life: 0.5 });
+                fx.emitAlpha(proj.position, { count: 4, frame: 1, color: '#0096ff', colorEnd: '#e6fbff', speed: 3.5, up: 3.2, gravity: 12, size: 0.52, life: 0.44 });
+                if (Math.random() < 0.65) {
+                    fx.emitAlpha(proj.position, { count: 2, frame: 4, color: '#b8f6ff', colorEnd: '#ffffff', speed: 2.2, up: 3.0, gravity: -1.6, size: 0.56, life: 0.58 });
                 }
             },
             onArrive: (hitPos) => {
                 const gPos = new THREE.Vector3(hitPos.x, 0.04, hitPos.z);
-                fx.starburst(hitPos, { colors: ['#082c5c', '#0088ff', '#dffbff'], size: 3.4, life: 0.42 });
-                fx.shockwave(gPos, { color: '#0090ff', innerColor: '#ffffff', radius: 2.9, life: 0.48, heightRing: true });
-                fx.decal(gPos, { kind: 'puddle', radius: 2.1, life: 2.8, opacity: 0.84 });
-                fx.emitAlpha(hitPos, { count: 36, frame: 1, color: '#0090ff', colorEnd: '#ffffff', speed: 9.0, up: 7.5, gravity: 16, size: 0.62, life: 0.62, bounce: true });
-                fx.emitAlpha(hitPos, { count: 16, frame: 4, color: '#9eeeff', colorEnd: '#ffffff', speed: 5.5, up: 5.5, gravity: -1.5, size: 0.62, life: 0.8 });
-                fx.particles(hitPos, { shape: 'sphere', count: 10, color: '#28c4ff', speed: 8.0, up: 7.0, gravity: 16, size: 0.3, life: 0.58, bounce: true });
-                fx.lightPulse(hitPos, '#48d0ff', 7.5, 12, 0.32);
+                // Sculpted 3D 6-Prong Ocean Splash Crown (unmistakably watery, zero generic white starburst!)
+                const crown = new THREE.Group();
+                crown.position.copy(gPos);
+                const cMat = fx.assets.makeVortexMaterial({ colorA: '#0074ee', colorB: '#e6fcff', ink: '#062248', speed: 10, twist: 6, additive: false, opacity: 0.92 });
+                const baseCol = new THREE.Mesh(fx.geos.funnel, cMat);
+                baseCol.position.y = 1.15;
+                baseCol.scale.set(1.55, 2.3, 1.55);
+                crown.add(baseCol);
+                for (let k = 0; k < 6; k++) {
+                    const a = (k / 6) * Math.PI * 2;
+                    const petal = new THREE.Mesh(fx.geos.cone, fx.toon(k % 2 ? '#1898ff' : '#8ceeff', { opacity: 0.94 }));
+                    petal.position.set(Math.cos(a) * 1.35, 1.45, Math.sin(a) * 1.35);
+                    petal.scale.set(0.55, 1.65, 0.55);
+                    petal.rotation.set(Math.sin(a) * 0.55, -a, -Math.cos(a) * 0.55);
+                    fx.outline(petal, 0.04, '#082c5c');
+                    crown.add(petal);
+                    const puff = new THREE.Mesh(fx.geos.sphere, fx.toon('#eefdff'));
+                    puff.position.set(Math.cos(a) * 1.65, 2.05, Math.sin(a) * 1.65);
+                    puff.scale.setScalar(0.38);
+                    fx.outline(puff, 0.032, '#082c5c');
+                    crown.add(puff);
+                }
+                fx.add(crown, 0.52, (dt, t) => {
+                    cMat.uniforms.uTime.value += dt;
+                    const pop = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
+                    crown.scale.set(1 + t * 0.35, Math.max(0.05, pop), 1 + t * 0.35);
+                    crown.rotation.y += dt * 3.5;
+                });
+
+                fx.shockwave(gPos, { color: '#0088ff', innerColor: '#ffffff', radius: 3.4, life: 0.5, heightRing: true });
+                fx.decal(gPos, { kind: 'puddle', radius: 2.7, life: 3.0, opacity: 0.88 });
+                fx.emitAlpha(hitPos, { count: 48, frame: 1, color: '#0090ff', colorEnd: '#ffffff', speed: 10.5, up: 8.5, gravity: 16, size: 0.72, life: 0.68, bounce: true });
+                fx.emitAlpha(hitPos, { count: 24, frame: 4, color: '#9eeeff', colorEnd: '#ffffff', speed: 6.5, up: 6.5, gravity: -1.6, size: 0.72, life: 0.85 });
+                fx.particles(hitPos, { shape: 'sphere', count: 16, color: '#28c4ff', speed: 9.5, up: 8.5, gravity: 17, size: 0.36, life: 0.66, bounce: true });
+                fx.lightPulse(hitPos, '#48d0ff', 9.0, 14, 0.36);
+                fx.shake(0.95, 0.14);
             }
         });
-        fx.comicWord('SPLASH!', start.clone().add(new THREE.Vector3(0, 0.9, 0)), '#8ce8ff', '#0e437a', 0.65);
+        fx.comicWord('SPLASH!!', start.clone().add(new THREE.Vector3(0, 1.3, 0)), '#8ceeff', '#083268', 0.95);
     },
 
     q(fx, ctx) {
