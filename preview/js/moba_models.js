@@ -117,9 +117,9 @@ function getTextures() {
         }
     });
 
-    // 2. Crafted Comic Stone Masonry Brick texture (Bold pure-black mortar + corner cracks + comic cross-hatch!)
+    // 2. Crafted Sunlit Comic Stone Masonry Brick texture (Warm sunlit ivory-limestone + pure-black mortar + comic hatch!)
     const stoneBrick = makeCanvasTex(512, (ctx, S) => {
-        ctx.fillStyle = '#e8dfc9';
+        ctx.fillStyle = '#f2ead4';
         ctx.fillRect(0, 0, S, S);
         const rows = 8, cols = 4;
         const rh = S / rows, cw = S / cols;
@@ -128,7 +128,7 @@ function getTextures() {
             for (let c = -1; c <= cols; c++) {
                 const x = c * cw + off, y = r * rh;
                 const tone = ((r * 7 + c * 13) & 3);
-                ctx.fillStyle = ['#efe7d4', '#dfd5be', '#e7dec9', '#d2c8b0'][tone];
+                ctx.fillStyle = ['#faf4e4', '#ece3cb', '#f5eedc', '#e4d9be'][tone];
                 ctx.fillRect(x + 3, y + 3, cw - 6, rh - 6);
                 ctx.fillStyle = 'rgba(255,252,240,0.52)';
                 ctx.fillRect(x + 5, y + 5, cw - 10, 6);
@@ -1594,8 +1594,8 @@ export function buildMinionModel(team, kind) {
         chestSh.closePath();
         const chestGeo = new THREE.ExtrudeGeometry(chestSh, { depth: 0.10, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 2 });
         chestGeo.center();
-        sPart(body, chestGeo, steelMat, [0, 1.00, 0.56], [1, 1, 1], [0.10, 0, 0], 0.028, true, 24);
-        sPart(body, new THREE.OctahedronGeometry(0.14, 0), goldMat, [0, 1.04, 0.64], [1, 1.25, 0.45], [0, 0, 0], 0.018, true, 20);
+        sPart(body, chestGeo, steelMat, [0, 1.00, 0.68], [1, 1, 1], [0.06, 0, 0], 0.028, true, 24);
+        sPart(body, new THREE.OctahedronGeometry(0.14, 0), goldMat, [0, 1.02, 0.78], [1, 1.25, 0.45], [0, 0, 0], 0.018, true, 20);
         // Sculpted leather waist belt + overlapping curved armored hip tasset plates
         sPart(body, new THREE.TorusGeometry(0.56, 0.095, 8, 22), leatherMat, [0, 0.50, 0], [1.05, 0.92, 1], [Math.PI / 2, 0, 0], 0.024);
         sPart(body, new THREE.OctahedronGeometry(0.14, 0), goldMat, [0, 0.50, 0.58], [1.1, 0.9, 0.45], [0, 0, 0], 0.018, true, 20);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
     MOBA_SIZE, MOBA_HALF, TEAM_BASES, LANE_WAYPOINTS,
-    BUSHES, getModeCfg, getJungleCampsForMode, getBiomeAt
+    BUSHES, getModeCfg, getJungleCampsForMode, getTowersForMode, getBiomeAt
 } from './moba_layout.js';
 import { addInkEdges } from './hero_kit.js';
 
@@ -92,31 +92,31 @@ function makeGroundDetailTex() {
     }
 
     // Bold crisp hand-inked comic grass tufts, clover sprigs & cross-hatch accents (72px/unit on grass!)
-    for (let i = 0; i < 165; i++) {
+    for (let i = 0; i < 240; i++) {
         const gx = rng() * 512, gy = rng() * 512;
-        const h = 13 + rng() * 14;
+        const h = 12 + rng() * 14;
         drawWrap(gx, gy, (px, py) => {
-            ctx.strokeStyle = 'rgba(18, 28, 16, 0.62)';
-            ctx.lineWidth = 2.8;
+            ctx.strokeStyle = 'rgba(18, 28, 16, 0.64)';
+            ctx.lineWidth = 2.6;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(px, py); ctx.quadraticCurveTo(px - 4, py - h * 0.55, px - 8, py - h * 0.85);
             ctx.moveTo(px, py); ctx.quadraticCurveTo(px + 1, py - h * 0.6, px + 2, py - h * 1.05);
             ctx.moveTo(px, py); ctx.quadraticCurveTo(px + 5, py - h * 0.5, px + 9, py - h * 0.80);
             ctx.stroke();
-            ctx.strokeStyle = 'rgba(255, 255, 224, 0.36)';
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(255, 255, 224, 0.40)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.moveTo(px + 1, py - 2); ctx.quadraticCurveTo(px + 2, py - h * 0.55, px + 3, py - h * 0.90);
             ctx.stroke();
         });
     }
 
-    // Crisp inked comic pebbles, clover rosettes & hairline earth cracks
-    for (let i = 0; i < 74; i++) {
-        const rx = rng() * 512, ry = rng() * 512, rr = 3.8 + rng() * 4.8;
+    // Crisp inked comic pebbles, clover rosettes, earth root twigs & hairline cracks
+    for (let i = 0; i < 105; i++) {
+        const rx = rng() * 512, ry = rng() * 512, rr = 3.6 + rng() * 5.0;
         drawWrap(rx, ry, (px, py) => {
-            ctx.fillStyle = i % 3 === 0 ? 'rgba(248,244,226,0.68)' : 'rgba(202,196,182,0.58)';
+            ctx.fillStyle = i % 3 === 0 ? 'rgba(242,232,206,0.72)' : 'rgba(196,184,162,0.62)';
             ctx.strokeStyle = 'rgba(14,12,18,0.68)';
             ctx.lineWidth = 2.2;
             ctx.beginPath(); ctx.ellipse(px, py, rr, rr * 0.68, rng() * 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -127,6 +127,16 @@ function makeGroundDetailTex() {
                 ctx.moveTo(px + rr, py); ctx.lineTo(px + rr + 12, py + 5); ctx.lineTo(px + rr + 20, py + 1);
                 ctx.stroke();
             }
+        });
+    }
+    // Delicate clover/blossom micro-dots baked into meadow detail so close-ups feel lush and handcrafted
+    for (let i = 0; i < 46; i++) {
+        const fx = rng() * 512, fy = rng() * 512;
+        drawWrap(fx, fy, (px, py) => {
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(255,248,210,0.74)' : 'rgba(255,232,140,0.66)';
+            ctx.strokeStyle = 'rgba(18,16,22,0.52)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(px, py, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         });
     }
     const tex = new THREE.CanvasTexture(c);
@@ -143,13 +153,13 @@ function makeRoadCobbleTex() {
     const ctx = c.getContext('2d');
     const rng = mulberry32(9103);
 
-    // Rich mortar bed underneath flagstones
-    ctx.fillStyle = '#5a4a3a';
+    // Warm sunlit mortar bed underneath cobblestones
+    ctx.fillStyle = '#6c5238';
     ctx.fillRect(0, 0, 512, 512);
 
     const rows = 8;
     const rh = 512 / rows;
-    const stoneTones = ['#e3c690', '#d8b67c', '#ebd2a2', '#cfa96e', '#dfbf86'];
+    const stoneTones = ['#ebd498', '#e0c684', '#f2e0ae', '#d6b874', '#e8ce90'];
 
     for (let r = 0; r < rows; r++) {
         const cols = (r % 2 === 0) ? 4 : 5;
@@ -238,7 +248,7 @@ function makeDirtPathTex() {
     const ctx = c.getContext('2d');
     const rng = mulberry32(6143);
 
-    ctx.fillStyle = '#cfa972';
+    ctx.fillStyle = '#e4bc72';
     ctx.fillRect(0, 0, 512, 512);
 
     const drawWrap = (x, y, fn) => {
@@ -424,76 +434,155 @@ function makeRockTex() {
     return tex;
 }
 
-/** Hand-drawn Crayon Leaf-Clump Canopy Texture (overlapping painted leaf blades + sunlit highlights + dark ink veins!) */
+/** Hand-Inked Comic Leaf-Cluster Canopy Texture (dense pointed-soft-tip leaf fans, crisp ink contours, sunlit gold-tipped upper leaves!) */
 function makeLeafClumpTex(baseHex, darkHex, hiHex, accentHex = null) {
     const c = document.createElement('canvas');
-    c.width = c.height = 256;
+    c.width = c.height = 512;
     const ctx = c.getContext('2d');
     const rng = mulberry32(baseHex.charCodeAt(1) * 997 + hiHex.charCodeAt(2) * 31);
     ctx.fillStyle = darkHex;
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillRect(0, 0, 512, 512);
 
-    // 70 overlapping hand-painted crayon leaf silhouettes with dark ink rims & mid-veins!
-    for (let i = 0; i < 85; i++) {
-        const lx = rng() * 256, ly = rng() * 256;
-        const ang = rng() * Math.PI * 2;
-        const rx = 18 + rng() * 14, ry = 10 + rng() * 7;
-        const col = i > 58 ? hiHex : (i > 22 ? baseHex : darkHex);
+    const drawPointedLeaf = (x, y, ang, len, wid, col) => {
         ctx.save();
-        ctx.translate(lx, ly);
+        ctx.translate(x, y);
         ctx.rotate(ang);
         ctx.fillStyle = col;
-        ctx.strokeStyle = '#1e132b';
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = '#100e16';
+        ctx.lineWidth = 4.2;
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
-        // Crisp sunlit leaf vein
-        ctx.strokeStyle = 'rgba(255,255,235,0.45)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(-rx * 0.6, 0); ctx.lineTo(rx * 0.65, 0); ctx.stroke();
+        ctx.moveTo(-len * 0.5, 0);
+        ctx.quadraticCurveTo(0, -wid, len * 0.55, 0);
+        ctx.quadraticCurveTo(0, wid, -len * 0.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Crisp central leaf mid-vein & sunlit edge highlight
+        ctx.strokeStyle = 'rgba(255, 255, 224, 0.55)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-len * 0.34, 0);
+        ctx.lineTo(len * 0.36, 0);
+        ctx.stroke();
         ctx.restore();
+    };
+
+    // 140 dense overlapping hand-inked pointed-soft-tip leaf fronds layered dark -> base -> sunlit highlights!
+    for (let i = 0; i < 140; i++) {
+        const lx = rng() * 512, ly = rng() * 512;
+        const ang = rng() * Math.PI * 2;
+        const len = 36 + rng() * 28;
+        const wid = 16 + rng() * 11;
+        const col = i > 96 ? hiHex : (i > 38 ? baseHex : darkHex);
+        for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) {
+            if (lx + ox > -64 && lx + ox < 576 && ly + oy > -64 && ly + oy < 576) {
+                drawPointedLeaf(lx + ox, ly + oy, ang, len, wid, col);
+            }
+        }
     }
     if (accentHex) {
-        for (let i = 0; i < 16; i++) {
+        for (let i = 0; i < 24; i++) {
+            const bx = rng() * 512, by = rng() * 512;
             ctx.fillStyle = accentHex;
-            ctx.strokeStyle = '#1e132b';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.arc(rng() * 256, rng() * 256, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#100e16';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
     return tex;
 }
 
-/** Hand-drawn Gnarled Tree Bark Texture */
-function makeBarkTex(baseHex = '#6e4122', darkHex = '#3c2010') {
+/** Hand-Inked Comic Gnarled Tree Bark Texture (vertical fissures, bark plates, knots & shadow cross-hatch!) */
+function makeBarkTex(baseHex = '#7c4a28', darkHex = '#482614') {
     const c = document.createElement('canvas');
-    c.width = c.height = 256;
+    c.width = c.height = 512;
     const ctx = c.getContext('2d');
+    const rng = mulberry32(baseHex.charCodeAt(1) * 521 + 19);
     ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 256, 256);
-    for (let x = 0; x < 256; x += 16) {
-        ctx.fillStyle = (x / 16) % 2 ? darkHex : 'rgba(255,210,160,0.16)';
-        ctx.fillRect(x, 0, 6, 256);
+    ctx.fillRect(0, 0, 512, 512);
+    // Warm sunlit bark ridge strips & shaded fissures
+    for (let x = 0; x < 512; x += 28) {
+        ctx.fillStyle = (x / 28) % 2 ? darkHex : 'rgba(255, 224, 174, 0.24)';
+        ctx.fillRect(x, 0, 12, 512);
     }
-    ctx.strokeStyle = '#24140c';
-    ctx.lineWidth = 3.5;
-    for (let i = 0; i < 18; i++) {
-        const bx = (i * 29) % 256;
-        ctx.beginPath(); ctx.moveTo(bx, 0); ctx.quadraticCurveTo(bx + 10, 128, bx - 6, 256); ctx.stroke();
+    // Bold wavy black ink bark groove lines
+    ctx.strokeStyle = '#140e12';
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 24; i++) {
+        const bx = (i * 22 + rng() * 8) % 512;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.bezierCurveTo(bx + 14, 170, bx - 14, 340, bx, 512);
+        ctx.stroke();
+    }
+    // Hand-inked bark knots & horizontal cross-hatch bark ticks
+    for (let k = 0; k < 7; k++) {
+        const kx = 48 + rng() * 416, ky = 60 + rng() * 392;
+        ctx.fillStyle = darkHex;
+        ctx.strokeStyle = '#140e12';
+        ctx.lineWidth = 3.8;
+        ctx.beginPath(); ctx.ellipse(kx, ky, 14, 24, 0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(kx, ky, 6, 11, 0.08, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(18, 12, 16, 0.45)';
+    ctx.lineWidth = 2.4;
+    for (let h = 0; h < 65; h++) {
+        const hx = rng() * 512, hy = rng() * 512;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 16, hy + 8); ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
     return tex;
 }
 
-/** Smooth Billowy Storybook Leaf-Crown Geometry (soft rounded foliage puffs — zero spiky facets!) */
+/** Sculpted Tapered Gnarled Tree Trunk with Seamless Flared 5-Buttress Roots & Natural Storybook Bend (ZERO bare cylinders!) */
+function makeSculptedTrunkGeo(h = 3.4, rTop = 0.28, rBot = 0.56) {
+    const geo = new THREE.CylinderGeometry(rTop, rBot, h, 20, 14);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const t = (y + h * 0.5) / h; // 0 ground .. 1 crown fork
+        const ang = Math.atan2(z, x);
+        // 5 organic flared buttress roots gripping the earth smoothly at t < 0.35!
+        const rootMask = Math.pow(Math.max(0, 1.0 - t * 2.7), 1.85);
+        const buttress = 1.0 + rootMask * (0.52 + 0.58 * Math.pow(Math.max(0, Math.cos(ang * 5.0 + 0.4)), 1.6));
+        // Upper crown fork flare at t > 0.78
+        const crownFlare = t > 0.78 ? 1.0 + (t - 0.78) * 1.15 : 1.0;
+        // Gentle natural organic trunk sway + bark flutes
+        const flute = 1.0 + 0.055 * Math.sin(ang * 5.0 + t * 2.2);
+        const bendX = Math.sin(t * Math.PI * 0.9) * 0.22;
+        const bendZ = Math.cos(t * Math.PI * 0.8) * 0.10 - 0.10;
+        pos.setXYZ(i, x * buttress * crownFlare * flute + bendX, y, z * buttress * crownFlare * flute + bendZ);
+    }
+    geo.computeVertexNormals();
+    return geo;
+}
+
+/** Sculpted Gently Curved Tapered Tree Limb/Branch */
+function makeCurvedBranchGeo(len = 2.0, rBase = 0.22, rTip = 0.09) {
+    const geo = new THREE.CylinderGeometry(rTip, rBase, len, 10, 6);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const t = (y + len * 0.5) / len;
+        const arch = Math.sin(t * Math.PI) * 0.24;
+        pos.setXYZ(i, x + arch, y, z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+}
+
+/** Finely Layered Pointed-Soft-Tip Comic Foliage Cloud Cluster (billowy scalloped silhouette with softly pointed leaf tufts!) */
 function makeSculptedFoliageGeo(radius = 1.5, seed = 1) {
-    const geo = new THREE.SphereGeometry(radius, 22, 16);
+    const geo = new THREE.SphereGeometry(radius, 24, 18);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -501,12 +590,15 @@ function makeSculptedFoliageGeo(radius = 1.5, seed = 1) {
         const nx = x / r, ny = y / r, nz = z / r;
         const theta = Math.atan2(nz, nx);
         const phi = Math.acos(Math.max(-1, Math.min(1, ny)));
-        // Gentle low-frequency pillowy leaf-clump lobes + soft flattened leafy base
+        // Layered scalloped foliage lobes with soft pointed leaf-tuft crests (尖中带一点小弧度!)
+        const w1 = Math.sin(theta * 5.0 + seed) * Math.sin(phi * 2.2);
+        const w2 = Math.cos(theta * 7.0 - phi * 3.0 + seed * 1.7);
         const lobe = 1.0
-            + 0.13 * Math.sin(theta * 4.0 + seed) * Math.sin(phi * 2.0)
-            + 0.07 * Math.cos(theta * 5.0 - phi * 3.0 + seed * 1.9);
-        const flatBot = ny < -0.18 ? 0.78 : 1.0;
-        pos.setXYZ(i, x * lobe, y * lobe * flatBot, z * lobe);
+            + 0.16 * (w1 > 0 ? Math.pow(w1, 1.25) : w1 * 0.7)
+            + 0.08 * w2;
+        // Tucked shady underside + fuller sunlit upper crown puff
+        const vertShape = ny < -0.15 ? 0.74 : (ny > 0.35 ? 1.08 : 1.0);
+        pos.setXYZ(i, x * lobe, y * lobe * vertShape, z * lobe);
     }
     geo.computeVertexNormals();
     return geo;
@@ -728,29 +820,40 @@ function buildBakedGroundTexture(modeId) {
     const toPx = (v) => ((v + MOBA_HALF) / MOBA_SIZE) * S;
     const toLen = (v) => (v / MOBA_SIZE) * S;
 
-    // 1. OUR Pet Pals Biome Palette — Vivid, Fresh, Clean & Comfortable (large surfaces slightly calmer so heroes & FX pop!)
-    ctx.fillStyle = '#5da644'; ctx.fillRect(0, S / 2, S / 2, S / 2);       // Lush Sunlit Orchard Emerald (SW)
-    ctx.fillStyle = '#82c4e8'; ctx.fillRect(0, 0, S / 2, S / 2);           // Crisp Alpine Sky-Frost (NW)
-    ctx.fillStyle = '#e29ec0'; ctx.fillRect(S / 2, 0, S / 2, S / 2);       // Fresh Sakura Blossom (NE)
-    ctx.fillStyle = '#c87e4c'; ctx.fillRect(S / 2, S / 2, S / 2, S / 2);   // Warm Sunlit Canyon Terracotta (SE)
+    // 1. Natural High-Saturation Sunlit Grass Greens + Warm Earth (calm rich natural valley — ZERO ugly flat pink/cyan/orange sheets!)
+    ctx.fillStyle = '#52a036'; ctx.fillRect(0, S / 2, S / 2, S / 2);       // Sunlit Orchard Meadow (SW)
+    ctx.fillStyle = '#4a944a'; ctx.fillRect(0, 0, S / 2, S / 2);           // Crisp Highland Pine Meadow (NW)
+    ctx.fillStyle = '#4e9c3c'; ctx.fillRect(S / 2, 0, S / 2, S / 2);       // Spring Sakura Grass Meadow (NE — lush green meadow under cherry trees!)
+    ctx.fillStyle = '#5e9634'; ctx.fillRect(S / 2, S / 2, S / 2, S / 2);   // Sunlit Golden-Earth Meadow (SE)
 
     const rng = mulberry32(4207);
     const patches = {
-        orchard: ['#4f943a', '#6eb84e', '#488836', '#7ec458'],
-        snow:    ['#6eb4dc', '#a4daf4', '#64a8d2', '#c8ecfc'],
-        candy:   ['#d488ae', '#f2b8d4', '#86c89e', '#dc92b6'],
-        lava:    ['#b46b3c', '#da945e', '#a45e34', '#d28a52']
+        orchard: ['#428c2c', '#68b642', '#3a7e28', '#a49056'],
+        snow:    ['#3d8242', '#5ca856', '#36723b', '#7f8f60'],
+        candy:   ['#3e8a30', '#64b246', '#489638', '#ad955c'],
+        lava:    ['#4c822c', '#74a840', '#aa864e', '#be985a']
     };
-    for (let i = 0; i < 1200; i++) {
+    for (let i = 0; i < 1650; i++) {
         const wx = (rng() - 0.5) * (MOBA_SIZE - 8);
         const wz = (rng() - 0.5) * (MOBA_SIZE - 8);
         const bm = getBiomeAt(wx, wz);
         if (bm === 'river') continue;
         const pal = patches[bm];
         ctx.fillStyle = pal[Math.floor(rng() * pal.length)];
-        ctx.globalAlpha = 0.52;
+        ctx.globalAlpha = 0.54;
         ctx.beginPath();
-        ctx.ellipse(toPx(wx), toPx(wz), toLen(3 + rng() * 9.5), toLen(2.2 + rng() * 7), rng() * Math.PI, 0, Math.PI * 2);
+        ctx.ellipse(toPx(wx), toPx(wz), toLen(2.5 + rng() * 8.5), toLen(2.0 + rng() * 6.5), rng() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    // Delicate scattered fallen sakura petals on the NE spring meadow (subtle floral accent, NEVER a flat pink sheet!)
+    for (let i = 0; i < 420; i++) {
+        const wx = 4 + rng() * (MOBA_HALF - 10);
+        const wz = -(4 + rng() * (MOBA_HALF - 10));
+        if (getBiomeAt(wx, wz) === 'river') continue;
+        ctx.fillStyle = i % 2 === 0 ? '#ffb6d4' : '#ffe4f0';
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.ellipse(toPx(wx), toPx(wz), toLen(0.42 + rng() * 0.35), toLen(0.24 + rng() * 0.2), rng() * Math.PI, 0, Math.PI * 2);
         ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -867,6 +970,14 @@ function buildBakedGroundTexture(modeId) {
         ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.78;
         ctx.beginPath(); ctx.arc(toPx(base.fountain.x), toPx(base.fountain.z), toLen(base.fountain.r * 0.56), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
+
+        // Blend base plaza outer courtyard into cobblestone mask so base exits flow seamlessly into lanes
+        mctx.save();
+        mctx.fillStyle = 'rgba(255, 0, 0, 0.52)';
+        mctx.beginPath();
+        mctx.arc(toMPx(base.crystal.x), toMPx(base.crystal.z), toMLen(25.5), 0, Math.PI * 2);
+        mctx.fill();
+        mctx.restore();
     }
 
     ctx.strokeStyle = '#1e132b';
@@ -885,8 +996,8 @@ function buildBakedGroundTexture(modeId) {
 let _envGrad = null;
 function envGradMap() {
     if (_envGrad) return _envGrad;
-    // Clean matte 2-tone comic cel ramp (calms large surfaces without dulling/muddying hues!)
-    const data = new Uint8Array([158, 255]);
+    // High-contrast sunny 2-tone comic cel ramp: bright warm sunlit side vs rich cool shadow side!
+    const data = new Uint8Array([116, 255]);
     _envGrad = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
     _envGrad.minFilter = THREE.NearestFilter;
     _envGrad.magFilter = THREE.NearestFilter;
@@ -894,27 +1005,44 @@ function envGradMap() {
     return _envGrad;
 }
 
+const COMIC_SUN_ENV_VERT = `
+    #include <beginnormal_vertex>
+    #ifdef USE_INSTANCING
+        vEnvWorldN = normalize( mat3( modelMatrix ) * ( mat3( instanceMatrix ) * objectNormal ) );
+    #else
+        vEnvWorldN = normalize( mat3( modelMatrix ) * objectNormal );
+    #endif
+`;
+
 const COMIC_HALFTONE_FRAG = `
-    vec3 eN = normalize( vNormal );
-    float eNL = dot( eN, normalize( vec3( 0.42, 0.84, 0.46 ) ) );
-    float eShad = 1.0 - smoothstep( 0.16, 0.25, eNL );
-    float eDeep = 1.0 - smoothstep( -0.14, 0.02, eNL );
-    vec2 ehUV = mat2( 0.7071, -0.7071, 0.7071, 0.7071 ) * ( gl_FragCoord.xy * 0.23 );
+    vec3 eN = normalize( vEnvWorldN );
+    float eNL = dot( eN, normalize( vec3( 0.52, 0.74, 0.42 ) ) );
+    // 1. Bright warm golden sunlight top-highlight kiss on sunlit side (NEVER grayed!)
+    float eSunHi = smoothstep( 0.58, 0.68, eNL );
+    gl_FragColor.rgb += vec3( 0.14, 0.11, 0.02 ) * eSunHi;
+    // 2. Cool sky-blue/indigo shadow halftone & subtle hatching strictly INSIDE shadow side!
+    float eShad = 1.0 - smoothstep( 0.08, 0.18, eNL );
+    float eDeep = 1.0 - smoothstep( -0.20, -0.04, eNL );
+    vec2 ehUV = mat2( 0.7071, -0.7071, 0.7071, 0.7071 ) * ( gl_FragCoord.xy * 0.22 );
     float ehDot = 1.0 - smoothstep( 0.17, 0.24, length( fract( ehUV ) - 0.5 ) );
-    float eHatch = 1.0 - smoothstep( 0.0, 0.14, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.145 ) - 0.5 ) );
-    float eInk = clamp( eShad * ehDot * 0.26 + eDeep * eHatch * 0.34, 0.0, 0.48 );
-    gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.66, 0.64, 0.82 ), eInk );
+    float eHatch = 1.0 - smoothstep( 0.0, 0.14, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.14 ) - 0.5 ) );
+    float eInk = clamp( eShad * ( 0.14 + ehDot * 0.22 ) + eDeep * eHatch * 0.30, 0.0, 0.52 );
+    gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.54, 0.60, 0.84 ), eInk );
     #include <dithering_fragment>
 `;
 
-/** Shared GPU vertex wind sway + comic halftone/hatching shadow shader (single cached WebGL program!) */
+/** Shared GPU vertex wind sway + world-space sunlit comic halftone shader (single cached WebGL program!) */
 function applyWindSway(mat, windUniform, amp = 0.28, speed = 2.4, withHalftone = false) {
-    mat.customProgramCacheKey = () => (withHalftone ? 'comic_wind_halftone_v1' : 'crayon_wind_v2');
+    mat.customProgramCacheKey = () => (withHalftone ? 'comic_wind_sun_v2' : 'crayon_wind_v2');
     mat.onBeforeCompile = (shader) => {
         shader.uniforms.uWindTime = windUniform;
         shader.uniforms.uWindAmp = { value: amp };
         shader.uniforms.uWindSpeed = { value: speed };
-        shader.vertexShader = `uniform float uWindTime;\nuniform float uWindAmp;\nuniform float uWindSpeed;\n` + shader.vertexShader;
+        shader.vertexShader = (withHalftone ? 'varying vec3 vEnvWorldN;\n' : '')
+            + `uniform float uWindTime;\nuniform float uWindAmp;\nuniform float uWindSpeed;\n` + shader.vertexShader;
+        if (withHalftone) {
+            shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', COMIC_SUN_ENV_VERT);
+        }
         shader.vertexShader = shader.vertexShader.replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
@@ -927,6 +1055,7 @@ function applyWindSway(mat, windUniform, amp = 0.28, speed = 2.4, withHalftone =
             #endif`
         );
         if (withHalftone) {
+            shader.fragmentShader = 'varying vec3 vEnvWorldN;\n' + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', COMIC_HALFTONE_FRAG);
         }
     };
@@ -938,11 +1067,11 @@ function makeFlowingWaterMaterial(timeUniform) {
     return new THREE.ShaderMaterial({
         uniforms: {
             uTime: timeUniform,
-            uDeepCol:  { value: new THREE.Color('#147dc2') },
-            uMidCol:   { value: new THREE.Color('#28ace0') },
-            uShoreCol: { value: new THREE.Color('#7ce4fc') },
+            uDeepCol:  { value: new THREE.Color('#0e88de') },
+            uMidCol:   { value: new THREE.Color('#26c4f6') },
+            uShoreCol: { value: new THREE.Color('#8af4ff') },
             uFoamCol:  { value: new THREE.Color('#ffffff') },
-            uSunCol:   { value: new THREE.Color('#ffe87a') }
+            uSunCol:   { value: new THREE.Color('#fff472') }
         },
         vertexShader: `
             varying vec2 vUv;
@@ -1017,8 +1146,11 @@ function makeInstancedPair(geo, color, count, outlineScale = 1.12, opts = {}) {
         applyWindSway(mat, opts.wind.uTime, opts.wind.amp, opts.wind.speed, true);
         applyWindSway(olMat, opts.wind.uTime, opts.wind.amp, opts.wind.speed, false);
     } else {
-        mat.customProgramCacheKey = () => 'comic_env_halftone_v1';
+        mat.customProgramCacheKey = () => 'comic_env_sun_v2';
         mat.onBeforeCompile = (shader) => {
+            shader.vertexShader = 'varying vec3 vEnvWorldN;\n' + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', COMIC_SUN_ENV_VERT);
+            shader.fragmentShader = 'varying vec3 vEnvWorldN;\n' + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', COMIC_HALFTONE_FRAG);
         };
     }
@@ -1038,27 +1170,28 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
 
     const uTime = { value: 0 };
 
-    // Clean Sunny Azure Comic Sky (OUR game's cheerful sky — never muddy grey or beige!)
-    scene.background = new THREE.Color('#78ccf8');
-    scene.fog = new THREE.Fog('#94dafc', 260, 620);
+    // Bright Sun-Drenched Cerulean Sky (clear sunny day — ZERO overcast grey!)
+    scene.background = new THREE.Color('#64c6ff');
+    scene.fog = new THREE.Fog('#8cd8ff', 280, 640);
 
-    // Crisp Matte Comic Daylight: clean overhead key sun + vibrant sky fill for razor-sharp 2-tone cel bands
-    const hemi = new THREE.HemisphereLight(0xfffef4, 0x5ea248, 0.72);
+    // STRONG WARM GOLDEN SUN KEY LIGHT + COOL BLUE SKY FILL + CRISP 2048x2048 CAST SHADOWS!
+    const hemi = new THREE.HemisphereLight(0x7acaff, 0x3b7236, 0.48);
     root.add(hemi);
-    const dir = new THREE.DirectionalLight(0xfff8e2, 1.46);
-    dir.position.set(24, 48, 28);
+    const dir = new THREE.DirectionalLight(0xfff0b8, 2.30);
+    dir.position.set(34, 48, 26);
     dir.castShadow = true;
-    dir.shadow.mapSize.set(1024, 1024);
+    dir.shadow.mapSize.set(2048, 2048);
     dir.shadow.camera.near = 6;
-    dir.shadow.camera.far = 125;
-    const sd = 34;
+    dir.shadow.camera.far = 140;
+    const sd = 44;
     dir.shadow.camera.left = -sd; dir.shadow.camera.right = sd;
     dir.shadow.camera.top = sd; dir.shadow.camera.bottom = -sd;
-    dir.shadow.bias = -0.0008;
+    dir.shadow.bias = -0.0005;
     root.add(dir);
     root.add(dir.target);
 
-    const rim = new THREE.DirectionalLight(0x88eaff, 0.78);
+    // Subtle cool sky back-rim only (never washes out the dramatic sunlit-vs-shadow split!)
+    const rim = new THREE.DirectionalLight(0x88dcff, 0.16);
     rim.position.set(-28, 22, -32);
     root.add(rim);
 
@@ -1232,11 +1365,11 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     }
 
     // 5. Real Crafted Varied Trees + Exposed Roots + Abundant Gameplay-Distance Micro-Props
-    //    (Star Wildflowers, Spotted Mushrooms, Pointed Grass Tufts, Riverbank Reeds, Mini-Stones, Fallen Leaves, Lantern Posts!)
+    //    (Grass Tufts, Wildflowers, Pebbles, Exposed Roots, Small Pointed-Soft-Tip Rocks, Low Shrubs, Mushrooms, Reeds, Fallen Leaves!)
     const rng = mulberry32(9917);
     const placements = {
         orchard: [], snow: [], candy: [], lava: [], boulders: [],
-        flowers: [], grassTufts: [], mushrooms: [], pebbles: [], reeds: [], fallenLeaves: [], shadows: []
+        flowers: [], grassTufts: [], mushrooms: [], pebbles: [], pointedRocks: [], roots: [], shrubs: [], reeds: [], fallenLeaves: [], shadows: []
     };
 
     const isBlockedProp = (x, z) => {
@@ -1276,10 +1409,14 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         } else {
             placements[bm].push({ x, z, sc, rot: rng() * Math.PI * 2 });
             placements.shadows.push({ x, z, sc: sc * 2.35 });
-            // Nest 1-2 cute spotted toadstool mushrooms & fallen leaves right beside tree bases!
-            if (!border && rng() < 0.42) {
+            // Nest cute spotted toadstool mushrooms & exposed gnarled roots right beside tree bases!
+            if (!border && rng() < 0.55) {
                 const ma = rng() * Math.PI * 2;
                 placements.mushrooms.push({ x: x + Math.cos(ma) * 1.9, z: z + Math.sin(ma) * 1.9, sc: 0.65 + rng() * 0.45, rot: rng() * 6.28 });
+            }
+            if (!border && rng() < 0.72) {
+                const ra = rng() * Math.PI * 2;
+                placements.roots.push({ x: x + Math.cos(ra) * 1.45, z: z + Math.sin(ra) * 1.45, sc: 0.85 + rng() * 0.55, rot: ra });
             }
         }
     }
@@ -1319,42 +1456,50 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         }
     }
 
-    // Curated rich Mid-Lane & Roadside micro-props right beside lanes & bridge approaches (visible at default gameplay camera!)
+    // Curated DENSE Mid-Lane & Roadside micro-props right beside lanes & bridge approaches (ZERO empty off-lane patches at gameplay cam!)
     for (const ln of ['mid', 'top', 'bot']) {
         const wps = LANE_WAYPOINTS[ln];
         for (let wi = 0; wi < wps.length - 1; wi++) {
             const [ax, az] = wps[wi], [bx, bz] = wps[wi + 1];
             const len = Math.hypot(bx - ax, bz - az);
-            const count = Math.max(3, Math.floor(len / 5.5));
+            const count = Math.max(8, Math.floor(len / 2.2));
             const ux = (bx - ax) / len, uz = (bz - az) / len;
             const nx = -uz, nz = ux;
             for (let s = 0; s < count; s++) {
-                const f = (s + 0.3 + rng() * 0.4) / count;
-                const side = s % 2 ? 1 : -1;
-                const off = 8.4 + rng() * 3.4;
-                const px = ax + (bx - ax) * f + nx * side * off;
-                const pz = az + (bz - az) * f + nz * side * off;
-                if (getBiomeAt(px, pz) === 'river' || Math.hypot(px, pz) < 16) continue;
-                if (Math.hypot(px + 118, pz - 118) < 28 || Math.hypot(px - 118, pz + 118) < 28) continue;
-                const roll = rng();
-                if (roll < 0.40) placements.grassTufts.push({ x: px, z: pz, sc: 0.52 + rng() * 0.35, rot: rng() * 6.28 });
-                else if (roll < 0.66) placements.flowers.push({ x: px, z: pz, sc: 0.68 + rng() * 0.44, rot: rng() * 6.28 });
-                else if (roll < 0.84) placements.pebbles.push({ x: px, z: pz, sc: 0.42 + rng() * 0.38, rot: rng() * 6.28 });
-                else placements.mushrooms.push({ x: px, z: pz, sc: 0.68 + rng() * 0.36, rot: rng() * 6.28 });
+                const f = (s + 0.15 + rng() * 0.7) / count;
+                for (const side of [-1, 1]) {
+                    const off = 8.0 + rng() * 13.5;
+                    const px = ax + (bx - ax) * f + nx * side * off;
+                    const pz = az + (bz - az) * f + nz * side * off;
+                    if (getBiomeAt(px, pz) === 'river' || Math.hypot(px, pz) < 15.5) continue;
+                    if (Math.hypot(px + 118, pz - 118) < 28 || Math.hypot(px - 118, pz + 118) < 28) continue;
+                    if (camps.some(cp => Math.hypot(px - cp.x, pz - cp.z) < 8.4)) continue;
+                    const roll = rng();
+                    if (roll < 0.34) placements.grassTufts.push({ x: px, z: pz, sc: 0.56 + rng() * 0.42, rot: rng() * 6.28 });
+                    else if (roll < 0.54) placements.flowers.push({ x: px, z: pz, sc: 0.68 + rng() * 0.44, rot: rng() * 6.28 });
+                    else if (roll < 0.68) placements.pebbles.push({ x: px, z: pz, sc: 0.48 + rng() * 0.44, rot: rng() * 6.28 });
+                    else if (roll < 0.80) placements.pointedRocks.push({ x: px, z: pz, sc: 0.52 + rng() * 0.45, rot: rng() * 6.28 });
+                    else if (roll < 0.90) placements.roots.push({ x: px, z: pz, sc: 0.72 + rng() * 0.48, rot: rng() * 6.28 });
+                    else if (roll < 0.96 && off > 11.2) placements.shrubs.push({ x: px, z: pz, sc: 0.58 + rng() * 0.36, rot: rng() * 6.28 });
+                    else placements.mushrooms.push({ x: px, z: pz, sc: 0.66 + rng() * 0.38, rot: rng() * 6.28 });
+                }
             }
         }
     }
 
-    // Abundant meadow 3D Grass Blade Tufts, Star Wildflowers, Mini-Pebbles & Fallen Leaves across the whole valley!
-    for (let i = 0; i < 820; i++) {
-        const fx = (rng() - 0.5) * (MOBA_SIZE - 22);
-        const fz = (rng() - 0.5) * (MOBA_SIZE - 22);
+    // Abundant meadow 3D Grass Blade Tufts, Wildflowers, Pointed-Soft-Tip Rocks, Exposed Roots, Pebbles, Low Shrubs & Fallen Leaves across the whole valley!
+    for (let i = 0; i < 2100; i++) {
+        const fx = (rng() - 0.5) * (MOBA_SIZE - 20);
+        const fz = (rng() - 0.5) * (MOBA_SIZE - 20);
         if (getBiomeAt(fx, fz) === 'river' || isNearLane(fx, fz, ['top', 'mid', 'bot'], 7.8)) continue;
         if (Math.hypot(fx + 118, fz - 118) < 28 || Math.hypot(fx - 118, fz + 118) < 28) continue;
-        if (camps.some(cp => Math.hypot(fx - cp.x, fz - cp.z) < 7.2)) continue;
-        if (i < 220) placements.flowers.push({ x: fx, z: fz, sc: 0.65 + rng() * 0.48, rot: rng() * Math.PI * 2 });
-        else if (i < 580) placements.grassTufts.push({ x: fx, z: fz, sc: 0.48 + rng() * 0.38, rot: rng() * Math.PI * 2 });
-        else if (i < 700) placements.pebbles.push({ x: fx, z: fz, sc: 0.40 + rng() * 0.42, rot: rng() * Math.PI * 2 });
+        if (camps.some(cp => Math.hypot(fx - cp.x, fz - cp.z) < 7.8)) continue;
+        if (i < 740) placements.grassTufts.push({ x: fx, z: fz, sc: 0.50 + rng() * 0.44, rot: rng() * Math.PI * 2 });
+        else if (i < 1180) placements.flowers.push({ x: fx, z: fz, sc: 0.62 + rng() * 0.48, rot: rng() * Math.PI * 2 });
+        else if (i < 1460) placements.pebbles.push({ x: fx, z: fz, sc: 0.44 + rng() * 0.46, rot: rng() * Math.PI * 2 });
+        else if (i < 1680) placements.pointedRocks.push({ x: fx, z: fz, sc: 0.48 + rng() * 0.48, rot: rng() * Math.PI * 2 });
+        else if (i < 1840) placements.roots.push({ x: fx, z: fz, sc: 0.70 + rng() * 0.52, rot: rng() * Math.PI * 2 });
+        else if (i < 1980) placements.shrubs.push({ x: fx, z: fz, sc: 0.56 + rng() * 0.36, rot: rng() * Math.PI * 2 });
         else placements.fallenLeaves.push({ x: fx, z: fz, sc: 0.65 + rng() * 0.55, rot: rng() * Math.PI * 2 });
     }
 
@@ -1429,21 +1574,25 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         root.add(sMesh);
     }
 
-    // Crafted Tree, Rock & Foliage Geometries + Hand-Drawn Crayon Leaf/Bark/Rock Textures!
-    const barkTex = makeBarkTex('#6e4122', '#3c2010');
-    const cherryBarkTex = makeBarkTex('#7c4c42', '#4a2620');
+    // Finely Crafted Comic Tree, Rock & Foliage Geometries + Crisp Hand-Inked Leaf/Bark/Rock Textures!
+    const barkTex = makeBarkTex('#7c4a28', '#482614');
+    const cherryBarkTex = makeBarkTex('#8a5248', '#522a24');
     const rockTex = makeRockTex();
-    const oakLeafTex = makeLeafClumpTex('#38b032', '#1d6c24', '#86ec48');
-    const pineLeafTex = makeLeafClumpTex('#249474', '#145848', '#5cd6a8');
-    const sakuraLeafTex = makeLeafClumpTex('#ff7ab4', '#d63e7c', '#ffd6ea', '#ffffff');
-    const bushLeafTex = makeLeafClumpTex('#36b63c', '#186a24', '#7eed48');
+    const oakLeafTex = makeLeafClumpTex('#42be36', '#217428', '#98f44c');
+    const oakSunTex  = makeLeafClumpTex('#6ed842', '#349430', '#c4ff64');
+    const pineLeafTex = makeLeafClumpTex('#26a27a', '#145c4c', '#6ae6b0');
+    const sakuraLeafTex = makeLeafClumpTex('#ff7ab8', '#d23c7e', '#ffd4ec', '#ffffff');
+    const sakuraSunTex  = makeLeafClumpTex('#ffa2cc', '#e45e98', '#fff0f8', '#ffe452');
+    const bushLeafTex = makeLeafClumpTex('#42c440', '#1c7426', '#94f450');
 
-    const trunkGeo = new THREE.CylinderGeometry(0.30, 0.66, 3.0, 14);
-    const rootSpurGeo = new THREE.ConeGeometry(0.24, 1.35, 8);
-    const branchGeo = new THREE.CylinderGeometry(0.14, 0.24, 1.8, 10);
-    const oakCrownGeo1 = makeSculptedFoliageGeo(1.65, 1.3);
-    const oakCrownGeo2 = makeSculptedFoliageGeo(1.18, 3.7);
-    const pineTierGeo = makeFlutedPineGeo(1.95, 2.5);
+    // Seamless sculpted flared-root gnarled trunks + curved tapered limbs + multi-lobed foliage clouds (ZERO bare cylinders/cones!)
+    const trunkGeo = makeSculptedTrunkGeo(3.4, 0.28, 0.56);
+    const pineTrunkGeo = makeSculptedTrunkGeo(3.2, 0.22, 0.48);
+    const branchGeo = makeCurvedBranchGeo(2.05, 0.22, 0.085);
+    const oakCrownGeo1 = makeSculptedFoliageGeo(1.58, 1.3);
+    const oakCrownGeo2 = makeSculptedFoliageGeo(1.24, 3.7);
+    const oakCrownGeo3 = makeSculptedFoliageGeo(1.06, 6.1);
+    const pineTierGeo = makeFlutedPineGeo(2.02, 2.35);
     const crystalGeo = makeCrystalSpireGeo(0.95, 2.8);
     const rockGeo = makeSmoothBoulderGeo(1.26);
     const appleGeo = new THREE.SphereGeometry(0.26, 12, 10);
@@ -1460,33 +1609,36 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     const flwWind  = { uTime, amp: 0.20, speed: 3.4 };
     const bushWind = { uTime, amp: 0.24, speed: 2.8 };
 
-    // 5a. Orchard Oak/Apple Trees: Bark Trunk + Exposed Flared Roots + 2 Branches + Sculpted Leaf Crowns + Red Apples!
+    // 5a. Finely Sculpted Orchard Oak Trees: Seamless Flared-Root Trunk + 3 Curved Limbs + 4 Layered Lit/Shaded Foliage Clusters + Glossy Red Apples!
     if (placements.orchard.length) {
-        fillInst(makeInstancedPair(trunkGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex }), placements.orchard, 1.45);
-        fillInst(makeInstancedPair(rootSpurGeo, 0xffffff, placements.orchard.length, 1.12, { map: barkTex }), placements.orchard, 0.34, 1.0, 1.0, 0.62, 0.15, -1.18);
-        fillInst(makeInstancedPair(rootSpurGeo, 0xffffff, placements.orchard.length, 1.12, { map: barkTex }), placements.orchard, 0.34, 1.0, 1.0, -0.58, -0.25, 1.18);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.14, { map: barkTex }), placements.orchard, 2.55, 1.0, 1.0, 0.65, 0.2, -0.78);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.14, { map: barkTex }), placements.orchard, 2.45, 0.9, 0.9, -0.58, -0.25, 0.72);
-        fillInst(makeInstancedPair(oakCrownGeo1, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: treeWind }), placements.orchard, 3.55, 0.76, 1.15, 0.15, 0);
-        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: topWind }), placements.orchard, 4.35, 0.72, 0.88, -0.42, 0.32);
-        fillInst(makeInstancedPair(appleGeo, 0xff2e38, placements.orchard.length, 1.16, { wind: treeWind }), placements.orchard, 3.35, 1.0, 1.0, 1.15, 0.65);
-        fillInst(makeInstancedPair(appleGeo, 0xff5228, placements.orchard.length, 1.16, { wind: topWind }), placements.orchard, 4.05, 0.9, 0.9, -0.82, 0.72);
+        fillInst(makeInstancedPair(trunkGeo, 0xffffff, placements.orchard.length, 1.11, { map: barkTex }), placements.orchard, 1.65);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex }), placements.orchard, 2.68, 1.0, 1.0, 0.68, 0.22, -0.78);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex }), placements.orchard, 2.58, 0.92, 0.92, -0.62, -0.26, 0.74);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex }), placements.orchard, 2.75, 0.85, 0.85, 0.12, -0.62, 0.38);
+        // 4 overlapping sculpted foliage clusters: rich mid-lower clusters + bright sunlit upper crown crest!
+        fillInst(makeInstancedPair(oakCrownGeo1, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: treeWind }), placements.orchard, 3.42, 0.72, 1.08, 0.56, 0.22);
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: treeWind }), placements.orchard, 3.56, 0.74, 1.06, -0.68, -0.22);
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: topWind }), placements.orchard, 3.72, 0.70, 0.96, -0.05, -0.64);
+        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.orchard.length, 1.08, { map: oakSunTex, wind: topWind }), placements.orchard, 4.52, 0.76, 1.02, 0.16, 0.18);
+        fillInst(makeInstancedPair(appleGeo, 0xff3438, placements.orchard.length, 1.16, { wind: treeWind }), placements.orchard, 3.28, 1.0, 1.0, 1.25, 0.68);
+        fillInst(makeInstancedPair(appleGeo, 0xff5a28, placements.orchard.length, 1.16, { wind: topWind }), placements.orchard, 4.18, 0.92, 0.92, -0.82, 0.72);
     }
-    // 5b. Alpine Snow Pines: Bark Trunk + Exposed Roots + 3 Pointed-Soft-Tip Star Pine Bough Tiers + Pointed Snow Crown!
+    // 5b. Finely Sculpted Alpine Snow Pines: Flared Gnarled Trunk + 4 Staggered Pointed-Soft-Tip Bough Tiers + Sunlit Snow-Drape Cap!
     if (placements.snow.length) {
-        fillInst(makeInstancedPair(trunkGeo, 0xffffff, placements.snow.length, 1.13, { map: barkTex }), placements.snow, 1.35, 0.9, 0.9);
-        fillInst(makeInstancedPair(rootSpurGeo, 0xffffff, placements.snow.length, 1.12, { map: barkTex }), placements.snow, 0.30, 0.9, 0.9, 0.55, 0.1, -1.2);
-        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: treeWind }), placements.snow, 2.75, 0.95, 1.12);
-        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: topWind }), placements.snow, 3.95, 0.85, 0.85);
-        fillInst(makeInstancedPair(pineTierGeo, 0xf2fbff, placements.snow.length, 1.08, { wind: topWind }), placements.snow, 4.95, 0.58, 0.56);
+        fillInst(makeInstancedPair(pineTrunkGeo, 0xffffff, placements.snow.length, 1.11, { map: barkTex }), placements.snow, 1.55, 0.95, 0.95);
+        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: treeWind }), placements.snow, 2.38, 0.88, 1.18);
+        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: treeWind }), placements.snow, 3.35, 0.82, 0.96, 0.05, 0.04, 0.04);
+        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: topWind }), placements.snow, 4.28, 0.76, 0.72, -0.04, 0.04, -0.03);
+        fillInst(makeInstancedPair(pineTierGeo, 0xf6fdff, placements.snow.length, 1.08, { wind: topWind }), placements.snow, 5.15, 0.60, 0.52);
     }
-    // 5c. Sakura Cherry Blossom Trees: Twisted Cherry Bark Trunk + Exposed Roots + Branches + Sculpted Sakura Leaf Crowns!
+    // 5c. Finely Sculpted Sakura Cherry Blossom Trees: Flared Cherry-Bark Trunk + 3 Curved Limbs + 4 Layered Lit/Shaded Sakura Crowns!
     if (placements.candy.length) {
-        fillInst(makeInstancedPair(trunkGeo, 0xffffff, placements.candy.length, 1.13, { map: cherryBarkTex }), placements.candy, 1.45, 1.0, 0.88);
-        fillInst(makeInstancedPair(rootSpurGeo, 0xffffff, placements.candy.length, 1.12, { map: cherryBarkTex }), placements.candy, 0.32, 0.95, 0.95, 0.58, 0.12, -1.18);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.candy.length, 1.14, { map: cherryBarkTex }), placements.candy, 2.65, 1.0, 1.0, 0.62, -0.15, -0.82);
-        fillInst(makeInstancedPair(oakCrownGeo1, 0xffffff, placements.candy.length, 1.08, { map: sakuraLeafTex, wind: treeWind }), placements.candy, 3.65, 0.72, 1.16);
-        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.candy.length, 1.08, { map: sakuraLeafTex, wind: topWind }), placements.candy, 4.45, 0.66, 0.84, 0.45, 0.25);
+        fillInst(makeInstancedPair(trunkGeo, 0xffffff, placements.candy.length, 1.11, { map: cherryBarkTex }), placements.candy, 1.65, 1.0, 0.92);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.candy.length, 1.13, { map: cherryBarkTex }), placements.candy, 2.72, 1.0, 1.0, 0.66, -0.15, -0.82);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.candy.length, 1.13, { map: cherryBarkTex }), placements.candy, 2.58, 0.92, 0.92, -0.58, 0.25, 0.76);
+        fillInst(makeInstancedPair(oakCrownGeo1, 0xffffff, placements.candy.length, 1.08, { map: sakuraLeafTex, wind: treeWind }), placements.candy, 3.48, 0.68, 1.12, -0.45, 0.22);
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.candy.length, 1.08, { map: sakuraLeafTex, wind: treeWind }), placements.candy, 3.66, 0.68, 1.04, 0.68, -0.20);
+        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.candy.length, 1.08, { map: sakuraSunTex, wind: topWind }), placements.candy, 4.48, 0.72, 0.98, 0.14, 0.16);
     }
     // 5d. Volcanic Canyon Pointed Hexagonal Crystal Spires (尖中带一点小弧度!)
     if (placements.lava.length) {
@@ -1522,6 +1674,23 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     }
     if (placements.pebbles.length) {
         fillInst(makeInstancedPair(rockGeo, 0xd4cdc0, placements.pebbles.length, 1.10, { map: rockTex }), placements.pebbles, 0.14, 0.28, 0.42);
+    }
+    // Small pointed-soft-tip meadow rocks (chiseled crystal-like stone outcrops with soft rounded peak + cast shadows!)
+    if (placements.pointedRocks.length) {
+        const pointedRockGeo = makeCrystalSpireGeo(0.68, 1.25);
+        fillInst(makeInstancedPair(pointedRockGeo, 0xd8d0be, placements.pointedRocks.length, 1.11, { map: rockTex }), placements.pointedRocks, 0.42, 0.78, 0.92);
+        fillInst(makeInstancedPair(pointedRockGeo, 0xbab29e, placements.pointedRocks.length, 1.11, { map: rockTex }), placements.pointedRocks, 0.28, 0.52, 0.62, 0.46, 0.24, -0.26);
+    }
+    // Exposed gnarled surface roots hugging earth & tree bases!
+    if (placements.roots.length) {
+        const rootGeo = makeCurvedBranchGeo(1.75, 0.20, 0.055);
+        rootGeo.rotateZ(-Math.PI * 0.44);
+        fillInst(makeInstancedPair(rootGeo, 0xffffff, placements.roots.length, 1.12, { map: barkTex }), placements.roots, 0.08, 0.65, 1.0);
+    }
+    // Low decorative meadow/roadside leafy shrubs (fills open lawns while staying shorter & distinct from gameplay stealth bushes!)
+    if (placements.shrubs.length) {
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.shrubs.length, 1.09, { map: bushLeafTex, wind: bushWind }), placements.shrubs, 0.52, 0.56, 0.88);
+        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.shrubs.length, 1.09, { map: oakSunTex, wind: bushWind }), placements.shrubs, 0.72, 0.42, 0.62, 0.22, 0.16);
     }
     if (placements.reeds.length) {
         fillInst(makeInstancedPair(reedStalkGeo, 0x4ca832, placements.reeds.length, 1.0, { noOutline: true, wind: bushWind }), placements.reeds, 1.05, 1.0, 1.0, 0, 0, 0.10);
@@ -1606,6 +1775,123 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         butterflies.push({ g: bg, wL, wR, ox: (rng() - 0.5) * 26, oz: (rng() - 0.5) * 26, phase: rng() * 6.28, rad: 2.2 + rng() * 2.8 });
     }
 
+    // --- Subtle Inlaid Comic Lane Wayfinding Arrows (always point toward the enemy base!) ---
+    const makeWayfindingArrowTex = (isGate = false) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 256;
+        const ctx = c.getContext('2d');
+        // Soft sunlit medallion glow underneath
+        const g = ctx.createRadialGradient(128, 128, 18, 128, 128, 118);
+        g.addColorStop(0, isGate ? 'rgba(255, 240, 148, 0.42)' : 'rgba(255, 238, 160, 0.24)');
+        g.addColorStop(1, 'rgba(255, 238, 160, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+
+        const drawChevron = (yTip, halfW, thick, fillCol) => {
+            ctx.beginPath();
+            ctx.moveTo(128, yTip);
+            ctx.lineTo(128 + halfW, yTip + halfW * 0.92);
+            ctx.lineTo(128 + halfW - thick * 0.88, yTip + halfW * 0.92 + thick * 0.72);
+            ctx.lineTo(128, yTip + thick * 1.18);
+            ctx.lineTo(128 - halfW + thick * 0.88, yTip + halfW * 0.92 + thick * 0.72);
+            ctx.lineTo(128 - halfW, yTip + halfW * 0.92);
+            ctx.closePath();
+            ctx.fillStyle = fillCol;
+            ctx.fill();
+            ctx.strokeStyle = '#141218';
+            ctx.lineWidth = isGate ? 11 : 9;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+            // Crisp sunlit ivory inner highlight so chevrons pop cleanly on sandstone cobblestones
+            ctx.strokeStyle = 'rgba(255, 254, 240, 0.88)';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(128 - halfW * 0.72, yTip + halfW * 0.78);
+            ctx.lineTo(128, yTip + thick * 0.42);
+            ctx.lineTo(128 + halfW * 0.72, yTip + halfW * 0.78);
+            ctx.stroke();
+        };
+        // Double inlaid ivory-gold comic chevron pointing toward -Z (top of canvas)
+        drawChevron(34, 82, 34, isGate ? '#fff080' : '#ffea8c');
+        drawChevron(116, 68, 28, isGate ? '#fff9c4' : '#fff5c8');
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        return tex;
+    };
+
+    const laneArrowTex = makeWayfindingArrowTex(false);
+    const gateArrowTex = makeWayfindingArrowTex(true);
+    const laneArrowGeo = new THREE.PlaneGeometry(4.4, 4.4).rotateX(-Math.PI / 2);
+    const gateArrowGeo = new THREE.PlaneGeometry(5.6, 5.6).rotateX(-Math.PI / 2);
+    const wayfindingArrows = [];
+    const activeLanes = getModeCfg(modeId).lanes.length ? getModeCfg(modeId).lanes : ['mid'];
+    const allTowers = getTowersForMode(modeId);
+    const nearTowerOrBridge = (wx, wz) => {
+        if (Math.hypot(wx, wz) < 13.5) return true;
+        for (const tw of allTowers) {
+            if (Math.hypot(wx - tw.x, wz - tw.z) < 7.2) return true;
+        }
+        return false;
+    };
+    const addWayArrow = (wx, wz, dx, dz, progress, isGate = false) => {
+        const len = Math.hypot(dx, dz) || 1;
+        const baseYaw = Math.atan2(-(dx / len), -(dz / len));
+        const mat = new THREE.MeshBasicMaterial({
+            map: isGate ? gateArrowTex : laneArrowTex,
+            transparent: true,
+            opacity: isGate ? 0.88 : 0.74,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2
+        });
+        const m = new THREE.Mesh(isGate ? gateArrowGeo : laneArrowGeo, mat);
+        m.position.set(wx, 0.045, wz);
+        m.rotation.y = baseYaw;
+        m.renderOrder = 2;
+        root.add(m);
+        wayfindingArrows.push({ mesh: m, mat, baseYaw, progress, isGate });
+    };
+
+    // Base courtyard exit chevrons right outside Blue & Red bases so spawn orientation is unmistakable
+    addWayArrow(-121, 121, 1, -1, 0.0, true);
+    addWayArrow(-96, 96, 1, -1, 0.06, true);
+    if (activeLanes.includes('top')) addWayArrow(-120, 92, -0.22, -0.97, 0.06, true);
+    if (activeLanes.includes('bot')) addWayArrow(-92, 120, 0.97, 0.22, 0.06, true);
+    addWayArrow(121, -121, 1, -1, 1.0, true);
+    addWayArrow(96, -96, 1, -1, 0.94, true);
+
+    // Subtle evenly spaced lane chevrons along every active lane pointing from Team 0 -> Team 1
+    for (const ln of activeLanes) {
+        const wps = LANE_WAYPOINTS[ln];
+        if (!wps || wps.length < 2) continue;
+        let accum = 0;
+        let totalLen = 0;
+        for (let i = 0; i < wps.length - 1; i++) {
+            totalLen += Math.hypot(wps[i + 1][0] - wps[i][0], wps[i + 1][1] - wps[i][1]);
+        }
+        const spacing = 20;
+        let nextMark = 12;
+        for (let i = 0; i < wps.length - 1; i++) {
+            const [x0, z0] = wps[i], [x1, z1] = wps[i + 1];
+            const segLen = Math.hypot(x1 - x0, z1 - z0);
+            if (segLen < 0.01) continue;
+            while (nextMark <= accum + segLen) {
+                const t = (nextMark - accum) / segLen;
+                const wx = x0 + (x1 - x0) * t;
+                const wz = z0 + (z1 - z0) * t;
+                if (!nearTowerOrBridge(wx, wz)) {
+                    addWayArrow(wx, wz, x1 - x0, z1 - z0, nextMark / Math.max(1, totalLen), false);
+                }
+                nextMark += spacing;
+            }
+            accum += segLen;
+        }
+    }
+
+    let playerTeam = 0;
+
     const splashPool = [];
     const splashGeo = new THREE.RingGeometry(0.62, 0.92, 20).rotateX(-Math.PI / 2);
     for (let i = 0; i < 10; i++) {
@@ -1622,6 +1908,13 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     return {
         root,
         mapCanvas,
+        setPlayerTeam(team) {
+            playerTeam = team === 1 ? 1 : 0;
+            const flip = playerTeam === 1 ? Math.PI : 0;
+            for (const wa of wayfindingArrows) {
+                wa.mesh.rotation.y = wa.baseYaw + flip;
+            }
+        },
         spawnWaterSplash(wx, wz) {
             const sp = splashPool[splashCursor++ % splashPool.length];
             sp.mesh.position.set(wx, 0.08, wz);
@@ -1633,7 +1926,14 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         update(dt, elapsed, focusX = 0, focusZ = 0, units = []) {
             uTime.value = elapsed;
 
-            dir.position.set(focusX + 24, 48, focusZ + 28);
+            // Gentle forward-flowing shimmer along ground lane wayfinding chevrons
+            for (const wa of wayfindingArrows) {
+                const dirProg = playerTeam === 1 ? (1 - wa.progress) : wa.progress;
+                const wave = 0.5 + 0.5 * Math.sin(elapsed * 2.4 - dirProg * 14.0);
+                wa.mat.opacity = wa.isGate ? (0.74 + wave * 0.22) : (0.56 + wave * 0.24);
+            }
+
+            dir.position.set(focusX + 34, 48, focusZ + 26);
             dir.target.position.set(focusX, 0, focusZ);
             dir.target.updateMatrixWorld();
 

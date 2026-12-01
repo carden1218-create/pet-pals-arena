@@ -1,8 +1,9 @@
 import { MOBA_SIZE, MOBA_HALF } from './moba_layout.js';
 
 /**
- * 萌宠决斗场 · Pet Pals Arena — MOBA Interactive Minimap (§4)
- * Light parchment + dark crayon border, fog of war, towers, minions, camps, pings, and drag free-look.
+ * 萌宠决斗场 · Pet Pals Arena — MOBA Interactive Minimap (§4 + Art Review 6 Wayfinding)
+ * Comic ink border, fog of war, lane direction chevrons, turret & crystal icons,
+ * live player position + crisp facing arrow + vision cone, pings, and drag free-look.
  */
 
 const PING_META = {
@@ -22,6 +23,7 @@ export class MobaMinimap {
 
         this.terrainCanvas = null;
         this.pingKind = 'attack';
+        this.myTeam = 0;
         this.onPing = opts.onPing || (() => {});
         this.onFreeLook = opts.onFreeLook || (() => {});
         this.onFreeLookEnd = opts.onFreeLookEnd || (() => {});
@@ -39,9 +41,10 @@ export class MobaMinimap {
     }
 
     _toCanvas(wx, wz, size) {
+        const flip = this.myTeam === 1 ? -1 : 1;
         return [
-            ((wx + MOBA_HALF) / MOBA_SIZE) * size,
-            ((wz + MOBA_HALF) / MOBA_SIZE) * size
+            ((wx * flip + MOBA_HALF) / MOBA_SIZE) * size,
+            ((wz * flip + MOBA_HALF) / MOBA_SIZE) * size
         ];
     }
 
@@ -49,9 +52,10 @@ export class MobaMinimap {
         const rect = this.canvas.getBoundingClientRect();
         const nx = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
         const ny = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+        const flip = this.myTeam === 1 ? -1 : 1;
         return {
-            x: nx * MOBA_SIZE - MOBA_HALF,
-            z: ny * MOBA_SIZE - MOBA_HALF
+            x: (nx * MOBA_SIZE - MOBA_HALF) * flip,
+            z: (ny * MOBA_SIZE - MOBA_HALF) * flip
         };
     }
 
@@ -96,29 +100,128 @@ export class MobaMinimap {
         });
     }
 
-    render(snap, mySlot, camFocus, elapsed = 0) {
+    _drawTowerIcon(ctx, tx, ty, teamColor, isCrystal) {
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.strokeStyle = '#141218';
+        ctx.lineJoin = 'round';
+        if (isCrystal) {
+            // Faceted Crystal Shield-Star emblem
+            ctx.fillStyle = teamColor;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(0, -9.5);
+            ctx.lineTo(7.5, -2.5);
+            ctx.lineTo(5.5, 8.5);
+            ctx.lineTo(0, 10);
+            ctx.lineTo(-5.5, 8.5);
+            ctx.lineTo(-7.5, -2.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(0, -5);
+            ctx.lineTo(3.4, 0.5);
+            ctx.lineTo(0, 5);
+            ctx.lineTo(-3.4, 0.5);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            // Unmistakable comic turret / castle-tower silhouette (battlements + bastion base)
+            ctx.fillStyle = teamColor;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(-5.2, 5.5);
+            ctx.lineTo(-4.0, -2.5);
+            ctx.lineTo(-5.2, -2.5);
+            ctx.lineTo(-5.2, -6.2);
+            ctx.lineTo(-2.4, -6.2);
+            ctx.lineTo(-2.4, -4.4);
+            ctx.lineTo(-1.1, -4.4);
+            ctx.lineTo(-1.1, -6.2);
+            ctx.lineTo(1.1, -6.2);
+            ctx.lineTo(1.1, -4.4);
+            ctx.lineTo(2.4, -4.4);
+            ctx.lineTo(2.4, -6.2);
+            ctx.lineTo(5.2, -6.2);
+            ctx.lineTo(5.2, -2.5);
+            ctx.lineTo(4.0, -2.5);
+            ctx.lineTo(5.2, 5.5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            // Bright turret gem glint
+            ctx.fillStyle = '#fff9d6';
+            ctx.beginPath();
+            ctx.arc(0, 0.4, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    render(snap, mySlot, camFocus, elapsed = 0, localMe = null, viewFootprint = null) {
         if (!this.ctx || !snap || snap.type !== 'moba') return;
         const ctx = this.ctx;
         const S = this.canvas.width;
         const myP = snap.players?.[mySlot];
         const myTeam = myP ? myP.team : 0;
+        this.myTeam = myTeam;
 
         ctx.clearRect(0, 0, S, S);
 
-        // 1. Baked terrain map backing
+        // 1. Baked terrain map backing (mirrored 180° for Team 1 so YOUR base is always bottom-left!)
         if (this.terrainCanvas) {
-            ctx.drawImage(this.terrainCanvas, 0, 0, S, S);
+            if (myTeam === 1) {
+                ctx.save();
+                ctx.translate(S, S);
+                ctx.rotate(Math.PI);
+                ctx.drawImage(this.terrainCanvas, 0, 0, S, S);
+                ctx.restore();
+            } else {
+                ctx.drawImage(this.terrainCanvas, 0, 0, S, S);
+            }
         } else {
             ctx.fillStyle = '#e8e2c4';
             ctx.fillRect(0, 0, S, S);
         }
+
+        // 1b. Subtle directional lane chevrons pointing from own base (bottom-left) -> enemy base (top-right)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 244, 180, 0.72)';
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const laneMarks = [
+            // Mid lane progression
+            [-78, 78, 1, -1], [-18, 18, 1, -1], [54, -54, 1, -1],
+            // Top lane progression
+            [-124, 52, 0, -1], [-124, -56, 0, -1], [-56, -124, 1, 0], [52, -124, 1, 0],
+            // Bot lane progression
+            [-52, 124, 1, 0], [56, 124, 1, 0], [124, 56, 0, -1], [124, -52, 0, -1]
+        ];
+        for (const [wx, wz, dx, dz] of laneMarks) {
+            const [mx, my] = this._toCanvas(wx, wz, S);
+            // Own base is always bottom-left & enemy top-right on the minimap canvas
+            const ang = Math.atan2(dz, dx);
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(ang);
+            ctx.beginPath();
+            ctx.moveTo(-3.2, -3.6);
+            ctx.lineTo(2.4, 0);
+            ctx.lineTo(-3.2, 3.6);
+            ctx.stroke();
+            ctx.restore();
+        }
+        ctx.restore();
 
         // 2. Fog of War mask (darken unseen areas, punch out allied vision circles!)
         const fctx = this.fogCtx;
         const FS = this.fogCanvas.width;
         fctx.globalCompositeOperation = 'source-over';
         fctx.clearRect(0, 0, FS, FS);
-        fctx.fillStyle = 'rgba(32, 26, 48, 0.42)';
+        fctx.fillStyle = 'rgba(32, 26, 48, 0.36)';
         fctx.fillRect(0, 0, FS, FS);
 
         fctx.globalCompositeOperation = 'destination-out';
@@ -133,7 +236,10 @@ export class MobaMinimap {
         };
 
         (snap.players || []).forEach(p => {
-            if (p && p.alive && p.team === myTeam) punch(p.x, p.z, 19.0);
+            if (p && p.alive && p.team === myTeam) {
+                const useLocal = p.slot === mySlot && localMe;
+                punch(useLocal ? localMe.x : p.x, useLocal ? localMe.z : p.z, 19.5);
+            }
         });
         (snap.towers || []).forEach(tw => {
             if (tw.alive && tw.team === myTeam) punch(tw.x, tw.z, 17.5);
@@ -157,7 +263,7 @@ export class MobaMinimap {
             if (c.alive) {
                 const rad = c.kind === 'epic' ? 7 : ((c.kind === 'red' || c.kind === 'blue') ? 5.5 : 4.2);
                 ctx.fillStyle = campColor[c.kind] || '#ffd84a';
-                ctx.strokeStyle = '#2a1f36';
+                ctx.strokeStyle = '#141218';
                 ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             } else if (c.respawnLeft > 0 && c.respawnLeft <= 180) {
@@ -165,35 +271,25 @@ export class MobaMinimap {
                 ctx.font = '900 11px "Fredoka", sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.strokeStyle = '#2a1f36';
+                ctx.strokeStyle = '#141218';
                 ctx.lineWidth = 3;
                 ctx.strokeText(`${c.respawnLeft}`, cx, cy);
                 ctx.fillText(`${c.respawnLeft}`, cx, cy);
             }
         });
 
-        // 4. Towers & Crystals
+        // 4. Crisp Tower Icons & Base Crystals
         (snap.towers || []).forEach(tw => {
             const [tx, ty] = this._toCanvas(tw.x, tw.z, S);
             if (!tw.alive) {
-                ctx.strokeStyle = 'rgba(42,31,54,0.45)';
-                ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.moveTo(tx - 3, ty - 3); ctx.lineTo(tx + 3, ty + 3);
-                ctx.moveTo(tx + 3, ty - 3); ctx.lineTo(tx - 3, ty + 3); ctx.stroke();
+                ctx.strokeStyle = 'rgba(24,18,32,0.52)';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.moveTo(tx - 3.5, ty - 3.5); ctx.lineTo(tx + 3.5, ty + 3.5);
+                ctx.moveTo(tx + 3.5, ty - 3.5); ctx.lineTo(tx - 3.5, ty + 3.5); ctx.stroke();
                 return;
             }
-            ctx.fillStyle = tw.team === 0 ? '#38a8ff' : '#ff5a6e';
-            ctx.strokeStyle = '#2a1f36';
-            ctx.lineWidth = 2.2;
-            if (tw.tier === 'crystal') {
-                ctx.beginPath();
-                ctx.moveTo(tx, ty - 8); ctx.lineTo(tx + 8, ty); ctx.lineTo(tx, ty + 8); ctx.lineTo(tx - 8, ty);
-                ctx.closePath(); ctx.fill(); ctx.stroke();
-            } else {
-                ctx.beginPath();
-                ctx.rect(tx - 4.5, ty - 4.5, 9, 9);
-                ctx.fill(); ctx.stroke();
-            }
+            const col = tw.team === 0 ? '#2ca4ff' : '#ff4c62';
+            this._drawTowerIcon(ctx, tx, ty, col, tw.tier === 'crystal');
         });
 
         // 5. Minion dots
@@ -203,21 +299,79 @@ export class MobaMinimap {
             ctx.beginPath(); ctx.arc(mx, my, m.kind === 'super' || m.kind === 'cannon' ? 3.2 : 2.2, 0, Math.PI * 2); ctx.fill();
         });
 
-        // 6. Heroes (visible enemies, allies, and big own pet icon)
+        // 6. Heroes (visible enemies, allies, and own pet with live position + bold facing arrow!)
+        let meDraw = null;
         (snap.players || []).forEach(p => {
             if (!p || !p.alive || !p.visible) return;
-            const [px, py] = this._toCanvas(p.x, p.z, S);
             const isMe = p.slot === mySlot;
-            const r = isMe ? 8.5 : 6;
-            ctx.fillStyle = isMe ? '#ffe44a' : (p.team === myTeam ? '#48e878' : '#ff4464');
-            ctx.strokeStyle = '#2a1f36';
-            ctx.lineWidth = isMe ? 3 : 2.2;
-            ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             if (isMe) {
-                ctx.fillStyle = '#2a1f36';
-                ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+                meDraw = {
+                    x: localMe ? localMe.x : p.x,
+                    z: localMe ? localMe.z : p.z,
+                    ry: (localMe && Number.isFinite(localMe.ry)) ? localMe.ry : (p.ry ?? 0)
+                };
+                return;
             }
+            const [px, py] = this._toCanvas(p.x, p.z, S);
+            ctx.fillStyle = p.team === myTeam ? '#48e878' : '#ff4464';
+            ctx.strokeStyle = '#141218';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         });
+
+        // Draw own player marker on top with directional vision cone & unmistakable facing arrow!
+        if (meDraw) {
+            const [px, py] = this._toCanvas(meDraw.x, meDraw.z, S);
+            const flip = myTeam === 1 ? -1 : 1;
+            const fx = Math.sin(meDraw.ry) * flip;
+            const fy = Math.cos(meDraw.ry) * flip;
+            const ang = Math.atan2(fy, fx);
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang);
+
+            // Soft forward facing wedge so heading is readable at a glance
+            const coneG = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
+            coneG.addColorStop(0, 'rgba(255, 240, 110, 0.56)');
+            coneG.addColorStop(1, 'rgba(255, 240, 110, 0.0)');
+            ctx.fillStyle = coneG;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 26, -0.46, 0.46);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bold directional pointer arrow jutting out from yellow player disc
+            ctx.fillStyle = '#ffe84a';
+            ctx.strokeStyle = '#141218';
+            ctx.lineWidth = 2.6;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(15.5, 0);
+            ctx.lineTo(4.5, -7.2);
+            ctx.lineTo(6.5, 0);
+            ctx.lineTo(4.5, 7.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Player position disc
+            ctx.fillStyle = '#ffe84a';
+            ctx.strokeStyle = '#141218';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, 7.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Crisp inner white dot for pinpoint position
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
 
         // 7. Animated Ping Ripples
         (snap.pings || []).forEach(pg => {
@@ -233,13 +387,18 @@ export class MobaMinimap {
             ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
         });
 
-        // 8. Camera Viewport Box
+        // 8. Accurate Camera Viewport Box
         if (camFocus) {
             const [cx, cy] = this._toCanvas(camFocus.x, camFocus.z, S);
-            const bw = (28 / MOBA_SIZE) * S;
-            const bh = (20 / MOBA_SIZE) * S;
+            const fw = viewFootprint?.w || 42;
+            const fh = viewFootprint?.h || 30;
+            const bw = (fw / MOBA_SIZE) * S;
+            const bh = (fh / MOBA_SIZE) * S;
+            ctx.strokeStyle = 'rgba(20, 18, 24, 0.72)';
+            ctx.lineWidth = 3.6;
+            ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
             ctx.strokeStyle = '#fffdf5';
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.8;
             ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
         }
     }

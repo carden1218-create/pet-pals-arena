@@ -56,7 +56,7 @@ export class Net {
                 }
             };
             ws.onerror = reject;
-            const timeout = setTimeout(() => { ws.close(); reject('Quickmatch timeout'); }, 18000);
+            const timeout = setTimeout(() => { ws.close(); reject('Quickmatch timeout'); }, 20000);
             this.on('welcome', () => clearTimeout(timeout));
         });
     }

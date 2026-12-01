@@ -119,10 +119,10 @@ export class MobaEntityRenderer {
         const lbl = isCrystal
             ? (tw.team === 0 ? '蓝水晶 Blue' : '红水晶 Red')
             : (tw.tier === 'guard' ? '守卫塔 Guard' : '防御塔 Tower');
-        const hpSp = makeHpSprite(isCrystal ? 186 : 162, isCrystal ? 22 : 19, hex, lbl);
+        const hpSp = makeHpSprite(isCrystal ? 176 : 154, isCrystal ? 20 : 17, hex, lbl);
         const baseHpY = isCrystal ? 8.2 : 8.6;
         hpSp.position.y = baseHpY;
-        hpSp.scale.set(isCrystal ? 3.8 : 3.1, isCrystal ? 0.92 : 0.78, 1);
+        hpSp.scale.set(isCrystal ? 3.4 : 2.7, isCrystal ? 0.82 : 0.68, 1);
         alivePart.add(hpSp);
 
         // Destroyed stone rubble mound (shown once destroyed)

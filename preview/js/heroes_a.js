@@ -197,21 +197,21 @@ export const BUILDERS_A = {
             ctx.fillStyle = '#7b3828';
             ctx.fillRect(0, 0, W, H * 0.045);
 
-            // Plump wide cream face & belly mask with cute cheeks
+            // Plump wide cream face & belly mask raised high for crisp 53° top-down MOBA readability!
             drawWavyFacePatch(ctx, W, H, {
-                fill: '#fff6e2',
-                shadowFill: '#ede0c2',
-                topY: 0.42,
-                eyeArcY: 0.305,
+                fill: '#fffaf0',
+                shadowFill: '#ede0c6',
+                topY: 0.265,
+                eyeArcY: 0.185,
                 bottomY: 0.93,
-                halfW: 0.222,
-                eyeUOff: 0.076,
-                eyeR: 0.068,
-                blushColor: '#f09b92',
-                blushY: 0.52,
-                blushUOff: 0.140,
-                blushRx: 0.032,
-                blushRy: 0.052,
+                halfW: 0.265,
+                eyeUOff: 0.084,
+                eyeR: 0.082,
+                blushColor: '#f2827c',
+                blushY: 0.43,
+                blushUOff: 0.158,
+                blushRx: 0.038,
+                blushRy: 0.056,
             });
 
             // Clean crisp zigzag chili marks on flanks
@@ -250,7 +250,7 @@ export const BUILDERS_A = {
                 }
             },
             material: bodyMat,
-            outlineThickness: 0.048,
+            outlineThickness: 0.064,
         });
         body.add(sculpted.mesh);
 
@@ -262,88 +262,110 @@ export const BUILDERS_A = {
             const ang = (i / 6) * Math.PI * 2 + 0.25;
             const isBack = Math.cos(ang) < -0.15;
             const sepal = makePlumpLeaf({
-                width: isBack ? 0.19 : 0.15,
-                length: isBack ? 0.34 : 0.25,
-                thickness: 0.064,
-                color: isBack ? '#44aa52' : '#38944a',
-                outline: 0.032,
+                width: isBack ? 0.25 : 0.21,
+                length: isBack ? 0.48 : 0.36,
+                thickness: 0.075,
+                color: isBack ? '#48c254' : '#38a848',
+                outline: 0.044,
             });
             sepal.rotation.order = 'YXZ';
             sepal.rotation.y = ang;
-            sepal.rotation.x = isBack ? Math.PI * 0.64 : Math.PI * 0.55;
-            sepal.position.y = 0.012;
+            sepal.rotation.x = isBack ? Math.PI * 0.62 : Math.PI * 0.56;
+            sepal.position.y = 0.015;
             stemGrp.add(sepal);
+        }
+
+        // Two BIG widely splayed perky Chili-Mouse Ears (pointy with soft curved tip — unmistakable top-down silhouette!)
+        for (const side of [-1, 1]) {
+            const earGrp = new THREE.Group();
+            earGrp.position.set(side * 0.62, 1.00, 0.14);
+            earGrp.rotation.set(0.14, side * 0.26, -side * 0.72);
+            const eOuter = makeRoundedTuft(0.28, 0.58, '#e23426', 0.058);
+            eOuter.scale.set(1.0, 1.0, 0.62);
+            const eInner = makeRoundedTuft(0.18, 0.40, '#ffebd4', 0);
+            eInner.scale.set(1.0, 1.0, 0.46);
+            eInner.position.set(0, 0.05, 0.085);
+            earGrp.add(eOuter, eInner);
+            body.add(earGrp);
         }
 
         // Two extra playful green stem leaves arching over the back shoulder so Chili's back pops!
         for (const side of [-1, 1]) {
-            const backLeaf = makePlumpLeaf({ width: 0.18, length: 0.32, thickness: 0.065, color: '#52bd5e', outline: 0.034 });
-            backLeaf.position.set(side * 0.12, 0.04, -0.10);
+            const backLeaf = makePlumpLeaf({ width: 0.22, length: 0.44, thickness: 0.072, color: '#58cc60', outline: 0.042 });
+            backLeaf.position.set(side * 0.16, 0.04, -0.10);
             backLeaf.rotation.order = 'YXZ';
             backLeaf.rotation.y = Math.PI + side * 0.45;
-            backLeaf.rotation.x = Math.PI * 0.42;
+            backLeaf.rotation.x = Math.PI * 0.44;
             backLeaf.rotation.z = side * 0.22;
             stemGrp.add(backLeaf);
         }
 
         const stem = makeTaperedStem([
             new THREE.Vector3(0.00, -0.02, 0.00),
-            new THREE.Vector3(-0.01, 0.12, 0.00),
-            new THREE.Vector3(-0.05, 0.24, -0.01),
-            new THREE.Vector3(-0.14, 0.31, -0.02),
+            new THREE.Vector3(-0.01, 0.16, 0.00),
+            new THREE.Vector3(-0.07, 0.32, -0.01),
+            new THREE.Vector3(-0.18, 0.42, -0.02),
         ], {
-            rStart: 0.105,
-            rEnd: 0.075,
-            color: '#34944a',
-            outline: 0.040,
+            rStart: 0.125,
+            rEnd: 0.082,
+            color: '#34a84c',
+            outline: 0.048,
         });
         stemGrp.add(stem);
         body.add(stemGrp);
 
-        // Cute curled chili-pepper tail tucked cozily at the rear rump
+        // Bold sweeping fiery chili-pepper tail extending clearly OUTSIDE the rump silhouette (instant top-down front/back read!)
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.36, -0.71);
+        tailGrp.position.set(0, 0.44, -0.68);
         const chiliTail = makeTaperedStem([
             new THREE.Vector3(0, 0.00,  0.04),
-            new THREE.Vector3(0, 0.05, -0.10),
-            new THREE.Vector3(0, 0.16, -0.17),
-            new THREE.Vector3(0, 0.25, -0.11),
+            new THREE.Vector3(0, 0.08, -0.28),
+            new THREE.Vector3(0, 0.28, -0.56),
+            new THREE.Vector3(0, 0.58, -0.62),
+            new THREE.Vector3(0, 0.80, -0.44),
         ], {
-            rStart: 0.092,
-            rEnd: 0.036,
-            color: '#e54d1e',
-            outline: 0.036,
+            rStart: 0.145,
+            rEnd: 0.055,
+            color: '#ff6c1e',
+            outline: 0.052,
         });
-        tailGrp.add(chiliTail);
+        const tailTip = makeRoundedTuft(0.18, 0.36, '#ffe442', 0.046);
+        tailTip.position.set(0, 0.74, -0.46);
+        tailTip.rotation.x = 0.58;
+        tailGrp.add(chiliTail, tailTip);
         body.add(tailGrp);
 
-        // Glossy round green-ringed button eyes with crisp highlight
+        // Crisp black-inked emerald comic button eyes + cute snout nose raised for clear 53° top-down face readability!
         const drawChiliEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
-            drawOval(ctx, cx, cy, w * 0.45, h * 0.45, '#1d543c');
-            drawOval(ctx, cx, cy, w * 0.40, h * 0.40, '#2ea46b');
-            drawOval(ctx, cx, cy, w * 0.18, h * 0.18, '#fbf4dc');
-            drawOval(ctx, cx - w * 0.12, cy - h * 0.11, w * 0.075, h * 0.075, '#ffffff');
+            drawOval(ctx, cx, cy, w * 0.48, h * 0.48, '#0b0a0d');
+            drawOval(ctx, cx, cy, w * 0.41, h * 0.41, '#22b26e');
+            drawOval(ctx, cx, cy, w * 0.19, h * 0.19, '#121018');
+            drawOval(ctx, cx - w * 0.12, cy - h * 0.12, w * 0.12, h * 0.12, '#ffffff');
+            drawOval(ctx, cx + w * 0.10, cy + h * 0.10, w * 0.06, h * 0.06, '#fff8dc');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.45,
-            v: 0.575,
-            rx: 0.152,
-            ry: 0.156,
-            lift: 0.016,
+            phi: -0.44,
+            v: 0.655,
+            rx: 0.185,
+            ry: 0.188,
+            lift: 0.020,
             drawFn: drawChiliEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.45,
-            v: 0.575,
-            rx: 0.152,
-            ry: 0.156,
-            lift: 0.016,
+            phi: 0.44,
+            v: 0.655,
+            rx: 0.185,
+            ry: 0.188,
+            lift: 0.020,
             drawFn: drawChiliEye,
         });
-        body.add(eyeL, eyeR);
+        const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), makeToonMaterial('#2a1822'));
+        noseMesh.scale.set(1.25, 0.88, 0.85);
+        noseMesh.position.set(0, 0.72, 0.73);
+        body.add(eyeL, eyeR, noseMesh);
 
         // 4 adorable chubby stubby quadruped paws: [FL, FR, BL, BR]
         const hipY = 0.19;

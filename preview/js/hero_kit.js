@@ -98,8 +98,8 @@ export function getCrayonTexture() {
 let _gradTex = null;
 export function getGradientMap() {
     if (_gradTex) return _gradTex;
-    // Crisp matte 2-tone comic cel ramp: comfortable bright base + calm rich shadow band (never muddy!)
-    const data = new Uint8Array([162, 255]);
+    // High-contrast sunny 2-tone comic cel ramp: bright warm sunlit side vs clear cool shadow side!
+    const data = new Uint8Array([118, 255]);
     _gradTex = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
     _gradTex.magFilter = _gradTex.minFilter = THREE.NearestFilter;
     _gradTex.generateMipmaps = false;
@@ -116,28 +116,36 @@ export function makeToonMaterial(color, opts = {}) {
         ...rest,
     });
     if (rim && !isEye) {
-        // Premium clean comic 2-tone cel + cool-tinted Ben-Day halftone & subtle hatching in shadows (ZERO grey/brown mud!)
+        // Sunny Comic 2-Tone Cel Shader: bright warm golden sunlight highlight on lit side; clean cool-indigo halftone/hatching ONLY inside shadows!
         mat.onBeforeCompile = (shader) => {
+            shader.vertexShader = 'varying vec3 vComicWorldN;\n' + shader.vertexShader;
+            shader.vertexShader = shader.vertexShader.replace(
+                '#include <beginnormal_vertex>',
+                `#include <beginnormal_vertex>
+                vComicWorldN = normalize( mat3( modelMatrix ) * objectNormal );`
+            );
+            shader.fragmentShader = 'varying vec3 vComicWorldN;\n' + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace(
                 '#include <dithering_fragment>',
                 `
-                vec3 cN = normalize( vNormal );
-                float cNL = dot( cN, normalize( vec3( 0.42, 0.84, 0.46 ) ) );
-                float inShadow = 1.0 - smoothstep( 0.16, 0.25, cNL );
-                float deepShadow = 1.0 - smoothstep( -0.14, 0.02, cNL );
-                // Subtle rotated 45-deg Ben-Day halftone dots in shadow band (clean & refined!)
-                vec2 hUV = mat2( 0.7071, -0.7071, 0.7071, 0.7071 ) * ( gl_FragCoord.xy * 0.23 );
+                vec3 wN = normalize( vComicWorldN );
+                float sunNL = dot( wN, normalize( vec3( 0.52, 0.74, 0.42 ) ) );
+                // 1. Bright warm golden sunlight kiss on top/lit side (NEVER grayed!)
+                float sunHi = smoothstep( 0.62, 0.70, sunNL );
+                gl_FragColor.rgb += vec3( 0.13, 0.10, 0.02 ) * sunHi;
+                // 2. Cool sky-blue/indigo shadow halftone & ink hatching strictly INSIDE the shadow side!
+                float inShadow = 1.0 - smoothstep( 0.08, 0.18, sunNL );
+                float deepShadow = 1.0 - smoothstep( -0.22, -0.05, sunNL );
+                vec2 hUV = mat2( 0.7071, -0.7071, 0.7071, 0.7071 ) * ( gl_FragCoord.xy * 0.22 );
                 float hDot = 1.0 - smoothstep( 0.17, 0.24, length( fract( hUV ) - 0.5 ) );
-                // Crisp subtle diagonal comic hatching only in deep shadow
-                float hatch1 = 1.0 - smoothstep( 0.0, 0.14, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.145 ) - 0.5 ) );
-                // Multiply by cool indigo-violet comic shadow tint so hues stay rich & clean (never muddy brown/grey!)
-                float tintAmt = clamp( inShadow * hDot * 0.28 + deepShadow * hatch1 * 0.36, 0.0, 0.52 );
-                gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.64, 0.60, 0.78 ), tintAmt );
+                float hatch1 = 1.0 - smoothstep( 0.0, 0.14, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.14 ) - 0.5 ) );
+                float shadeAmt = clamp( inShadow * ( 0.16 + hDot * 0.24 ) + deepShadow * hatch1 * 0.34, 0.0, 0.56 );
+                gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.56, 0.60, 0.84 ), shadeAmt );
                 #include <dithering_fragment>
                 `
             );
         };
-        mat.customProgramCacheKey = () => 'comic-cel-halftone-v3';
+        mat.customProgramCacheKey = () => 'comic-sun-cel-v4';
     }
     mat.userData.origCol = mat.color.getHex();
     if (isEye) mat.isEye = true;
@@ -721,6 +729,11 @@ export function drawWavyFacePatch(ctx, W, H, {
     );
     ctx.closePath();
     ctx.fill();
+    // Crisp hand-inked comic contour around the face mask so pet faces pop clearly from top-down camera!
+    ctx.strokeStyle = '#16141a';
+    ctx.lineWidth = Math.max(4, W * 0.0055);
+    ctx.lineJoin = 'round';
+    ctx.stroke();
 
     // Ensure crisp cream circles right behind each eye so eye borders always sit cleanly on cream
     const erX = W * eyeR;

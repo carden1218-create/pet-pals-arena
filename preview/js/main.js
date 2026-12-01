@@ -196,21 +196,12 @@ class App {
                         float br = luma(texture2D(tDiffuse, vUv + vec2( px.x, -px.y)).rgb);
                         float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
                         float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
-                        float edge = smoothstep(0.46, 0.82, sqrt(gx * gx + gy * gy));
-                        col = mix(col, vec3(0.06, 0.05, 0.09), edge * 0.24);
-
-                        // Dynamic radial black comic speed lines at screen edges on ultimates & huge hits!
-                        if (uSpeedLines > 0.01) {
-                            vec2 d = (vUv - 0.5) * vec2(uRes.x / max(1.0, uRes.y), 1.0);
-                            float dist = length(d);
-                            float ang = atan(d.y, d.x);
-                            float ray1 = sin(ang * 44.0 + floor(uTime * 18.0) * 1.7);
-                            float ray2 = sin(ang * 79.0 - floor(uTime * 14.0) * 2.3);
-                            float spike = smoothstep(0.68, 0.94, ray1 * 0.62 + ray2 * 0.38);
-                            float outerMask = smoothstep(0.42, 0.82, dist + spike * 0.22);
-                            float lineMask = spike * outerMask * clamp(uSpeedLines, 0.0, 1.0);
-                            col = mix(col, vec3(0.04, 0.035, 0.05), lineMask * 0.92);
-                        }
+                        float edge = smoothstep(0.48, 0.84, sqrt(gx * gx + gy * gy));
+                        // Clean vivid sunny cartoon-comic balance (calm large areas, vivid focal points — ZERO black diagonal speed-line stripes!)
+                        float l = luma(col);
+                        col = mix(vec3(l), col, 1.10);
+                        col *= vec3(1.02, 1.01, 0.97);
+                        col = mix(col, vec3(0.05, 0.04, 0.08), edge * 0.18);
 
                         gl_FragColor = vec4(col, src.a);
                     }
@@ -559,9 +550,10 @@ class App {
         if (isMoba) {
             this.mobaMap = createMobaMap(this.scene, this.renderer, cfg.id);
             this.mobaEntities = new MobaEntityRenderer(this.scene);
+            this.mobaMap.setPlayerTeam?.(this.state.myTeam || 0);
             this.minimap?.setTerrainCanvas(this.mobaMap.mapCanvas);
             this.state.cam.freeLook = null;
-            const sp = TEAM_BASES[0].spawns[0];
+            const sp = (TEAM_BASES[this.state.myTeam || 0] || TEAM_BASES[0]).spawns[0];
             this.state.cam.focus = { x: sp.x, z: sp.z };
         } else {
             this.scene.background = new THREE.Color('#cceeff');
@@ -1045,7 +1037,14 @@ class App {
             if (!touch) return;
             const dx = touch.clientX - this.state.input.joy.baseX;
             const dy = touch.clientY - this.state.input.joy.baseY;
-            const d = Math.hypot(dx, dy), r = Math.min(d, 50);
+            const d = Math.hypot(dx, dy);
+            if (d < 4) {
+                this.ui['joy-knob'].style.transform = 'translate(0,0)';
+                this.state.input.joy.dx = 0;
+                this.state.input.joy.dz = 0;
+                return;
+            }
+            const r = Math.min(d, 50);
             const a = Math.atan2(dy, dx);
             this.ui['joy-knob'].style.transform = `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px)`;
             this.state.input.joy.dx = Math.cos(a) * (r / 50);
@@ -1094,7 +1093,7 @@ class App {
                     this.aimState.moved = true;
                     const me = this.state.players[this.state.mySlot];
                     if (me) {
-                        const camYaw = this.isMoba() ? THREE.MathUtils.degToRad(26) : 0;
+                        const camYaw = this.isMoba() ? this.getMobaCamYaw() : 0;
                         const maxDrag = 72;
                         const norm = Math.min(dist, maxDrag) / maxDrag;
                         const ang = Math.atan2(dx, dy) + camYaw;
@@ -1126,6 +1125,7 @@ class App {
             }
             const cfg = getModeCfg(this.state.gameMode);
             this.state.myTeam = cfg.type === 'moba' ? (m.you < cfg.perTeam ? 0 : 1) : m.you;
+            this.mobaMap?.setPlayerTeam?.(this.state.myTeam);
             this.fx.localSlot = m.you;
             this.ui['room-code'].innerText = this.net.code || '...';
         });
@@ -1235,7 +1235,7 @@ class App {
 
     getOverheadScale() {
         const isPhone = window.innerWidth < 520;
-        const heroSc = this.isMoba() ? 1.38 : 1.70;
+        const heroSc = this.isMoba() ? 1.62 : 1.70;
         const inv = 1 / heroSc;
         if (this.isMoba()) {
             return isPhone ? [0.088 * inv, 0.029 * inv] : [0.098 * inv, 0.032 * inv];
@@ -1321,8 +1321,8 @@ class App {
         if (p) { this.scene.remove(p.group); }
         const h = createHero(heroKey);
 
-        // Duel: 1.70x in compact R=8.2 arena; MOBA: 1.38x HoK-proportioned across the 300x300 valley!
-        h.group.scale.setScalar(isMoba ? 1.38 : 1.70);
+        // Duel: 1.70x in compact R=8.2 arena; MOBA: 1.62x clear readable hero silhouette under zoomed-out 53° MOBA camera!
+        h.group.scale.setScalar(isMoba ? 1.62 : 1.70);
 
         // Ground contact AO shadow + team ring & overhead HP+name plate
         addContactShadow(h.group, 0.96);
@@ -1782,7 +1782,9 @@ class App {
             }
             this.mobaMap.update(fxDt, this.elapsed, this.state.cam.focus.x, this.state.cam.focus.z, activeUnits);
             if (this.state.screen === 'hud') {
-                this.minimap?.render(this.state.snapshot, this.state.mySlot, this.state.cam.focus, this.elapsed);
+                const meObj = this.state.players[this.state.mySlot];
+                const localMe = meObj ? { x: meObj.group.position.x, z: meObj.group.position.z, ry: meObj.group.rotation.y } : null;
+                this.minimap?.render(this.state.snapshot, this.state.mySlot, this.state.cam.focus, this.elapsed, localMe, this.state.cam.viewFootprint);
             }
         } else {
             this.arena?.update(fxDt, this.elapsed);
@@ -1839,8 +1841,8 @@ class App {
             }
 
             if (mx !== 0 || mz !== 0) {
-                // Align WASD/joystick movement with Honor-of-Kings fixed camera yaw (+14° SE so own base is bottom-left & faces read clearly!)
-                const camYaw = this.isMoba() ? THREE.MathUtils.degToRad(14) : 0;
+                // Screen-relative movement strictly aligned with fixed MOBA camera yaw (W/Up = screen up, D/Right = screen right)
+                const camYaw = this.isMoba() ? this.getMobaCamYaw() : 0;
                 const moveAng = Math.atan2(mx, mz) + camYaw;
                 const spdMul = (sm.status.slow ? 0.55 : 1) * (sm.status.haste ? 1.35 : 1);
                 const mobaSpdBonus = this.isMoba() ? 1.3 : 0;
@@ -1914,23 +1916,30 @@ class App {
         if (this.ui['btn-zoom-out']) this.ui['btn-zoom-out'].disabled = z >= maxZ;
     }
 
-    // --- Fixed 39° Oblique Camera (Duel fixed center; MOBA smoothly follows own pet or minimap free-look + closer phone framing!) ---
+    getMobaCamYaw() {
+        // Standard Honor-of-Kings / LoL FIXED camera yaw — NEVER rotates on its own!
+        // Team 0 (Blue base SW -> Red base NE): yaw = 0 (own base bottom-left, enemy top-right, 1:1 with minimap).
+        // Team 1 (Red base NE -> Blue base SW): yaw = PI (180° mirrored so own base is ALSO bottom-left & enemy top-right).
+        return this.state.myTeam === 1 ? Math.PI : 0;
+    }
+
+    // --- Standard Fixed-Angle MOBA Camera (53° pitch, FIXED yaw, smooth zero-lag follow) & Duel Oblique Camera ---
     applyBoardCamera() {
         const aspect = window.innerWidth / Math.max(1, window.innerHeight);
         const pitchRad = THREE.MathUtils.degToRad(39);
         const isPortrait = aspect < 1.0;
 
         if (this.isMoba()) {
-            // Honor-of-Kings FIXED camera (Art Review 2): fixed 48° pitch, fixed +14° SE yaw (Blue base bottom-left),
-            // zoomed ~25-30% closer -> pets ~14-16% screen height on desktop and ~16-18% on phone portrait!
-            const fov = isPortrait ? 42 : 38;
-            const mobaPitch = THREE.MathUtils.degToRad(48);
-            const mobaYaw = THREE.MathUtils.degToRad(14);
+            // Standard MOBA camera (Honor of Kings / LoL): 53° pitch, FIXED yaw (0° Blue / 180° Red),
+            // zoomed out cleanly so you clearly see lanes, ground wayfinding arrows, nearby towers & camps.
+            const fov = isPortrait ? 49 : 42;
+            const mobaPitch = THREE.MathUtils.degToRad(53);
+            const mobaYaw = this.getMobaCamYaw();
             this.camera.fov = fov;
             this.camera.aspect = aspect;
             this.camera.updateProjectionMatrix();
 
-            const baseDist = isPortrait ? 19.2 : 24.2;
+            const baseDist = isPortrait ? 32.5 : 31.5;
             const dist = baseDist * this.state.cam.zoom;
             const hDist = Math.cos(mobaPitch) * dist;
             const fx = this.state.cam.focus.x;
@@ -1940,7 +1949,14 @@ class App {
                 Math.sin(mobaPitch) * dist,
                 fz + Math.cos(mobaYaw) * hDist
             );
-            this.camera.lookAt(fx, 0.4, fz);
+            this.camera.lookAt(fx, 0.35, fz);
+
+            // Exact ground-plane viewport footprint for the minimap camera box
+            const frustumH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(fov * 0.5));
+            this.state.cam.viewFootprint = {
+                w: frustumH * aspect,
+                h: frustumH / Math.sin(mobaPitch)
+            };
             return;
         }
 
@@ -1963,13 +1979,22 @@ class App {
 
     updateCamera(dt) {
         if (this.state.screen === 'hud') {
-            this.state.cam.zoom += (this.state.cam.targetZoom - this.state.cam.zoom) * Math.min(1, dt * 12);
+            this.state.cam.zoom += (this.state.cam.targetZoom - this.state.cam.zoom) * (1 - Math.exp(-14 * dt));
             if (this.isMoba()) {
                 const target = this.state.cam.freeLook || this.state.players[this.state.mySlot]?.group.position;
                 if (target) {
-                    const k = Math.min(1, dt * (this.state.cam.freeLook ? 16 : 9));
-                    this.state.cam.focus.x += (target.x - this.state.cam.focus.x) * k;
-                    this.state.cam.focus.z += (target.z - this.state.cam.focus.z) * k;
+                    const dx = target.x - this.state.cam.focus.x;
+                    const dz = target.z - this.state.cam.focus.z;
+                    if (!this.state.cam.freeLook && Math.hypot(dx, dz) > 24) {
+                        // Snap cleanly on spawn/respawn so the camera never sweeps across the map
+                        this.state.cam.focus.x = target.x;
+                        this.state.cam.focus.z = target.z;
+                    } else {
+                        const rate = this.state.cam.freeLook ? 24 : 18;
+                        const k = 1 - Math.exp(-rate * dt);
+                        this.state.cam.focus.x += dx * k;
+                        this.state.cam.focus.z += dz * k;
+                    }
                 }
             }
             this.applyBoardCamera();
@@ -2030,10 +2055,10 @@ class App {
                 return {
                     screen: s.screen, mode: window.__ppa.app.net.mode, you: s.mySlot, code: window.__ppa.app.net.code,
                     phase: snap.phase, round: snap.round, timeLeft: snap.timeLeft, score: snap.score,
-                    players: snap.players.map((p, i) => ({
+                    players: (snap.players || []).map((p, i) => p ? ({
                         slot: i, hero: p.hero, name: s.players[i]?.name || '...',
                         hp: p.hp, maxHp: p.maxHp, x: p.x, z: p.z, alive: p.alive, status: p.status
-                    })),
+                    }) : null),
                     rtt: window.__ppa.app.net.rtt, fps: s.fps
                 };
             },
