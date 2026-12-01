@@ -24,16 +24,16 @@ export const BUILDERS_B = {
         const body = new THREE.Group();
         root.add(body);
 
-        // Plump adorable mochi-acorn quadruped silhouette (smooth rounded pear-drop, stubby legs!)
+        // Directional quadruped acorn-squirrel silhouette (clearly front vs back top-down!)
         const profilePts = [
             [0.00, 0.12, 0.00, 0.00, -0.01],
-            [0.08, 0.14, 0.45, 0.49, -0.01],
-            [0.20, 0.25, 0.67, 0.71, -0.01],
-            [0.36, 0.45, 0.72, 0.75,  0.00],
-            [0.56, 0.68, 0.66, 0.69,  0.01],
-            [0.78, 0.90, 0.54, 0.56,  0.03],
-            [0.92, 1.03, 0.46, 0.48,  0.04],
-            [1.00, 1.07, 0.00, 0.00,  0.04],
+            [0.08, 0.14, 0.42, 0.56, -0.01],
+            [0.20, 0.25, 0.61, 0.80, -0.01],
+            [0.36, 0.45, 0.65, 0.84,  0.00],
+            [0.56, 0.68, 0.60, 0.78,  0.02],
+            [0.78, 0.90, 0.50, 0.64,  0.04],
+            [0.92, 1.03, 0.43, 0.54,  0.05],
+            [1.00, 1.07, 0.00, 0.00,  0.05],
         ];
 
         const bodyMat = makePaintedToonMaterial(1024, 512, (ctx, W, H) => {
@@ -96,9 +96,25 @@ export const BUILDERS_B = {
                 p.x *= hip;
             },
             material: bodyMat,
-            outlineThickness: 0.048,
+            outlineThickness: 0.060,
         });
         body.add(sculpted.mesh);
+
+        // Two perky caramel squirrel-chipmunk ears peeking cleanly outside the acorn beret (instant top-down silhouette!)
+        for (const side of [-1, 1]) {
+            const eg = new THREE.Group();
+            eg.position.set(side * 0.56, 0.96, 0.22);
+            eg.rotation.set(-0.22, side * 0.20, -side * 0.68);
+            const eo = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), makeToonMaterial('#ae7748'));
+            eo.scale.set(0.88, 1.25, 0.56);
+            eo.castShadow = true;
+            addOutline(eo, 0.052);
+            const ei = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), makeToonMaterial('#fff4dc'));
+            ei.scale.set(0.84, 1.15, 0.42);
+            ei.position.set(0, 0.02, 0.085);
+            eg.add(eo, ei);
+            body.add(eg);
+        }
 
         // v7 Smooth snug-fitting plush acorn CAP hugging the rounded crown (wider beret silhouette like coco_turnaround.png!)
         const capProfilePts = [
@@ -149,91 +165,102 @@ export const BUILDERS_B = {
         });
         body.add(cap.mesh);
 
-        // Woody twig nub + two plump green leaves on top of cap
+        // Woody twig nub + bold fanned green leaves on top of cap
         const leafGrp = new THREE.Group();
-        leafGrp.position.set(0, 1.31, 0.04);
+        leafGrp.position.set(0, 1.32, 0.05);
+        leafGrp.scale.setScalar(1.34);
 
         const twig = makeTaperedStem([
             new THREE.Vector3(0, -0.02, 0),
             new THREE.Vector3(-0.01, 0.07, -0.02),
             new THREE.Vector3(-0.02, 0.13, -0.04),
-        ], { rStart: 0.062, rEnd: 0.040, color: '#6b4220', outline: 0.030 });
+        ], { rStart: 0.066, rEnd: 0.044, color: '#6b4220', outline: 0.036 });
         leafGrp.add(twig);
 
-        const leafTall = makePlumpLeaf({ width: 0.20, length: 0.35, thickness: 0.12, color: '#6ba853', outline: 0.038 });
+        const leafTall = makePlumpLeaf({ width: 0.22, length: 0.38, thickness: 0.12, color: '#64b84c', outline: 0.042 });
         leafTall.position.set(-0.02, 0.02, 0.01);
         leafTall.rotation.z = -0.10;
-        const leafSide = makePlumpLeaf({ width: 0.175, length: 0.28, thickness: 0.11, color: '#7ebc5e', outline: 0.036 });
+        const leafSide = makePlumpLeaf({ width: 0.19, length: 0.32, thickness: 0.11, color: '#7ece5c', outline: 0.040 });
         leafSide.position.set(0.05, 0.01, 0.02);
         leafSide.rotation.z = -0.88;
         leafSide.rotation.x = 0.14;
-        const leafBack = makePlumpLeaf({ width: 0.135, length: 0.21, thickness: 0.085, color: '#5c9445', outline: 0.032 });
+        const leafBack = makePlumpLeaf({ width: 0.15, length: 0.24, thickness: 0.09, color: '#529c3e', outline: 0.036 });
         leafBack.position.set(-0.04, 0.01, -0.04);
         leafBack.rotation.x = -0.78;
         leafBack.rotation.z = 0.35;
         leafGrp.add(leafTall, leafSide, leafBack);
         body.add(leafGrp);
 
-        // Cute plush upturned chipmunk/acorn stubby tail tucked snugly at rear
+        // Big fluffy sweeping squirrel-acorn tail projecting cleanly behind rump top-down!
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.36, -0.70);
+        tailGrp.position.set(0, 0.42, -0.76);
 
         const tailBase = makeTaperedStem([
             new THREE.Vector3(0, 0.00,  0.04),
-            new THREE.Vector3(0, 0.06, -0.09),
-            new THREE.Vector3(0, 0.17, -0.15),
-            new THREE.Vector3(0, 0.27, -0.09),
+            new THREE.Vector3(0, 0.12, -0.28),
+            new THREE.Vector3(0, 0.42, -0.52),
+            new THREE.Vector3(0, 0.72, -0.44),
         ], {
-            rStart: 0.105,
-            rEnd: 0.11,
+            rStart: 0.155,
+            rEnd: 0.19,
             color: '#8b572d',
-            outline: 0.038,
+            outline: 0.054,
         });
-        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), makeToonMaterial('#e0be8e'));
-        tailTip.position.set(0, 0.28, -0.09);
+        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), makeToonMaterial('#f4dca8'));
+        tailTip.position.set(0, 0.74, -0.44);
+        tailTip.scale.set(1.0, 1.15, 1.0);
         tailTip.castShadow = true;
-        addOutline(tailTip, 0.035);
+        addOutline(tailTip, 0.050);
         tailGrp.add(tailBase, tailTip);
         body.add(tailGrp);
 
-        // Glossy forest-green button eyes with crisp highlight
+        // Protruding cream squirrel snout + button nose + raised forest-green eyes
+        const cocoMuzzle = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), makeToonMaterial('#fff6e2'));
+        cocoMuzzle.scale.set(1.36, 0.86, 0.94);
+        cocoMuzzle.position.set(0, 0.56, 0.78);
+        cocoMuzzle.castShadow = true;
+        addOutline(cocoMuzzle, 0.044);
+        const cocoNose = new THREE.Mesh(new THREE.SphereGeometry(0.074, 12, 10), makeToonMaterial('#2a1814'));
+        cocoNose.scale.set(1.25, 0.85, 0.88);
+        cocoNose.position.set(0, 0.64, 0.96);
+
         const drawCocoEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
-            drawOval(ctx, cx, cy, w * 0.45, h * 0.45, '#2b4236');
-            drawOval(ctx, cx, cy, w * 0.39, h * 0.39, '#446854');
-            drawOval(ctx, cx, cy, w * 0.19, h * 0.19, '#8ab082');
-            drawOval(ctx, cx - w * 0.11, cy - h * 0.10, w * 0.08, h * 0.08, '#ffffff');
+            drawOval(ctx, cx, cy, w * 0.46, h * 0.46, '#141218');
+            drawOval(ctx, cx, cy, w * 0.39, h * 0.39, '#3e7c58');
+            drawOval(ctx, cx, cy, w * 0.19, h * 0.19, '#a6da9a');
+            drawOval(ctx, cx - w * 0.11, cy - h * 0.10, w * 0.09, h * 0.09, '#ffffff');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.44,
-            v: 0.575,
-            rx: 0.148,
-            ry: 0.152,
-            lift: 0.016,
+            phi: -0.42,
+            v: 0.635,
+            rx: 0.175,
+            ry: 0.178,
+            lift: 0.018,
             drawFn: drawCocoEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.44,
-            v: 0.575,
-            rx: 0.148,
-            ry: 0.152,
-            lift: 0.016,
+            phi: 0.42,
+            v: 0.635,
+            rx: 0.175,
+            ry: 0.178,
+            lift: 0.018,
             drawFn: drawCocoEye,
         });
-        body.add(eyeL, eyeR);
+        body.add(cocoMuzzle, cocoNose, eyeL, eyeR);
 
-        // 4 adorable chubby stubby brown paws: [FL, FR, BL, BR]
-        const hipY = 0.19;
-        const legFL = makeQuadLegMesh('#ae7748', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legFL.position.set(-0.36, hipY,  0.34);
-        const legFR = makeQuadLegMesh('#ae7748', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legFR.position.set( 0.36, hipY,  0.34);
-        const legBL = makeQuadLegMesh('#ae7748', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legBL.position.set(-0.36, hipY, -0.36);
-        const legBR = makeQuadLegMesh('#ae7748', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legBR.position.set( 0.36, hipY, -0.36);
+        // 4 clearly readable stubby caramel paws extending outside body outline: [FL, FR, BL, BR]
+        const hipY = 0.20;
+        const legFL = makeQuadLegMesh('#c68d5a', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legFL.position.set(-0.43, hipY,  0.40);
+        const legFR = makeQuadLegMesh('#c68d5a', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legFR.position.set( 0.43, hipY,  0.40);
+        const legBL = makeQuadLegMesh('#c68d5a', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legBL.position.set(-0.43, hipY, -0.42);
+        const legBR = makeQuadLegMesh('#c68d5a', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legBR.position.set( 0.43, hipY, -0.42);
         const feet = [legFL, legFR, legBL, legBR];
         root.add(...feet);
 
@@ -246,17 +273,17 @@ export const BUILDERS_B = {
         const body = new THREE.Group();
         root.add(body);
 
-        // Plump adorable mochi lilac bear-cub quadruped silhouette (cute rounded proportions, stubby paws!)
+        // Directional quadruped lilac bear-cub silhouette (distinct front vs back top-down!)
         const profilePts = [
             [0.00, 0.12, 0.00, 0.00, -0.01],
-            [0.07, 0.14, 0.45, 0.49, -0.01],
-            [0.18, 0.24, 0.67, 0.71, -0.01],
-            [0.36, 0.45, 0.72, 0.75,  0.00],
-            [0.58, 0.70, 0.66, 0.69,  0.01],
-            [0.78, 0.94, 0.55, 0.57,  0.03],
-            [0.92, 1.11, 0.35, 0.36,  0.06],
-            [0.98, 1.18, 0.15, 0.16,  0.07],
-            [1.00, 1.20, 0.00, 0.00,  0.07],
+            [0.07, 0.14, 0.42, 0.56, -0.01],
+            [0.18, 0.24, 0.62, 0.80, -0.01],
+            [0.36, 0.45, 0.65, 0.84,  0.00],
+            [0.58, 0.70, 0.60, 0.78,  0.02],
+            [0.78, 0.94, 0.51, 0.64,  0.05],
+            [0.92, 1.11, 0.34, 0.42,  0.07],
+            [0.98, 1.18, 0.15, 0.18,  0.08],
+            [1.00, 1.20, 0.00, 0.00,  0.08],
         ];
 
         const bodyMat = makePaintedToonMaterial(1024, 512, (ctx, W, H) => {
@@ -339,35 +366,36 @@ export const BUILDERS_B = {
                 p.x *= cheek;
             },
             material: bodyMat,
-            outlineThickness: 0.048,
+            outlineThickness: 0.060,
         });
         body.add(sculpted.mesh);
 
-        // Plump adorable round lilac bear ears matching turnaround ref
+        // BIG widely splayed cream-lined lilac bear ears tilted up toward 53° camera (unmistakable top-down bear silhouette!)
         const makeBearEar = (side) => {
             const earGrp = new THREE.Group();
-            earGrp.position.set(side * 0.47, 1.05, 0.14);
-            earGrp.rotation.z = -side * 0.34;
+            earGrp.position.set(side * 0.56, 1.06, 0.20);
+            earGrp.rotation.set(-0.22, side * 0.16, -side * 0.48);
 
-            const outerGeo = new THREE.SphereGeometry(0.25, 18, 14);
-            outerGeo.scale(1.0, 1.0, 0.64);
+            const outerGeo = new THREE.SphereGeometry(0.31, 18, 14);
+            outerGeo.scale(1.0, 1.0, 0.60);
             const outer = new THREE.Mesh(outerGeo, makeToonMaterial('#be94f0'));
             outer.castShadow = true;
-            addOutline(outer, 0.044);
+            addOutline(outer, 0.056);
 
-            const innerGeo = new THREE.SphereGeometry(0.155, 14, 10);
-            innerGeo.scale(1.0, 1.0, 0.45);
-            const inner = new THREE.Mesh(innerGeo, makeToonMaterial('#fff4dc'));
-            inner.position.set(0, -0.01, 0.112);
+            const innerGeo = new THREE.SphereGeometry(0.20, 14, 10);
+            innerGeo.scale(1.0, 1.0, 0.46);
+            const inner = new THREE.Mesh(innerGeo, makeToonMaterial('#fff6e0'));
+            inner.position.set(0, -0.01, 0.13);
 
             earGrp.add(outer, inner);
             return earGrp;
         };
         body.add(makeBearEar(-1), makeBearEar(1));
 
-        // Green star-shaped calyx + upright stem + 2 plump sprout leaves
+        // Green star-shaped calyx + upright stem + bold vivid emerald twin sprout leaves
         const sproutGrp = new THREE.Group();
-        sproutGrp.position.set(0, 1.19, 0.08);
+        sproutGrp.position.set(0, 1.20, 0.08);
+        sproutGrp.scale.setScalar(1.28);
 
         for (let i = 0; i < 5; i++) {
             const ang = (i / 5) * Math.PI * 2 + 0.32;
@@ -402,37 +430,47 @@ export const BUILDERS_B = {
         sproutGrp.add(leafL, leafR);
         body.add(sproutGrp);
 
-        // Glossy slate-indigo donut eyes with crisp highlight
+        // Protruding cream bear muzzle + cute dark nose + raised glossy slate-indigo eyes
+        const taroMuzzle = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 12), makeToonMaterial('#fff8ea'));
+        taroMuzzle.scale.set(1.38, 0.88, 0.95);
+        taroMuzzle.position.set(0, 0.60, 0.78);
+        taroMuzzle.castShadow = true;
+        addOutline(taroMuzzle, 0.046);
+        const taroNose = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), makeToonMaterial('#2a1c38'));
+        taroNose.scale.set(1.28, 0.86, 0.88);
+        taroNose.position.set(0, 0.69, 0.96);
+
         const drawTaroEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
-            drawOval(ctx, cx, cy, w * 0.45, h * 0.45, '#3b3e6e');
+            drawOval(ctx, cx, cy, w * 0.46, h * 0.46, '#1c1830');
             drawOval(ctx, cx, cy, w * 0.39, h * 0.39, '#555a96');
             drawOval(ctx, cx, cy, w * 0.18, h * 0.18, '#f4effc');
-            drawOval(ctx, cx - w * 0.11, cy - h * 0.10, w * 0.075, h * 0.075, '#ffffff');
+            drawOval(ctx, cx - w * 0.11, cy - h * 0.10, w * 0.09, h * 0.09, '#ffffff');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.44,
-            v: 0.575,
-            rx: 0.148,
-            ry: 0.152,
-            lift: 0.016,
+            phi: -0.42,
+            v: 0.645,
+            rx: 0.176,
+            ry: 0.180,
+            lift: 0.018,
             drawFn: drawTaroEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.44,
-            v: 0.575,
-            rx: 0.148,
-            ry: 0.152,
-            lift: 0.016,
+            phi: 0.42,
+            v: 0.645,
+            rx: 0.176,
+            ry: 0.180,
+            lift: 0.018,
             drawFn: drawTaroEye,
         });
-        body.add(eyeL, eyeR);
+        body.add(taroMuzzle, taroNose, eyeL, eyeR);
 
-        // Cute compact notched M-tip bear tail tucked cozily at rear
+        // Bold notched M-tip bear tail sticking cleanly behind rump top-down!
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.32, -0.71);
+        tailGrp.position.set(0, 0.38, -0.78);
+        tailGrp.scale.setScalar(1.52);
         const tailShape = new THREE.Shape();
         tailShape.moveTo(-0.15, 0.00);
         tailShape.quadraticCurveTo(-0.21, 0.14, -0.15, 0.29);
@@ -441,27 +479,27 @@ export const BUILDERS_B = {
         tailShape.quadraticCurveTo(0.21, 0.14, 0.15, 0.00);
         tailShape.closePath();
         const tailMesh = makeExtrudedShape(tailShape, {
-            depth: 0.09,
-            bevelThickness: 0.022,
-            bevelSize: 0.016,
+            depth: 0.10,
+            bevelThickness: 0.024,
+            bevelSize: 0.018,
             bevelSegments: 2,
-            color: '#be94f0',
-            outline: 0.040,
+            color: '#c89cf8',
+            outline: 0.044,
         });
-        tailMesh.rotation.x = -0.62;
+        tailMesh.rotation.x = -0.82;
         tailGrp.add(tailMesh);
         body.add(tailGrp);
 
-        // 4 adorable chubby stubby lilac bear paws: [FL, FR, BL, BR]
-        const hipY = 0.19;
-        const legFL = makeQuadLegMesh('#be94f0', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legFL.position.set(-0.37, hipY,  0.34);
-        const legFR = makeQuadLegMesh('#be94f0', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legFR.position.set( 0.37, hipY,  0.34);
-        const legBL = makeQuadLegMesh('#be94f0', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legBL.position.set(-0.37, hipY, -0.36);
-        const legBR = makeQuadLegMesh('#be94f0', { hipY, radiusTop: 0.15, radiusBot: 0.13, outline: 0.040 });
-        legBR.position.set( 0.37, hipY, -0.36);
+        // 4 clearly visible stubby lilac bear paws extending cleanly outside contour: [FL, FR, BL, BR]
+        const hipY = 0.20;
+        const legFL = makeQuadLegMesh('#d6b6fc', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legFL.position.set(-0.44, hipY,  0.40);
+        const legFR = makeQuadLegMesh('#d6b6fc', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legFR.position.set( 0.44, hipY,  0.40);
+        const legBL = makeQuadLegMesh('#d6b6fc', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legBL.position.set(-0.44, hipY, -0.42);
+        const legBR = makeQuadLegMesh('#d6b6fc', { hipY, radiusTop: 0.16, radiusBot: 0.145, outline: 0.048 });
+        legBR.position.set( 0.44, hipY, -0.42);
         const feet = [legFL, legFR, legBL, legBR];
         root.add(...feet);
 
@@ -556,22 +594,22 @@ export const BUILDERS_B = {
             profilePts,
             deform: (phi, t, p) => {
                 const snoutEnv = Math.exp(-Math.pow(phi / 0.46, 2)) * Math.exp(-Math.pow((t - 0.57) / 0.16, 2));
-                p.z += 0.088 * snoutEnv;
+                p.z += 0.155 * snoutEnv;
             },
             material: bodyMat,
-            outlineThickness: 0.046,
+            outlineThickness: 0.058,
         });
         body.add(sculpted.mesh);
 
-        // Bright expressive determined hedgehog eyes (cleaner brows, bigger catchlights!)
+        // Bright expressive determined hedgehog eyes raised for top-down readability
         const makeDeterminedEyeDrawer = (side) => (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.55;
             ctx.save();
-            drawOval(ctx, cx, cy, w * 0.37, h * 0.40, '#231922');
-            drawOval(ctx, cx - w * 0.11, cy - h * 0.10, w * 0.14, h * 0.15, '#ffffff');
-            drawOval(ctx, cx + w * 0.12, cy + h * 0.13, w * 0.065, h * 0.068, '#ffffff');
-            ctx.strokeStyle = '#231922';
-            ctx.lineWidth = 14;
+            drawOval(ctx, cx, cy, w * 0.39, h * 0.42, '#141018');
+            drawOval(ctx, cx - w * 0.11, cy - h * 0.10, w * 0.15, h * 0.16, '#ffffff');
+            drawOval(ctx, cx + w * 0.12, cy + h * 0.13, w * 0.07, h * 0.075, '#ffffff');
+            ctx.strokeStyle = '#141018';
+            ctx.lineWidth = 15;
             ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(cx - side * w * 0.34, cy - h * 0.26);
@@ -581,50 +619,49 @@ export const BUILDERS_B = {
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.37,
-            v: 0.635,
-            rx: 0.148,
-            ry: 0.158,
-            lift: 0.016,
+            phi: -0.38,
+            v: 0.665,
+            rx: 0.172,
+            ry: 0.180,
+            lift: 0.018,
             drawFn: makeDeterminedEyeDrawer(-1),
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.37,
-            v: 0.635,
-            rx: 0.148,
-            ry: 0.158,
-            lift: 0.016,
+            phi: 0.38,
+            v: 0.665,
+            rx: 0.172,
+            ry: 0.180,
+            lift: 0.018,
             drawFn: makeDeterminedEyeDrawer(1),
         });
         body.add(eyeL, eyeR);
 
         // Protruding glossy button nose
-        const noseSurf = sculpted.surfaceAt(0, 0.565);
-        const noseGeo = new THREE.SphereGeometry(0.066, 12, 10);
+        const noseSurf = sculpted.surfaceAt(0, 0.59);
+        const noseGeo = new THREE.SphereGeometry(0.082, 12, 10);
         noseGeo.scale(1.25, 0.85, 0.95);
-        const nose = new THREE.Mesh(noseGeo, makeToonMaterial('#2a1f36', { grain: false }));
+        const nose = new THREE.Mesh(noseGeo, makeToonMaterial('#141018', { grain: false }));
         nose.material.isEye = true;
-        nose.position.copy(noseSurf.pos).addScaledVector(noseSurf.normal, 0.025);
+        nose.position.copy(noseSurf.pos).addScaledVector(noseSurf.normal, 0.04);
         body.add(nose);
 
-        // Round hedgehog ears
+        // Larger splayed cream-lined hedgehog ears reading cleanly top-down!
         const makeHedgeEar = (side) => {
             const g = new THREE.Group();
-            g.position.set(side * 0.47, 1.01, 0.14);
-            g.rotation.z = -side * 0.30;
-            g.rotation.y = side * 0.18;
+            g.position.set(side * 0.54, 1.04, 0.20);
+            g.rotation.set(-0.20, side * 0.18, -side * 0.44);
 
-            const outerGeo = new THREE.SphereGeometry(0.18, 16, 12);
+            const outerGeo = new THREE.SphereGeometry(0.24, 16, 12);
             outerGeo.scale(1.0, 1.05, 0.55);
             const outer = new THREE.Mesh(outerGeo, makeToonMaterial('#bc8754'));
             outer.castShadow = true;
-            addOutline(outer, 0.038);
+            addOutline(outer, 0.050);
 
-            const innerGeo = new THREE.SphereGeometry(0.112, 12, 10);
+            const innerGeo = new THREE.SphereGeometry(0.155, 12, 10);
             innerGeo.scale(1.0, 1.05, 0.42);
-            const inner = new THREE.Mesh(innerGeo, makeToonMaterial('#f8e8cc'));
-            inner.position.set(0, -0.01, 0.072);
+            const inner = new THREE.Mesh(innerGeo, makeToonMaterial('#fff0d4'));
+            inner.position.set(0, -0.01, 0.095);
 
             g.add(outer, inner);
             return g;
@@ -633,8 +670,9 @@ export const BUILDERS_B = {
 
         // Fuller glossy Chestnut-Acorn Crown Hat!
         const hatGrp = new THREE.Group();
-        hatGrp.position.set(0, 1.19, 0.03);
+        hatGrp.position.set(0, 1.19, 0.04);
         hatGrp.rotation.x = -0.06;
+        hatGrp.scale.setScalar(1.12);
 
         const rimGeo = new THREE.TorusGeometry(0.39, 0.08, 12, 28);
         rimGeo.rotateX(Math.PI / 2);
@@ -805,22 +843,22 @@ export const BUILDERS_B = {
             burrGrp.add(thorn);
         }
 
-        // Two short chunky brown hedgehog arms curving gently onto the cream belly
+        // Two prominent chunky brown hedgehog arms reaching forward so limbs read clearly top-down
         const makeArm = (side) => {
             const armGrp = new THREE.Group();
-            armGrp.position.set(side * 0.48, 0.44, 0.36);
+            armGrp.position.set(side * 0.52, 0.48, 0.44);
 
-            const armGeo = new THREE.CapsuleGeometry(0.115, 0.16, 6, 12);
+            const armGeo = new THREE.CapsuleGeometry(0.125, 0.20, 6, 12);
             const armMesh = new THREE.Mesh(armGeo, makeToonMaterial('#9c6334'));
-            armMesh.rotation.z = side * 0.55;
-            armMesh.rotation.x = 0.52;
+            armMesh.rotation.z = side * 0.52;
+            armMesh.rotation.x = 0.62;
             armMesh.castShadow = true;
-            addOutline(armMesh, 0.036);
+            addOutline(armMesh, 0.044);
             armGrp.add(armMesh);
 
-            const paw = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), makeToonMaterial('#dab584'));
-            paw.position.set(-side * 0.08, -0.10, 0.11);
-            addOutline(paw, 0.030);
+            const paw = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), makeToonMaterial('#f0ca96'));
+            paw.position.set(-side * 0.08, -0.10, 0.14);
+            addOutline(paw, 0.038);
             armGrp.add(paw);
 
             return armGrp;

@@ -278,15 +278,15 @@ export const BUILDERS_A = {
         // Two BIG widely splayed perky Chili-Mouse Ears tilted up toward 53° camera with bright cream inner fronts (ZERO blending into red body!)
         for (const side of [-1, 1]) {
             const earGrp = new THREE.Group();
-            earGrp.position.set(side * 0.54, 1.00, 0.24);
-            earGrp.rotation.set(-0.24, side * 0.22, -side * 0.78);
-            const eOuter = makeRoundedTuft(0.29, 0.68, '#e83424', 0.062);
+            earGrp.position.set(side * 0.56, 1.04, 0.22);
+            earGrp.rotation.set(-0.26, side * 0.22, -side * 0.80);
+            const eOuter = makeRoundedTuft(0.31, 0.74, '#e83424', 0.064);
             eOuter.scale.set(1.0, 1.0, 0.60);
-            const eInner = makeRoundedTuft(0.20, 0.48, '#fff5e2', 0);
+            const eInner = makeRoundedTuft(0.21, 0.52, '#fff5e2', 0);
             eInner.scale.set(1.0, 1.0, 0.46);
-            eInner.position.set(0, 0.06, 0.095);
-            const eTip = makeRoundedTuft(0.11, 0.20, '#ffd43b', 0.036);
-            eTip.position.set(0, 0.54, 0.0);
+            eInner.position.set(0, 0.06, 0.10);
+            const eTip = makeRoundedTuft(0.12, 0.22, '#ffd83c', 0.038);
+            eTip.position.set(0, 0.58, 0.0);
             earGrp.add(eOuter, eInner, eTip);
             body.add(earGrp);
         }
@@ -375,16 +375,16 @@ export const BUILDERS_A = {
         noseMesh.position.set(0, 0.72, 0.98);
         body.add(muzzleMesh, eyeL, eyeR, noseMesh);
 
-        // 4 adorable chubby stubby quadruped paws: [FL, FR, BL, BR]
-        const hipY = 0.19;
-        const legFL = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
-        legFL.position.set(-0.37, hipY,  0.34);
-        const legFR = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
-        legFR.position.set( 0.37, hipY,  0.34);
-        const legBL = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
-        legBL.position.set(-0.37, hipY, -0.36);
-        const legBR = makeQuadLegMesh('#d8a898', { hipY, radiusTop: 0.155, radiusBot: 0.135, outline: 0.040 });
-        legBR.position.set( 0.37, hipY, -0.36);
+        // 4 clearly readable quadruped paws extending neatly outside body outline top-down: [FL, FR, BL, BR]
+        const hipY = 0.20;
+        const legFL = makeQuadLegMesh('#ffe0c2', { hipY, radiusTop: 0.165, radiusBot: 0.15, outline: 0.048 });
+        legFL.position.set(-0.44, hipY,  0.42);
+        const legFR = makeQuadLegMesh('#ffe0c2', { hipY, radiusTop: 0.165, radiusBot: 0.15, outline: 0.048 });
+        legFR.position.set( 0.44, hipY,  0.42);
+        const legBL = makeQuadLegMesh('#ffe0c2', { hipY, radiusTop: 0.165, radiusBot: 0.15, outline: 0.048 });
+        legBL.position.set(-0.44, hipY, -0.44);
+        const legBR = makeQuadLegMesh('#ffe0c2', { hipY, radiusTop: 0.165, radiusBot: 0.15, outline: 0.048 });
+        legBR.position.set( 0.44, hipY, -0.44);
         const feet = [legFL, legFR, legBL, legBR];
         root.add(...feet);
 
@@ -509,58 +509,59 @@ export const BUILDERS_A = {
                 p.x *= cheek;
             },
             material: bodyMat,
-            outlineThickness: 0.048,
+            outlineThickness: 0.060,
         });
         body.add(sculpted.mesh);
 
-        // Big blue chick eyes
+        // Big blue chick eyes raised slightly for crisp top-down face readability
         const drawLemonEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
             drawOval(ctx, cx, cy, w * 0.46, h * 0.48, '#ffffff');
             drawOval(ctx, cx, cy + h * 0.015, w * 0.35, h * 0.37, '#1d3256');
             drawOval(ctx, cx, cy + h * 0.015, w * 0.295, h * 0.315, '#3399ee');
             drawOval(ctx, cx, cy + h * 0.015, w * 0.16, h * 0.175, '#194684');
-            drawOval(ctx, cx - w * 0.08, cy - h * 0.06, w * 0.068, h * 0.072, '#eaf7ff');
+            drawOval(ctx, cx - w * 0.08, cy - h * 0.06, w * 0.075, h * 0.08, '#eaf7ff');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.47,
-            v: 0.615,
-            rx: 0.168,
-            ry: 0.188,
-            lift: 0.016,
+            phi: -0.45,
+            v: 0.655,
+            rx: 0.184,
+            ry: 0.200,
+            lift: 0.018,
             drawFn: drawLemonEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.47,
-            v: 0.615,
-            rx: 0.168,
-            ry: 0.188,
-            lift: 0.016,
+            phi: 0.45,
+            v: 0.655,
+            rx: 0.184,
+            ry: 0.200,
+            lift: 0.018,
             drawFn: drawLemonEye,
         });
         body.add(eyeL, eyeR);
 
-        // Cute sculpted open chick beak
-        const beakSurf = sculpted.surfaceAt(0, 0.55);
+        // Bold sculpted open orange chick beak clearly projecting forward from top-down camera!
+        const beakSurf = sculpted.surfaceAt(0, 0.59);
         const beakGrp = new THREE.Group();
-        beakGrp.position.copy(beakSurf.pos).addScaledVector(beakSurf.normal, -0.015);
+        beakGrp.position.copy(beakSurf.pos).addScaledVector(beakSurf.normal, 0.01);
+        beakGrp.scale.setScalar(1.34);
 
-        const upperGeo = new THREE.ConeGeometry(0.11, 0.19, 12);
-        upperGeo.scale(1.12, 1.0, 0.56);
+        const upperGeo = new THREE.ConeGeometry(0.11, 0.21, 12);
+        upperGeo.scale(1.12, 1.0, 0.58);
         upperGeo.rotateX(Math.PI / 2 - 0.14);
-        const upperBeak = new THREE.Mesh(upperGeo, makeToonMaterial('#efb028'));
-        upperBeak.position.set(0, 0.028, 0.068);
+        const upperBeak = new THREE.Mesh(upperGeo, makeToonMaterial('#ff9e1c'));
+        upperBeak.position.set(0, 0.028, 0.075);
         upperBeak.castShadow = true;
-        addOutline(upperBeak, 0.034, '#2a1f36', { smooth: true });
+        addOutline(upperBeak, 0.038, '#0b0a0d', { smooth: true });
 
-        const lowerGeo = new THREE.ConeGeometry(0.088, 0.15, 12);
+        const lowerGeo = new THREE.ConeGeometry(0.088, 0.16, 12);
         lowerGeo.scale(1.10, 1.0, 0.48);
         lowerGeo.rotateX(Math.PI / 2 + 0.30);
-        const lowerBeak = new THREE.Mesh(lowerGeo, makeToonMaterial('#df9720'));
-        lowerBeak.position.set(0, -0.034, 0.052);
-        addOutline(lowerBeak, 0.032, '#2a1f36', { smooth: true });
+        const lowerBeak = new THREE.Mesh(lowerGeo, makeToonMaterial('#eb8a16'));
+        lowerBeak.position.set(0, -0.034, 0.056);
+        addOutline(lowerBeak, 0.034, '#0b0a0d', { smooth: true });
 
         const mouthInner = new THREE.Mesh(
             new THREE.SphereGeometry(0.068, 12, 8),
@@ -573,77 +574,77 @@ export const BUILDERS_A = {
         beakGrp.add(upperBeak, lowerBeak, mouthInner);
         body.add(beakGrp);
 
-        // Iconic sky-blue lightning bolt head crest
+        // Iconic BOLD sky-blue lightning bolt head crest (unmistakable top-down silhouette!)
         const boltShape = new THREE.Shape();
         boltShape.moveTo(-0.04, 0.00);
-        boltShape.lineTo(0.21, 0.25);
-        boltShape.lineTo(0.06, 0.26);
-        boltShape.lineTo(0.15, 0.47);
-        boltShape.lineTo(-0.18, 0.19);
-        boltShape.lineTo(-0.02, 0.18);
+        boltShape.lineTo(0.24, 0.28);
+        boltShape.lineTo(0.07, 0.29);
+        boltShape.lineTo(0.19, 0.56);
+        boltShape.lineTo(-0.21, 0.22);
+        boltShape.lineTo(-0.02, 0.20);
         boltShape.closePath();
 
         const bolt = makeExtrudedShape(boltShape, {
-            depth: 0.068,
-            bevelThickness: 0.022,
-            bevelSize: 0.020,
+            depth: 0.088,
+            bevelThickness: 0.024,
+            bevelSize: 0.022,
             bevelSegments: 2,
-            color: '#41a6f5',
-            outline: 0.044,
+            color: '#34a8ff',
+            outline: 0.056,
         });
-        bolt.position.set(0.02, 1.15, 0.0);
+        bolt.position.set(0.02, 1.15, 0.04);
         body.add(bolt);
 
-        // Soft plump yellow feather-shaped side wings hugging tightly against the sides (thin clean outline, no black loops!)
+        // Wider flapped yellow chick side wings clearly extending outside body outline top-down!
         const makeChickWing = (side) => {
             const wing = makePlumpLeaf({
-                width: 0.25,
-                length: 0.40,
-                thickness: 0.10,
-                color: '#f6d524',
-                outline: 0.022,
+                width: 0.30,
+                length: 0.52,
+                thickness: 0.12,
+                color: '#f8d820',
+                outline: 0.046,
             });
-            wing.position.set(side * 0.58, 0.62, -0.04);
+            wing.position.set(side * 0.68, 0.66, -0.02);
             wing.rotation.order = 'YXZ';
-            wing.rotation.y = side * 0.28;
-            wing.rotation.x = -2.42; // Angle smoothly downward and slightly back along the side
-            wing.rotation.z = side * 0.34;
+            wing.rotation.y = side * 0.32;
+            wing.rotation.x = -2.18;
+            wing.rotation.z = side * 0.66;
             return wing;
         };
         body.add(makeChickWing(-1), makeChickWing(1));
 
-        // 3 FANNED LIGHTNING TAIL FEATHERS (yellow base with bright sky-blue tips, fanning cleanly UP & OUT from lower back!)
+        // 3 BIG FANNED LIGHTNING TAIL FEATHERS clearly projecting behind the rump top-down!
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.30, -0.60);
+        tailGrp.position.set(0, 0.36, -0.66);
 
-        const tailCenter = makeLemonTailFeather({ length: 0.46, width: 0.17, depth: 0.036, zigDir: 1, outline: 0.026 });
-        tailCenter.position.set(0, 0.02, -0.02);
-        tailCenter.rotation.x = -0.46; // Fans cleanly UP and BACK so full yellow-to-blue feather reads from side & back!
+        const tailCenter = makeLemonTailFeather({ length: 0.64, width: 0.21, depth: 0.044, zigDir: 1, outline: 0.042 });
+        tailCenter.position.set(0, 0.03, -0.04);
+        tailCenter.rotation.x = -0.68;
         tailGrp.add(tailCenter);
 
-        const tailLeft = makeLemonTailFeather({ length: 0.38, width: 0.145, depth: 0.032, zigDir: -1, outline: 0.024 });
-        tailLeft.position.set(-0.07, 0.00, 0.01);
+        const tailLeft = makeLemonTailFeather({ length: 0.54, width: 0.18, depth: 0.040, zigDir: -1, outline: 0.038 });
+        tailLeft.position.set(-0.10, 0.01, -0.01);
         tailLeft.rotation.order = 'YXZ';
-        tailLeft.rotation.y = -0.22;
-        tailLeft.rotation.x = -0.52;
-        tailLeft.rotation.z = 0.48;
+        tailLeft.rotation.y = -0.28;
+        tailLeft.rotation.x = -0.74;
+        tailLeft.rotation.z = 0.56;
         tailGrp.add(tailLeft);
 
-        const tailRight = makeLemonTailFeather({ length: 0.38, width: 0.145, depth: 0.032, zigDir: 1, outline: 0.024 });
-        tailRight.position.set(0.07, 0.00, 0.01);
+        const tailRight = makeLemonTailFeather({ length: 0.54, width: 0.18, depth: 0.040, zigDir: 1, outline: 0.038 });
+        tailRight.position.set(0.10, 0.01, -0.01);
         tailRight.rotation.order = 'YXZ';
-        tailRight.rotation.y = 0.22;
-        tailRight.rotation.x = -0.52;
-        tailRight.rotation.z = -0.48;
+        tailRight.rotation.y = 0.28;
+        tailRight.rotation.x = -0.74;
+        tailRight.rotation.z = -0.56;
         tailGrp.add(tailRight);
 
         body.add(tailGrp);
 
-        // Two small cute stubby orange chick feet (biped!)
-        const footL = makeStubbyFootMesh('#eb9b22', { rx: 0.125, ry: 0.072, rz: 0.145, outline: 0.034 });
-        footL.position.set(-0.27, 0.08, 0.08);
-        const footR = makeStubbyFootMesh('#eb9b22', { rx: 0.125, ry: 0.072, rz: 0.145, outline: 0.034 });
-        footR.position.set( 0.27, 0.08, 0.08);
+        // Two clearly visible chunky orange chick feet!
+        const footL = makeStubbyFootMesh('#f59a18', { rx: 0.15, ry: 0.085, rz: 0.20, outline: 0.044 });
+        footL.position.set(-0.32, 0.09, 0.20);
+        const footR = makeStubbyFootMesh('#f59a18', { rx: 0.15, ry: 0.085, rz: 0.20, outline: 0.044 });
+        footR.position.set( 0.32, 0.09, 0.20);
         const feet = [footL, footR];
         root.add(...feet);
 
@@ -750,46 +751,47 @@ export const BUILDERS_A = {
         const sculpted = createSculptedBody({
             profilePts,
             material: bodyMat,
-            outlineThickness: 0.048,
+            outlineThickness: 0.060,
         });
         body.add(sculpted.mesh);
 
         const drawOwlEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
-            drawOval(ctx, cx, cy, w * 0.46, h * 0.46, '#231d2e');
-            drawOval(ctx, cx, cy, w * 0.375, h * 0.375, '#7cb4ec');
-            drawOval(ctx, cx, cy, w * 0.225, h * 0.225, '#192238');
-            drawOval(ctx, cx - w * 0.09, cy - h * 0.09, w * 0.078, h * 0.078, '#ffffff');
+            drawOval(ctx, cx, cy, w * 0.46, h * 0.46, '#141218');
+            drawOval(ctx, cx, cy, w * 0.38, h * 0.38, '#7cc0ff');
+            drawOval(ctx, cx, cy, w * 0.22, h * 0.22, '#141c32');
+            drawOval(ctx, cx - w * 0.09, cy - h * 0.09, w * 0.09, h * 0.09, '#ffffff');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.45,
-            v: 0.625,
-            rx: 0.188,
-            ry: 0.192,
-            lift: 0.016,
+            phi: -0.44,
+            v: 0.665,
+            rx: 0.20,
+            ry: 0.205,
+            lift: 0.018,
             drawFn: drawOwlEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.45,
-            v: 0.625,
-            rx: 0.188,
-            ry: 0.192,
-            lift: 0.016,
+            phi: 0.44,
+            v: 0.665,
+            rx: 0.20,
+            ry: 0.205,
+            lift: 0.018,
             drawFn: drawOwlEye,
         });
         body.add(eyeL, eyeR);
 
-        // Cute plump cream-gold owl beak
-        const beakSurf = sculpted.surfaceAt(0, 0.54);
+        // Bold cream-gold owl beak clearly projecting forward top-down
+        const beakSurf = sculpted.surfaceAt(0, 0.585);
         const beakGrp = new THREE.Group();
-        beakGrp.position.copy(beakSurf.pos).addScaledVector(beakSurf.normal, 0.002);
+        beakGrp.position.copy(beakSurf.pos).addScaledVector(beakSurf.normal, 0.012);
+        beakGrp.scale.setScalar(1.32);
 
         const beakMat = makePaintedToonMaterial(256, 256, (ctx, W, H) => {
-            ctx.fillStyle = '#f8e6c6';
+            ctx.fillStyle = '#ffdf92';
             ctx.fillRect(0, 0, W, H);
-            ctx.strokeStyle = '#2a1f36';
+            ctx.strokeStyle = '#141218';
             ctx.lineWidth = 16;
             ctx.beginPath();
             ctx.moveTo(W * 0.15, H * 0.56);
@@ -797,44 +799,48 @@ export const BUILDERS_A = {
             ctx.stroke();
         }, { grainOpts: false });
 
-        const beakGeo = new THREE.ConeGeometry(0.092, 0.16, 10);
-        beakGeo.scale(1.05, 1.0, 0.82);
+        const beakGeo = new THREE.ConeGeometry(0.095, 0.18, 10);
+        beakGeo.scale(1.08, 1.0, 0.85);
         beakGeo.rotateX(Math.PI / 2 + 0.08);
         const beak = new THREE.Mesh(beakGeo, beakMat);
-        beak.position.set(0, 0.005, 0.056);
-        addOutline(beak, 0.032, '#2a1f36', { smooth: true });
+        beak.position.set(0, 0.005, 0.062);
+        addOutline(beak, 0.036, '#0b0a0d', { smooth: true });
         beakGrp.add(beak);
         body.add(beakGrp);
 
-        // Clean sculpted owl ear tufts matching the turnaround silhouette
-        const earL = makeRoundedTuft(0.22, 0.34, '#20509e', 0.042);
-        earL.position.set(-0.43, 1.13, 0.01);
-        earL.rotation.z = 0.36;
-        const earR = makeRoundedTuft(0.22, 0.34, '#20509e', 0.042);
-        earR.position.set(0.43, 1.13, 0.01);
-        earR.rotation.z = -0.36;
-        body.add(earL, earR);
+        // Tall, widely splayed horned-owl pointed-soft-tip ear tufts w/ bright ice-blue front accent!
+        for (const side of [-1, 1]) {
+            const eg = new THREE.Group();
+            eg.position.set(side * 0.52, 1.15, 0.06);
+            eg.rotation.set(-0.18, side * 0.16, -side * 0.54);
+            const eMain = makeRoundedTuft(0.26, 0.56, '#20509e', 0.056);
+            const eAcc = makeRoundedTuft(0.16, 0.36, '#84ceff', 0);
+            eAcc.position.set(0, 0.06, 0.085);
+            eg.add(eMain, eAcc);
+            body.add(eg);
+        }
 
-        // Soft 3-tuft crown crest
+        // Crisp 3-tuft bright sky-blue crown crest
         const crownSpecs = [
-            { x: -0.14, y: 1.24, r: 0.11, h: 0.18, rz: 0.18 },
-            { x:  0.00, y: 1.26, r: 0.125, h: 0.21, rz: 0.00 },
-            { x:  0.14, y: 1.24, r: 0.11, h: 0.18, rz: -0.18 },
+            { x: -0.15, y: 1.25, r: 0.12, h: 0.22, rz: 0.22 },
+            { x:  0.00, y: 1.28, r: 0.14, h: 0.27, rz: 0.00 },
+            { x:  0.15, y: 1.25, r: 0.12, h: 0.22, rz: -0.22 },
         ];
         for (const sp of crownSpecs) {
-            const sm = makeRoundedTuft(sp.r, sp.h, '#20509e', 0.036);
+            const sm = makeRoundedTuft(sp.r, sp.h, '#4a98f2', 0.042);
             sm.position.set(sp.x, sp.y, 0.0);
             sm.rotation.z = sp.rz;
             body.add(sm);
         }
 
-        // Two-tiered scalloped layered owl wings hugging the plump owl sides
+        // Two-tiered scalloped layered owl wings spread slightly wider for unmistakable top-down owl silhouette!
         const makeLayeredWing = (side) => {
             const wg = new THREE.Group();
-            wg.position.set(side * 0.67, 0.46, -0.05);
-            wg.rotation.y = side * (Math.PI / 2 - 0.30);
-            wg.rotation.z = side * 0.22;
-            wg.rotation.x = 0.26;
+            wg.position.set(side * 0.78, 0.52, -0.05);
+            wg.rotation.y = side * (Math.PI / 2 - 0.44);
+            wg.rotation.z = side * 0.38;
+            wg.rotation.x = 0.22;
+            wg.scale.setScalar(1.16);
 
             const mainShape = new THREE.Shape();
             mainShape.moveTo(0, 0.27);
@@ -843,12 +849,12 @@ export const BUILDERS_A = {
             mainShape.quadraticCurveTo(-0.01, -0.31, -0.09, -0.21);
             mainShape.bezierCurveTo(-0.18, -0.08, -0.15, 0.20, 0, 0.27);
             const mainWing = makeExtrudedShape(mainShape, {
-                depth: 0.12,
+                depth: 0.13,
                 bevelThickness: 0.036,
                 bevelSize: 0.030,
                 bevelSegments: 2,
                 color: '#1e4a92',
-                outline: 0.040,
+                outline: 0.046,
             });
             wg.add(mainWing);
 
@@ -858,35 +864,35 @@ export const BUILDERS_A = {
             capShape.quadraticCurveTo(0.03, -0.11, -0.04, -0.04);
             capShape.bezierCurveTo(-0.12, 0.02, -0.11, 0.18, 0, 0.24);
             const upperCovert = makeExtrudedShape(capShape, {
-                depth: 0.075,
+                depth: 0.08,
                 bevelThickness: 0.020,
                 bevelSize: 0.018,
                 bevelSegments: 2,
-                color: '#2c5da8',
-                outline: 0.030,
+                color: '#4690e6',
+                outline: 0.034,
             });
-            upperCovert.position.set(0.01, 0.03, 0.065);
+            upperCovert.position.set(0.01, 0.03, 0.068);
             wg.add(upperCovert);
 
             return wg;
         };
         body.add(makeLayeredWing(-1), makeLayeredWing(1));
 
-        // Wide fanned 5-feather owl tail + layered 3D sky-blue back feather crest (J5 — like Lemon's iconic back!)
+        // Wide fanned 5-feather owl tail + layered 3D sky-blue back feather crest clearly projecting behind top-down!
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.28, -0.62);
-        const featherAngles = [-0.62, -0.31, 0, 0.31, 0.62];
+        tailGrp.position.set(0, 0.34, -0.68);
+        const featherAngles = [-0.66, -0.33, 0, 0.33, 0.66];
         for (let i = 0; i < featherAngles.length; i++) {
             const ang = featherAngles[i];
             const isCenter = i === 2;
-            const len = isCenter ? 0.34 : (Math.abs(i - 2) === 1 ? 0.30 : 0.25);
-            const col = isCenter ? '#6cb8f8' : (i % 2 === 0 ? '#1c4487' : '#3a76cc');
-            const f = makePlumpLeaf({ width: 0.155, length: len, thickness: 0.072, color: col, outline: 0.038 });
+            const len = isCenter ? 0.50 : (Math.abs(i - 2) === 1 ? 0.44 : 0.36);
+            const col = isCenter ? '#78c8ff' : (i % 2 === 0 ? '#1c4487' : '#4284dc');
+            const f = makePlumpLeaf({ width: 0.18, length: len, thickness: 0.08, color: col, outline: 0.044 });
             f.rotation.order = 'YXZ';
             f.rotation.y = ang * 0.85;
-            f.rotation.x = -Math.PI * 0.44;
+            f.rotation.x = -Math.PI * 0.42;
             f.rotation.z = -ang * 0.52;
-            f.position.set(Math.sin(ang) * 0.15, isCenter ? 0.02 : 0, -Math.abs(ang) * 0.02);
+            f.position.set(Math.sin(ang) * 0.18, isCenter ? 0.02 : 0, -Math.abs(ang) * 0.02);
             tailGrp.add(f);
         }
         // Upper 3-tuft bright ice-blue back plumage crest hugging the lower back right above tail!

@@ -23,6 +23,7 @@ import { FX } from './fx.js';
 import { AimIndicator } from './aim.js';
 import { PickupManager } from './pickups.js';
 import { ClashController } from './clash.js';
+import { GameAudio } from './audio.js';
 import { getSkillIconSvg, getPoolSkillIconSvg, getElementIconSvg, UI_ICONS } from './icons.js';
 
 /**
@@ -49,9 +50,17 @@ class App {
         this.pickups = null;
         this.clashUI = null;
         this.hitstop = 0;
+        this.audio = new GameAudio();
         this.net = new Net();
         this.clock = new THREE.Clock();
         this.elapsed = 0;
+        this._lastMinimapT = -1;
+        this._domCache = new Map();
+        this._lowFpsSec = 0;
+        this._smoothFps = 60;
+        this._lastShakeCss = '';
+        this._lastFlashAlpha = -1;
+        this._lastRttTxt = '';
 
         this.raycaster = new THREE.Raycaster();
         this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -99,12 +108,63 @@ class App {
         this.init();
     }
 
+    isPhoneViewport() {
+        return Math.min(window.innerWidth, window.innerHeight) < 620 || ('ontouchstart' in window && window.innerWidth < 900);
+    }
+
+    getTargetDpr(tier = this.state.qualityTier || 'high') {
+        const raw = window.devicePixelRatio || 1;
+        const isPhone = this.isPhoneViewport();
+        if (tier === 'low') return 1.0;
+        if (tier === 'med') return Math.min(raw, isPhone ? 1.0 : 1.25);
+        return Math.min(raw, isPhone ? 1.25 : 1.5);
+    }
+
+    setQualityTier(tier, savePref = false) {
+        const t = (tier === 'low' || tier === 'med' || tier === 'high') ? tier : 'high';
+        this.state.qualityTier = t;
+        if (savePref) {
+            this.state.qualityPref = t;
+            try { localStorage.setItem('ppa-quality', t); } catch {}
+        }
+        const dpr = this.getTargetDpr(t);
+        const w = window.innerWidth, h = window.innerHeight;
+        if (this.renderer) {
+            this.renderer.setPixelRatio(dpr);
+            this.renderer.setSize(w, h);
+            this.renderer.shadowMap.enabled = t !== 'low';
+        }
+        if (this.composer) {
+            this.composer.setPixelRatio(dpr);
+            this.composer.setSize(w, h);
+        }
+        if (this.comicPass) this.comicPass.material.uniforms['uRes'].value.set(w * dpr, h * dpr);
+        if (this.fxaaPass) {
+            this.fxaaPass.enabled = t === 'high';
+            this.fxaaPass.material.uniforms['resolution'].value.set(1 / (w * dpr), 1 / (h * dpr));
+        }
+        this.mobaMap?.setQualityTier?.(t);
+        this.fx?.setQualityTier?.(t);
+    }
+
+    _setText(el, val) {
+        if (!el) return;
+        const s = String(val);
+        if (this._domCache.get(el) !== s) {
+            this._domCache.set(el, s);
+            el.innerText = s;
+        }
+    }
+
     async init() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: true, powerPreference: 'high-performance' });
+        const savedQual = (() => { try { return localStorage.getItem('ppa-quality') || 'auto'; } catch { return 'auto'; } })();
+        this.state.qualityPref = savedQual;
+        this.state.qualityTier = savedQual === 'auto' ? 'high' : savedQual;
+        const dpr = this.getTargetDpr(this.state.qualityTier);
+        this.renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('game'), antialias: !this.isPhoneViewport(), powerPreference: 'high-performance' });
         this.renderer.setPixelRatio(dpr);
         this.renderer.setSize(window.innerWidth, window.innerHeight);
-        this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.enabled = this.state.qualityTier !== 'low';
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         // Matte printed-comic color pipeline: zero muddy filmic rolloff or bloom glow washout
@@ -120,9 +180,9 @@ class App {
         this.clashUI = new ClashController({ enabled: true });
         this.gear = new GearVisualManager();
         this.minimap = new MobaMinimap({
-            onPing: (kind, x, z) => this.net.send({ t: 'ping', kind, x, z }),
-            onFreeLook: (x, z) => { this.state.cam.freeLook = { x, z }; },
-            onFreeLookEnd: () => { this.state.cam.freeLook = null; }
+            onPing: (kind, x, z) => { this.net.send({ t: 'ping', kind, x, z }); this._lastMinimapT = -1; },
+            onFreeLook: (x, z) => { this.state.cam.freeLook = { x, z }; this._lastMinimapT = -1; },
+            onFreeLookEnd: () => { this.state.cam.freeLook = null; this._lastMinimapT = -1; }
         });
         this.fx = new FX(this.scene, this.camera, {
             getHeroPos: (slot) => this.state.players[slot]?.group.position || new THREE.Vector3(),
@@ -132,6 +192,7 @@ class App {
             heroWords: Object.fromEntries(Object.entries(HEROES).map(([k, v]) => [k, v.words]))
         });
         this.fx.localSlot = this.state.mySlot;
+        this.fx.setQualityTier(this.state.qualityTier);
 
         this.setupPostProcessing();
         this.bindUI();
@@ -145,7 +206,7 @@ class App {
     setupPostProcessing() {
         try {
             const w = window.innerWidth, h = window.innerHeight;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const dpr = this.getTargetDpr(this.state.qualityTier);
             this.composer = new EffectComposer(this.renderer);
             this.composer.setPixelRatio(dpr);
             this.composer.setSize(w, h);
@@ -240,6 +301,8 @@ class App {
             'hp-me-fill', 'hp-me-num', 'hp-opp-fill', 'hp-opp-num', 'name-me', 'name-opp',
             'hud-timer', 'hud-round', 'pips-me', 'pips-opp', 'btn-atk', 'btn-q', 'btn-e', 'btn-r',
             'joy-base', 'joy-knob', 'banner', 'net-badge', 'btn-menu', 'btn-zoom-in', 'btn-zoom-out', 'result-title', 'result-score',
+            'settings-drawer', 'btn-settings-close', 'btn-mute-toggle', 'sl-vol-master', 'val-vol-master',
+            'sl-vol-sfx', 'val-vol-sfx', 'sl-vol-music', 'val-vol-music', 'sel-quality', 'btn-exit-match',
             'btn-rematch', 'btn-home', 'flash', 'toast-area', 'hud-me', 'hud-opp'
         ];
         ids.forEach(id => this.ui[id] = document.getElementById(id));
@@ -280,7 +343,45 @@ class App {
         this.ui['btn-cancel'].onclick = () => { this.net.close(); this.showScreen('select'); };
         this.ui['btn-home'].onclick = () => { this.net.close(); location.reload(); };
         this.ui['btn-rematch'].onclick = () => this.net.send({ t: 'rematch' });
-        this.ui['btn-menu'].onclick = () => { if (confirm('Exit?')) location.reload(); };
+
+        // Settings gear panel: Mute + Master/SFX/Music sliders + Quality tier + Exit
+        const syncSettingsUI = () => {
+            const c = this.audio.cfg;
+            const muteBtn = this.ui['btn-mute-toggle'];
+            if (muteBtn) {
+                muteBtn.innerText = c.muted ? '🔇 已静音 MUTED' : '🔊 开启 ON';
+                muteBtn.classList.toggle('muted', c.muted);
+            }
+            if (this.ui['sl-vol-master']) this.ui['sl-vol-master'].value = Math.round(c.master * 100);
+            if (this.ui['val-vol-master']) this.ui['val-vol-master'].innerText = `${Math.round(c.master * 100)}%`;
+            if (this.ui['sl-vol-sfx']) this.ui['sl-vol-sfx'].value = Math.round(c.sfx * 100);
+            if (this.ui['val-vol-sfx']) this.ui['val-vol-sfx'].innerText = `${Math.round(c.sfx * 100)}%`;
+            if (this.ui['sl-vol-music']) this.ui['sl-vol-music'].value = Math.round(c.music * 100);
+            if (this.ui['val-vol-music']) this.ui['val-vol-music'].innerText = `${Math.round(c.music * 100)}%`;
+            if (this.ui['sel-quality']) this.ui['sel-quality'].value = this.state.qualityPref || 'auto';
+        };
+        syncSettingsUI();
+        const unlockAudio = () => this.audio.unlock();
+        window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+        window.addEventListener('keydown', unlockAudio, { once: true, passive: true });
+
+        this.ui['btn-menu'].onclick = () => {
+            this.audio.unlock();
+            syncSettingsUI();
+            this.ui['settings-drawer']?.classList.toggle('hidden');
+        };
+        if (this.ui['btn-settings-close']) this.ui['btn-settings-close'].onclick = () => this.ui['settings-drawer']?.classList.add('hidden');
+        if (this.ui['btn-mute-toggle']) this.ui['btn-mute-toggle'].onclick = () => { this.audio.unlock(); this.audio.setMuted(!this.audio.cfg.muted); syncSettingsUI(); };
+        if (this.ui['sl-vol-master']) this.ui['sl-vol-master'].oninput = (e) => { this.audio.unlock(); this.audio.setMaster(Number(e.target.value) / 100); syncSettingsUI(); };
+        if (this.ui['sl-vol-sfx']) this.ui['sl-vol-sfx'].oninput = (e) => { this.audio.unlock(); this.audio.setSfx(Number(e.target.value) / 100); syncSettingsUI(); };
+        if (this.ui['sl-vol-music']) this.ui['sl-vol-music'].oninput = (e) => { this.audio.unlock(); this.audio.setMusic(Number(e.target.value) / 100); syncSettingsUI(); };
+        if (this.ui['sel-quality']) this.ui['sel-quality'].onchange = (e) => {
+            const v = e.target.value;
+            this.state.qualityPref = v;
+            try { localStorage.setItem('ppa-quality', v); } catch {}
+            this.setQualityTier(v === 'auto' ? 'high' : v, false);
+        };
+        if (this.ui['btn-exit-match']) this.ui['btn-exit-match'].onclick = () => { location.reload(); };
         if (this.ui['btn-zoom-in']) this.ui['btn-zoom-in'].onclick = () => this.setCamZoom(this.state.cam.targetZoom - 0.12);
         if (this.ui['btn-zoom-out']) this.ui['btn-zoom-out'].onclick = () => this.setCamZoom(this.state.cam.targetZoom + 0.12);
         this.syncZoomButtons();
@@ -552,6 +653,7 @@ class App {
 
         if (isMoba) {
             this.mobaMap = createMobaMap(this.scene, this.renderer, cfg.id);
+            this.mobaMap.setQualityTier?.(this.state.qualityTier || 'high');
             this.mobaEntities = new MobaEntityRenderer(this.scene);
             this.mobaMap.setPlayerTeam?.(this.state.myTeam || 0);
             this.minimap?.setTerrainCanvas(this.mobaMap.mapCanvas);
@@ -919,7 +1021,7 @@ class App {
     bindEvents() {
         window.addEventListener('resize', () => {
             const w = window.innerWidth, h = window.innerHeight;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const dpr = this.getTargetDpr();
             this.renderer.setPixelRatio(dpr);
             this.renderer.setSize(w, h);
             this.camera.aspect = w / h;
@@ -1238,7 +1340,7 @@ class App {
 
     getOverheadScale() {
         const isPhone = window.innerWidth < 520;
-        const heroSc = this.isMoba() ? 1.62 : 1.70;
+        const heroSc = this.isMoba() ? 1.72 : 1.70;
         const inv = 1 / heroSc;
         if (this.isMoba()) {
             return isPhone ? [0.088 * inv, 0.029 * inv] : [0.098 * inv, 0.032 * inv];
@@ -1324,8 +1426,8 @@ class App {
         if (p) { this.scene.remove(p.group); }
         const h = createHero(heroKey);
 
-        // Duel: 1.70x in compact R=8.2 arena; MOBA: 1.62x clear readable hero silhouette under zoomed-out 53° MOBA camera!
-        h.group.scale.setScalar(isMoba ? 1.62 : 1.70);
+        // Duel: 1.70x in compact R=8.2 arena; MOBA: 1.72x crisp readable hero silhouette under fixed 53° MOBA camera!
+        h.group.scale.setScalar(isMoba ? 1.72 : 1.70);
 
         // Ground contact AO shadow + team ring & overhead HP+name plate
         addContactShadow(h.group, 0.96);
@@ -1403,6 +1505,7 @@ class App {
             case 'cast':
                 if (!p) return;
                 this.fx.playCast(ev, new THREE.Vector3(ev.x, 0, ev.z), new THREE.Vector3(ev.tx, 0, ev.tz), p.key);
+                this.audio.playSfx(ev.skill === 'e' ? 'ult' : 'cast', { x: ev.x, z: ev.z });
                 p.hero.playAnim(ev.skill === 'e' ? 'ult' : 'attack');
                 break;
             case 'tele':
@@ -1422,6 +1525,7 @@ class App {
                 // In MOBA mode, skip offscreen FX > 44u from camera focus to keep phone 60fps
                 if (this.isMoba() && Math.hypot((ev.x || 0) - this.state.cam.focus.x, (ev.z || 0) - this.state.cam.focus.z) > 44) break;
                 this.fx.playHit(ev, this.state.players[ev.src]?.key);
+                this.audio.playSfx(ev.crit ? 'crit' : 'hit', { x: ev.x, z: ev.z });
                 this.state.players[ev.target]?.hero.playAnim('hit');
                 // M1: Brief anime impact freeze (hitstop ~45-65ms) on own hits only (so MOBA teamfights stay fluid!)
                 if (ev.dmg > 0 && (!this.isMoba() || ev.src === this.state.mySlot || ev.target === this.state.mySlot)) {
@@ -1432,13 +1536,16 @@ class App {
             case 'unitHit':
                 if (ev.src === this.state.mySlot && ev.dmg > 0) {
                     this.fx.damageNumber(ev.dmg, new THREE.Vector3(ev.x || 0, ev.kind === 'tower' ? 5.2 : 2.8, ev.z || 0), { isSkill: ev.dmg >= 70 });
+                    this.audio.playSfx('minionHit', { x: ev.x, z: ev.z, throttleMs: 110 });
                 }
                 break;
             case 'towerShot':
                 this.mobaEntities?.playTowerShot(ev);
+                this.audio.playSfx('towerShot', { x: ev.x, z: ev.z, throttleMs: 140 });
                 break;
             case 'towerDown':
                 this.banner(ev.tier === 'crystal' ? '水晶爆破! CRYSTAL!' : '摧毁防御塔! TOWER DOWN!', 1800);
+                this.audio.playSfx('towerDown', { x: ev.x, z: ev.z });
                 this.fx.shake(1.5, 0.25);
                 break;
             case 'epicSpawn':
@@ -1571,8 +1678,8 @@ class App {
         if (s.type === 'moba') {
             const mins = String(Math.floor((s.time || 0) / 60)).padStart(2, '0');
             const secs = String((s.time || 0) % 60).padStart(2, '0');
-            this.ui['hud-timer'].innerText = `${mins}:${secs}`;
-            this.ui['hud-round'].innerText = `蓝 ${s.score[0]} : ${s.score[1]} 红`;
+            this._setText(this.ui['hud-timer'], `${mins}:${secs}`);
+            this._setText(this.ui['hud-round'], `蓝 ${s.score[0]} : ${s.score[1]} 红`);
 
             const meSnap = s.players?.[this.state.mySlot];
             const myTeam = meSnap ? meSnap.team : this.state.myTeam;
@@ -1608,22 +1715,23 @@ class App {
                 }
 
                 if (slot === this.state.mySlot) {
-                    this.ui['hp-me-fill'].style.width = (pct * 100) + '%';
-                    this.ui['hp-me-num'].innerText = `${Math.ceil(ps.hp)}/${ps.maxHp}`;
-                    if (this.ui['moba-lv']) this.ui['moba-lv'].innerText = `Lv.${ps.level || 1}`;
-                    if (this.ui['moba-gold']) this.ui['moba-gold'].innerText = `💰 ${ps.gold || 0}`;
-                    if (this.ui['moba-kda']) this.ui['moba-kda'].innerText = `${ps.kills || 0}/${ps.deaths || 0}`;
+                    const hpW = `${Math.round(pct * 1000) / 10}%`;
+                    if (this._domCache.get('hpMeW') !== hpW) { this._domCache.set('hpMeW', hpW); this.ui['hp-me-fill'].style.width = hpW; }
+                    this._setText(this.ui['hp-me-num'], `${Math.ceil(ps.hp)}/${ps.maxHp}`);
+                    this._setText(this.ui['moba-lv'], `Lv.${ps.level || 1}`);
+                    this._setText(this.ui['moba-gold'], `💰 ${ps.gold || 0}`);
+                    this._setText(this.ui['moba-kda'], `${ps.kills || 0}/${ps.deaths || 0}`);
                     if (this.ui['moba-stealth']) this.ui['moba-stealth'].classList.toggle('hidden', !ps.inBush || !ps.alive);
                     if (this.ui['respawn-banner']) {
                         this.ui['respawn-banner'].classList.toggle('hidden', ps.alive);
-                        if (!ps.alive) this.ui['respawn-banner'].innerText = `复活倒计时 Respawning: ${ps.respawnT}s`;
+                        if (!ps.alive) this._setText(this.ui['respawn-banner'], `复活倒计时 Respawning: ${ps.respawnT}s`);
                     }
                     // Non-blocking 3-card level-up tray
                     this.renderLevelUpOffer(ps.pendingOffer || null);
 
                     // Home shop & summon points buttons
                     if (this.ui['btn-shop']) this.ui['btn-shop'].classList.toggle('at-base', !!ps.inShop);
-                    if (this.ui['summon-pts-txt']) this.ui['summon-pts-txt'].innerText = Math.floor(ps.summonPts || 0);
+                    this._setText(this.ui['summon-pts-txt'], Math.floor(ps.summonPts || 0));
                     if (this.ui['btn-summon']) this.ui['btn-summon'].classList.toggle('can-afford', (ps.summonPts || 0) >= 4);
                     if (this.state.shopOpen) this.renderShop();
                     if (this.state.summonOpen) this.renderSummonShop();
@@ -1784,7 +1892,10 @@ class App {
                 activeUnits.push({ x: ph.group.position.x, z: ph.group.position.z, moving: mv });
             }
             this.mobaMap.update(fxDt, this.elapsed, this.state.cam.focus.x, this.state.cam.focus.z, activeUnits);
-            if (this.state.screen === 'hud') {
+            this.audio.setListener(this.state.cam.focus.x, this.state.cam.focus.z);
+            // Throttle minimap redraw to ~10 fps (100ms) for big CPU savings!
+            if (this.state.screen === 'hud' && (this.elapsed - this._lastMinimapT >= 0.10 || this._lastMinimapT < 0)) {
+                this._lastMinimapT = this.elapsed;
                 const meObj = this.state.players[this.state.mySlot];
                 const localMe = meObj ? { x: meObj.group.position.x, z: meObj.group.position.z, ry: meObj.group.rotation.y } : null;
                 this.minimap?.render(this.state.snapshot, this.state.mySlot, this.state.cam.focus, this.elapsed, localMe, this.state.cam.viewFootprint);
@@ -1796,7 +1907,7 @@ class App {
         this.pickups?.update(fxDt, this.elapsed);
         this.updateCamera(dt);
         if (this.mobaMap) {
-            this.mobaEntities?.update(fxDt, this.elapsed, this.camera);
+            this.mobaEntities?.update(fxDt, this.elapsed, this.camera, this.state.cam.focus.x, this.state.cam.focus.z);
         }
         this.fx.update(fxDt);
         if (this.comicPass) {
@@ -1807,12 +1918,38 @@ class App {
         if (this.composer) this.composer.render();
         else this.renderer.render(this.scene, this.camera);
 
+        // Auto quality tier: drop one tier if rolling FPS < 45 for 3 continuous seconds in gameplay
+        if (this.state.screen === 'hud' && this.state.qualityPref === 'auto' && dt > 0.001) {
+            this._smoothFps += (Math.min(120, 1 / dt) - this._smoothFps) * 0.08;
+            if (this._smoothFps < 45 && this.state.qualityTier !== 'low') {
+                this._lowFpsSec += dt;
+                if (this._lowFpsSec >= 3.0) {
+                    this._lowFpsSec = 0;
+                    const nextTier = this.state.qualityTier === 'high' ? 'med' : 'low';
+                    this.setQualityTier(nextTier, false);
+                }
+            } else {
+                this._lowFpsSec = Math.max(0, this._lowFpsSec - dt * 0.5);
+            }
+        }
+
+        // Dirty-checked DOM updates for shake, flash, and RTT badge (zero redundant style writes!)
         const shake = this.fx.getShakeOffset();
-        this.renderer.domElement.style.transform = `translate(${shake.x}px, ${shake.y}px)`;
+        const shakeCss = (shake.x === 0 && shake.y === 0) ? '' : `translate(${shake.x}px, ${shake.y}px)`;
+        if (shakeCss !== this._lastShakeCss) {
+            this._lastShakeCss = shakeCss;
+            this.renderer.domElement.style.transform = shakeCss;
+        }
         const flash = this.fx.getFlash();
-        this.ui['flash'].style.opacity = flash.alpha;
-        this.ui['flash'].style.backgroundColor = `#${flash.color.getHexString()}`;
-        if (this.net.rtt) this.ui['net-badge'].innerText = `${this.net.rtt}ms`;
+        if (flash.alpha !== this._lastFlashAlpha) {
+            this._lastFlashAlpha = flash.alpha;
+            this.ui['flash'].style.opacity = flash.alpha;
+            if (flash.alpha > 0) this.ui['flash'].style.backgroundColor = `#${flash.color.getHexString()}`;
+        }
+        if (this.net.rtt) {
+            const rttTxt = `${this.net.rtt}ms`;
+            if (rttTxt !== this._lastRttTxt) { this._lastRttTxt = rttTxt; this.ui['net-badge'].innerText = rttTxt; }
+        }
     }
 
     updateMatch(dt) {

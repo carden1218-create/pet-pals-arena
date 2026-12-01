@@ -545,7 +545,7 @@ function makeBarkTex(baseHex = '#7c4a28', darkHex = '#482614') {
 
 /** Sculpted Tapered Gnarled Tree Trunk with Seamless Flared 5-Buttress Roots & Natural Storybook Bend (ZERO bare cylinders!) */
 function makeSculptedTrunkGeo(h = 3.4, rTop = 0.28, rBot = 0.56) {
-    const geo = new THREE.CylinderGeometry(rTop, rBot, h, 20, 14);
+    const geo = new THREE.CylinderGeometry(rTop, rBot, h, 10, 6);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -568,7 +568,7 @@ function makeSculptedTrunkGeo(h = 3.4, rTop = 0.28, rBot = 0.56) {
 
 /** Sculpted Gently Curved Tapered Tree Limb/Branch */
 function makeCurvedBranchGeo(len = 2.0, rBase = 0.22, rTip = 0.09) {
-    const geo = new THREE.CylinderGeometry(rTip, rBase, len, 10, 6);
+    const geo = new THREE.CylinderGeometry(rTip, rBase, len, 6, 4);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -582,7 +582,7 @@ function makeCurvedBranchGeo(len = 2.0, rBase = 0.22, rTip = 0.09) {
 
 /** Finely Layered Pointed-Soft-Tip Comic Foliage Cloud Cluster (billowy scalloped silhouette with softly pointed leaf tufts!) */
 function makeSculptedFoliageGeo(radius = 1.5, seed = 1) {
-    const geo = new THREE.SphereGeometry(radius, 24, 18);
+    const geo = new THREE.SphereGeometry(radius, 12, 8);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -606,7 +606,7 @@ function makeSculptedFoliageGeo(radius = 1.5, seed = 1) {
 
 /** Pointed-With-Soft-Tip Star-Fringe Alpine Pine Bough Geometry (尖中带一点小弧度 — curved pointed pine needle boughs!) */
 function makeFlutedPineGeo(rad = 1.85, height = 2.6) {
-    const geo = new THREE.ConeGeometry(rad, height, 28, 5);
+    const geo = new THREE.ConeGeometry(rad, height, 14, 4);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -631,7 +631,7 @@ function makeFlutedPineGeo(rad = 1.85, height = 2.6) {
 
 /** Chiseled Multi-Facet Storybook Boulder Geometry (angular rock edges with softly beveled crests — NOT round balls!) */
 function makeSmoothBoulderGeo(radius = 1.28) {
-    const geo = new THREE.SphereGeometry(radius, 18, 12);
+    const geo = new THREE.SphereGeometry(radius, 10, 7);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -716,23 +716,48 @@ function makeStarFlowerGeo() {
         sh.quadraticCurveTo(Math.cos(aMid + 0.22) * rOut * 0.85, Math.sin(aMid + 0.22) * rOut * 0.85, Math.cos(a1) * rIn, Math.sin(a1) * rIn);
     }
     sh.closePath();
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.025, bevelSegments: 2, curveSegments: 6 });
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false, curveSegments: 2 });
     geo.rotateX(-Math.PI / 2);
     geo.computeVertexNormals();
     return geo;
 }
 
-/** Pointed Hexagonal Crystal Spire with Softly Beveled Apex (尖中带一点小弧度!) */
+/** Pointed Hexagonal Crystal/Rock Spire with Small Soft Rounded Apex Tip (尖中带一点小弧度!) */
 function makeCrystalSpireGeo(rad = 0.85, h = 2.6) {
-    const geo = new THREE.CylinderGeometry(0.14, rad, h, 6, 3);
+    const pts = [
+        new THREE.Vector2(0.0, -h * 0.5),
+        new THREE.Vector2(rad * 0.96, -h * 0.5),
+        new THREE.Vector2(rad * 1.04, -h * 0.12),
+        new THREE.Vector2(rad * 0.88,  h * 0.18),
+        new THREE.Vector2(rad * 0.44,  h * 0.38),
+        new THREE.Vector2(rad * 0.16,  h * 0.475),
+        new THREE.Vector2(rad * 0.06,  h * 0.497),
+        new THREE.Vector2(0.0,         h * 0.50),
+    ];
+    const geo = new THREE.LatheGeometry(pts, 6);
     const pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const t = (y + h * 0.5) / h; // 0..1
-        // Taper gracefully near top to a pointed beveled crystal spire with slight natural lean!
-        const bulge = t < 0.65 ? (1.0 + 0.16 * Math.sin(t * Math.PI)) : Math.max(0.12, 1.0 - (t - 0.65) * 2.2);
-        pos.setXYZ(i, x * bulge + t * 0.18, y, z * bulge);
+        const t = (y + h * 0.5) / h;
+        pos.setXYZ(i, x + t * 0.16, y, z);
     }
+    geo.computeVertexNormals();
+    return geo;
+}
+
+/** Curved Flared-Eaves 8-Sided Pagoda Roof with Pointed-Soft-Tip Peak (replaces primitive cones!) */
+function makePagodaRoofGeo(rBot = 0.82, h = 0.68) {
+    const pts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(rBot, 0.0),
+        new THREE.Vector2(rBot * 0.94, h * 0.12),
+        new THREE.Vector2(rBot * 0.66, h * 0.34),
+        new THREE.Vector2(rBot * 0.40, h * 0.62),
+        new THREE.Vector2(rBot * 0.18, h * 0.88),
+        new THREE.Vector2(rBot * 0.07, h * 0.98),
+        new THREE.Vector2(0.0, h),
+    ];
+    const geo = new THREE.LatheGeometry(pts, 8);
     geo.computeVertexNormals();
     return geo;
 }
@@ -955,27 +980,27 @@ function buildBakedGroundTexture(modeId) {
         ctx.beginPath(); ctx.arc(toPx(b.x), toPx(b.z), toLen(b.r * 1.1), 0, Math.PI * 2); ctx.fill();
     }
 
-    // 6. Grand Team Bases & Healing Fountains
+    // 6. Grand Team Bases & Healing Fountains (Warm Sunlit Golden-Sandstone Plazas w/ Team Ceremony Rings!)
     for (const team of [0, 1]) {
         const base = TEAM_BASES[team];
         const col = team === 0 ? '#1c96ff' : '#f23c56';
-        const soft = team === 0 ? '#a8deff' : '#ffb8c4';
+        const warmPlaza = team === 0 ? '#f6e4bc' : '#f8dfc4';
         ctx.save();
-        ctx.fillStyle = soft; ctx.strokeStyle = '#1e132b'; ctx.lineWidth = 10;
+        ctx.fillStyle = warmPlaza; ctx.strokeStyle = '#1e132b'; ctx.lineWidth = 10;
         ctx.beginPath(); ctx.arc(toPx(base.crystal.x), toPx(base.crystal.z), toLen(26.5), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = col; ctx.lineWidth = 8;
+        ctx.strokeStyle = col; ctx.lineWidth = 9;
         ctx.beginPath(); ctx.arc(toPx(base.crystal.x), toPx(base.crystal.z), toLen(20.5), 0, Math.PI * 2); ctx.stroke();
         ctx.fillStyle = col; ctx.strokeStyle = '#1e132b'; ctx.lineWidth = 8;
         ctx.beginPath(); ctx.arc(toPx(base.fountain.x), toPx(base.fountain.z), toLen(base.fountain.r), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.78;
+        ctx.fillStyle = '#fff9e8'; ctx.globalAlpha = 0.85;
         ctx.beginPath(); ctx.arc(toPx(base.fountain.x), toPx(base.fountain.z), toLen(base.fountain.r * 0.56), 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
-        // Blend base plaza outer courtyard into cobblestone mask so base exits flow seamlessly into lanes
+        // Warm sunlit cobblestone flagstones across entire Base Plaza (zero cool pale gray!)
         mctx.save();
-        mctx.fillStyle = 'rgba(255, 0, 0, 0.52)';
+        mctx.fillStyle = 'rgba(255, 0, 0, 0.88)';
         mctx.beginPath();
-        mctx.arc(toMPx(base.crystal.x), toMPx(base.crystal.z), toMLen(25.5), 0, Math.PI * 2);
+        mctx.arc(toMPx(base.crystal.x), toMPx(base.crystal.z), toMLen(26.2), 0, Math.PI * 2);
         mctx.fill();
         mctx.restore();
     }
@@ -1155,9 +1180,10 @@ function makeInstancedPair(geo, color, count, outlineScale = 1.12, opts = {}) {
         };
     }
     const main = new THREE.InstancedMesh(geo, mat, count);
-    main.castShadow = true;
-    main.receiveShadow = true;
+    main.castShadow = opts.castShadow !== false;
+    main.receiveShadow = opts.receiveShadow !== false;
     const ol = opts.noOutline ? null : new THREE.InstancedMesh(geo, olMat, count);
+    if (ol) { ol.castShadow = false; ol.receiveShadow = false; }
     return { main, ol, outlineScale };
 }
 
@@ -1180,13 +1206,13 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     const dir = new THREE.DirectionalLight(0xfff5cc, 2.48);
     dir.position.set(34, 48, 26);
     dir.castShadow = true;
-    dir.shadow.mapSize.set(2048, 2048);
+    dir.shadow.mapSize.set(1024, 1024);
     dir.shadow.camera.near = 6;
-    dir.shadow.camera.far = 140;
-    const sd = 44;
+    dir.shadow.camera.far = 130;
+    const sd = 38;
     dir.shadow.camera.left = -sd; dir.shadow.camera.right = sd;
     dir.shadow.camera.top = sd; dir.shadow.camera.bottom = -sd;
-    dir.shadow.bias = -0.0005;
+    dir.shadow.bias = -0.0006;
     root.add(dir);
     root.add(dir.target);
 
@@ -1320,48 +1346,159 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         const o = new THREE.Mesh(geo, inkMat); o.position.set(...pos); o.rotation.set(...rot); o.scale.setScalar(1.09); bridgeGrp.add(o);
         if (creases) addInkEdges(m, 26);
     };
-    const postGeo = new THREE.BoxGeometry(0.95, 1.44, 0.95);
+    const stonePedMat = new THREE.MeshToonMaterial({ color: 0xe2d8c0, gradientMap: envGradMap() });
+    const postGeo = new THREE.BoxGeometry(0.88, 1.44, 0.88);
+    const postBaseGeo = new THREE.CylinderGeometry(0.62, 0.74, 0.34, 8);
+    const postCapPyrGeo = makePagodaRoofGeo(0.64, 0.30);
     const braceGeo = new THREE.BoxGeometry(3.2, 0.18, 0.22);
-    const ropeGeo = new THREE.TorusGeometry(0.56, 0.08, 7, 16);
-    const lanternGeo = new THREE.CylinderGeometry(0.32, 0.28, 0.56, 8);
-    // Pointed pagoda roof cap with small soft finial tip (尖中带一点小弧度!)
-    const pagodaGeo = new THREE.ConeGeometry(0.76, 0.62, 8);
-    const finialGeo = new THREE.SphereGeometry(0.11, 8, 6);
+    const ropeGeo = new THREE.TorusGeometry(0.54, 0.08, 7, 16);
+    const lanternGeo = new THREE.SphereGeometry(0.36, 10, 8);
+    lanternGeo.scale(1.0, 1.18, 1.0);
+    const lanternRingGeo = new THREE.TorusGeometry(0.30, 0.055, 6, 12);
+    // Gracefully curved flared-eaves pagoda roof with small soft rounded finial tip (尖中带一点小弧度!)
+    const pagodaGeo = makePagodaRoofGeo(0.88, 0.68);
+    const finialGeo = new THREE.SphereGeometry(0.12, 10, 8);
+    // Instanced bridge parts + instanced roadside lantern posts + instanced fountain pylons (slashes ~220 draw calls!)
+    const addInstBatch = (parent, geo, mat, mats, olScale = 1.09, castSh = true) => {
+        if (!mats.length) return;
+        const m = new THREE.InstancedMesh(geo, mat, mats.length);
+        m.castShadow = castSh; m.receiveShadow = true;
+        mats.forEach((mx, i) => m.setMatrixAt(i, mx));
+        m.instanceMatrix.needsUpdate = true;
+        parent.add(m);
+        if (olScale > 1) {
+            const o = new THREE.InstancedMesh(geo, inkMat, mats.length);
+            o.castShadow = false; o.receiveShadow = false;
+            const sMat = new THREE.Matrix4().makeScale(olScale, olScale, olScale);
+            const tmp = new THREE.Matrix4();
+            mats.forEach((mx, i) => { tmp.copy(mx).multiply(sMat); o.setMatrixAt(i, tmp); });
+            o.instanceMatrix.needsUpdate = true;
+            parent.add(o);
+        }
+    };
+    const mkM4 = (pos, rot = [0, 0, 0]) => {
+        const o = new THREE.Object3D();
+        o.position.set(...pos); o.rotation.set(...rot); o.updateMatrix();
+        return o.matrix.clone();
+    };
+    const bPedM = [], bPostM = [], bRopeM = [], bBraceM = [], bLanRingM = [], bLanM = [], bPagM = [], bFinM = [], bMidCapM = [];
     for (const sz of [-7.5, 7.5]) {
         addBridgePart(new THREE.BoxGeometry(28.0, 0.36, 0.62), railWoodMat, [0, 0.96, sz]);
         addBridgePart(new THREE.BoxGeometry(28.0, 0.26, 0.48), trussSteelMat, [0, 0.38, sz]);
-        // Inked comic diagonal steel X-truss cross-braces between bridge posts (matching ref/clang/f_2.jpg!)
         for (const bx of [-9.9, -3.3, 3.3, 9.9]) {
-            addBridgePart(braceGeo, trussSteelMat, [bx, 0.66, sz], [0, 0, 0.22]);
-            addBridgePart(braceGeo, trussSteelMat, [bx, 0.66, sz], [0, 0, -0.22]);
+            bBraceM.push(mkM4([bx, 0.66, sz], [0, 0, 0.22]), mkM4([bx, 0.66, sz], [0, 0, -0.22]));
         }
         for (const px of [-13.2, -6.6, 0, 6.6, 13.2]) {
-            addBridgePart(postGeo, railWoodMat, [px, 0.72, sz]);
-            addBridgePart(ropeGeo, ropeMat, [px, 0.92, sz], [Math.PI / 2, 0, 0], false);
+            bPedM.push(mkM4([px, 0.18, sz]));
+            bPostM.push(mkM4([px, 0.82, sz]));
+            bRopeM.push(mkM4([px, 0.96, sz], [Math.PI / 2, 0, 0]));
             if (Math.abs(px) > 10) {
-                addBridgePart(lanternGeo, postCapMat, [px, 1.70, sz]);
-                addBridgePart(pagodaGeo, roofCapMat, [px, 2.26, sz]);
-                addBridgePart(finialGeo, postCapMat, [px, 2.58, sz], [0, 0, 0], false);
+                bLanRingM.push(mkM4([px, 1.56, sz], [Math.PI / 2, 0, 0]), mkM4([px, 2.20, sz], [Math.PI / 2, 0, 0]));
+                bLanM.push(mkM4([px, 1.88, sz]));
+                bPagM.push(mkM4([px, 2.22, sz]));
+                bFinM.push(mkM4([px, 2.92, sz]));
+            } else {
+                bMidCapM.push(mkM4([px, 1.52, sz]));
+                bFinM.push(mkM4([px, 1.84, sz]));
             }
         }
     }
+    addInstBatch(bridgeGrp, postBaseGeo, stonePedMat, bPedM, 1.09, false);
+    addInstBatch(bridgeGrp, postGeo, railWoodMat, bPostM, 1.09, true);
+    addInstBatch(bridgeGrp, braceGeo, trussSteelMat, bBraceM, 1.09, false);
+    addInstBatch(bridgeGrp, ropeGeo, ropeMat, bRopeM, 1.09, false);
+    addInstBatch(bridgeGrp, lanternRingGeo, trussSteelMat, bLanRingM, 1.09, false);
+    addInstBatch(bridgeGrp, lanternGeo, postCapMat, bLanM, 1.09, false);
+    addInstBatch(bridgeGrp, pagodaGeo, roofCapMat, bPagM, 1.09, true);
+    addInstBatch(bridgeGrp, postCapPyrGeo, trussSteelMat, bMidCapM, 1.09, false);
+    addInstBatch(bridgeGrp, finialGeo, postCapMat, bFinM, 1.12, false);
     root.add(bridgeGrp);
 
-    // 4. Team Fountain Healing Halo Rings
+    // 4. Ornate Comic Team Healing Fountains (Inked Arcane Rune Ring + 6 Pointed-Soft-Tip Crystal Pylons!)
+    const makeFountainRuneTex = (hexMain, hexSoft) => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.strokeStyle = hexMain;
+        ctx.lineWidth = 22;
+        ctx.beginPath(); ctx.arc(256, 256, 224, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#141218';
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.arc(256, 256, 236, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(256, 256, 212, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = hexSoft;
+        ctx.lineWidth = 10;
+        ctx.setLineDash([28, 18]);
+        ctx.beginPath(); ctx.arc(256, 256, 178, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        // 8 crisp diamond rune notches around the inner fountain ring
+        for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            ctx.save();
+            ctx.translate(256 + Math.cos(a) * 196, 256 + Math.sin(a) * 196);
+            ctx.rotate(a);
+            ctx.fillStyle = '#fffef2';
+            ctx.strokeStyle = '#141218';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(14, 0); ctx.lineTo(0, 9); ctx.lineTo(-14, 0); ctx.lineTo(0, -9);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+    };
     const fountainRings = [];
+    const pylonBaseGeo = new THREE.CylinderGeometry(0.68, 0.88, 0.72, 8);
+    const pylonCollarGeo = new THREE.TorusGeometry(0.56, 0.10, 8, 16);
+    const pylonCrystalGeo = makeCrystalSpireGeo(0.52, 1.95);
     for (const team of [0, 1]) {
         const fn = TEAM_BASES[team].fountain;
+        const runeTex = makeFountainRuneTex(team === 0 ? '#5ce4ff' : '#ff7a94', team === 0 ? '#c8f8ff' : '#ffd2dc');
         const ring = new THREE.Mesh(
-            new THREE.RingGeometry(fn.r * 0.65, fn.r * 0.92, 36),
-            new THREE.MeshBasicMaterial({
-                color: team === 0 ? 0x6ee8ff : 0xff8ea0,
-                transparent: true, opacity: 0.65, side: THREE.DoubleSide, depthWrite: false
-            })
+            new THREE.PlaneGeometry(fn.r * 2.02, fn.r * 2.02),
+            new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, opacity: 0.90, depthWrite: false })
         );
         ring.rotation.x = -Math.PI / 2;
         ring.position.set(fn.x, 0.08, fn.z);
         root.add(ring);
         fountainRings.push(ring);
+
+        // 6 crafted stone-and-crystal boundary pylons ringing the outer half of each Team Fountain
+        const crysMat = new THREE.MeshToonMaterial({
+            color: team === 0 ? 0x38c8ff : 0xff5a78,
+            emissive: team === 0 ? 0x1680cc : 0xc02440,
+            emissiveIntensity: 0.35,
+            gradientMap: envGradMap()
+        });
+        for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + 0.26;
+            const px = fn.x + Math.cos(a) * (fn.r + 0.55);
+            const pz = fn.z + Math.sin(a) * (fn.r + 0.55);
+            // Keep the fountain's direct exit gate toward the Crystal completely clear!
+            const toCrysX = TEAM_BASES[team].crystal.x - fn.x;
+            const toCrysZ = TEAM_BASES[team].crystal.z - fn.z;
+            const dotExit = (Math.cos(a) * toCrysX + Math.sin(a) * toCrysZ) / (Math.hypot(toCrysX, toCrysZ) || 1);
+            if (dotExit > 0.58) continue;
+
+            const pg = new THREE.Group();
+            pg.position.set(px, 0, pz);
+            const bMesh = new THREE.Mesh(pylonBaseGeo, stonePedMat);
+            bMesh.position.y = 0.36; bMesh.castShadow = true; bMesh.receiveShadow = true;
+            const bOl = new THREE.Mesh(pylonBaseGeo, inkMat);
+            bOl.position.y = 0.36; bOl.scale.setScalar(1.09);
+            addInkEdges(bMesh, 28);
+            const cMesh = new THREE.Mesh(pylonCollarGeo, postCapMat);
+            cMesh.position.y = 0.76; cMesh.rotation.x = Math.PI / 2;
+            const crMesh = new THREE.Mesh(pylonCrystalGeo, crysMat);
+            crMesh.position.y = 1.65; crMesh.castShadow = true;
+            const crOl = new THREE.Mesh(pylonCrystalGeo, inkMat);
+            crOl.position.y = 1.65; crOl.scale.setScalar(1.11);
+            addInkEdges(crMesh, 26);
+            pg.add(bMesh, bOl, cMesh, crMesh, crOl);
+            root.add(pg);
+        }
     }
 
     // 5. Real Crafted Varied Trees + Exposed Roots + Abundant Gameplay-Distance Micro-Props
@@ -1514,26 +1651,41 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         }
     }
 
-    // 8 Warm Glowing Roadside Camp Lantern Posts (curved timber post + pointed pagoda roof cap + glowing lantern!)
+    // 8 Crafted Comic Roadside Lantern Posts — fully instanced (12 draw calls total instead of 96!)
     const lanternPosts = [
         [-16.5, 5.5], [-5.5, 16.5], [16.5, -5.5], [5.5, -16.5],
         [-38, 86], [-86, 38], [38, -86], [86, -38]
     ];
+    const lpPoleGeo = makeCurvedBranchGeo(3.25, 0.22, 0.14);
+    const lpArmGeo = makeCurvedBranchGeo(1.18, 0.10, 0.075);
+    const lpRoofGeo = makePagodaRoofGeo(0.58, 0.44);
+    const lpBaseGeo = new THREE.CylinderGeometry(0.42, 0.58, 0.44, 8);
+    const lpLampGeo = new THREE.SphereGeometry(0.28, 8, 6);
+    lpLampGeo.scale(1.0, 1.24, 1.0);
+    const lpBaseM = [], lpPoleM = [], lpArmM = [], lpLampM = [], lpRoofM = [], lpFinM = [];
+    const _lpRoot = new THREE.Object3D();
+    const _lpSub = new THREE.Object3D();
+    const pushLp = (arr, pos, rot = [0, 0, 0]) => {
+        _lpSub.position.set(...pos); _lpSub.rotation.set(...rot); _lpSub.updateMatrix();
+        arr.push(new THREE.Matrix4().multiplyMatrices(_lpRoot.matrix, _lpSub.matrix));
+    };
     for (const [lx, lz] of lanternPosts) {
-        const lp = new THREE.Group();
-        lp.position.set(lx, 0, lz);
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 3.2, 10), railWoodMat);
-        pole.position.y = 1.6; pole.castShadow = true; lp.add(pole);
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 1.15, 8), railWoodMat);
-        arm.position.set(0.45, 2.95, 0); arm.rotation.z = Math.PI / 2 - 0.18; lp.add(arm);
-        const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.22, 0.52, 8), postCapMat);
-        lamp.position.set(0.88, 2.65, 0); lp.add(lamp);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.38, 8), roofCapMat);
-        cap.position.set(0.88, 3.04, 0); lp.add(cap);
-        const baseSt = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 0.38, 8), new THREE.MeshToonMaterial({ color: 0x9c9486, gradientMap: envGradMap() }));
-        baseSt.position.y = 0.19; lp.add(baseSt);
-        root.add(lp);
+        _lpRoot.position.set(lx, 0, lz);
+        _lpRoot.rotation.set(0, Math.atan2(-lx, -lz), 0);
+        _lpRoot.updateMatrix();
+        pushLp(lpBaseM, [0, 0.22, 0]);
+        pushLp(lpPoleM, [0, 1.80, 0]);
+        pushLp(lpArmM,  [0.46, 3.05, 0], [0, 0, -Math.PI * 0.46]);
+        pushLp(lpLampM, [0.92, 2.74, 0]);
+        pushLp(lpRoofM, [0.92, 3.04, 0]);
+        pushLp(lpFinM,  [0.92, 3.50, 0]);
     }
+    addInstBatch(root, lpBaseGeo, stonePedMat, lpBaseM, 1.11, false);
+    addInstBatch(root, lpPoleGeo, railWoodMat, lpPoleM, 1.11, true);
+    addInstBatch(root, lpArmGeo, trussSteelMat, lpArmM, 1.12, false);
+    addInstBatch(root, lpLampGeo, postCapMat, lpLampM, 1.12, false);
+    addInstBatch(root, lpRoofGeo, roofCapMat, lpRoofM, 1.11, true);
+    addInstBatch(root, finialGeo, postCapMat, lpFinM, 1.14, false);
 
     const dummy = new THREE.Object3D();
     const fillInst = (pair, list, yOff, sy = 1, sxz = 1, ox = 0, oz = 0, tiltZ = 0) => {
@@ -1598,8 +1750,17 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     const appleGeo = new THREE.SphereGeometry(0.26, 12, 10);
     const flowerGeo = makeStarFlowerGeo();
     const fernBushGeo = makeFernBushGeo();
-    const mushStemGeo = new THREE.CylinderGeometry(0.12, 0.16, 0.42, 10);
-    const mushCapGeo = new THREE.SphereGeometry(0.34, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    const mushStemGeo = makeCurvedBranchGeo(0.48, 0.16, 0.10);
+    const mushCapPts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.38, 0.0),
+        new THREE.Vector2(0.40, 0.08),
+        new THREE.Vector2(0.31, 0.20),
+        new THREE.Vector2(0.16, 0.28),
+        new THREE.Vector2(0.0, 0.30),
+    ];
+    const mushCapGeo = new THREE.LatheGeometry(mushCapPts, 14);
+    mushCapGeo.computeVertexNormals();
     const reedStalkGeo = new THREE.CylinderGeometry(0.04, 0.065, 2.15, 7);
     const cattailGeo = new THREE.CapsuleGeometry(0.11, 0.36, 5, 8);
     const fallenLeafGeo = new THREE.CircleGeometry(0.36, 6).rotateX(-Math.PI / 2);
@@ -1609,36 +1770,35 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     const flwWind  = { uTime, amp: 0.20, speed: 3.4 };
     const bushWind = { uTime, amp: 0.24, speed: 2.8 };
 
-    // 5a. Finely Sculpted Orchard Oak Trees: Seamless Flared-Root Trunk + 3 Curved Limbs + 4 Layered Lit/Shaded Foliage Clusters + Glossy Red Apples!
+    // 5a. Finely Sculpted Orchard Oak Trees (only main trunk + primary canopy cast shadows -> 3x fewer shadow tris!)
     if (placements.orchard.length) {
         fillInst(makeInstancedPair(trunkGeo, 0xffffff, placements.orchard.length, 1.11, { map: barkTex }), placements.orchard, 1.65);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex }), placements.orchard, 2.68, 1.0, 1.0, 0.68, 0.22, -0.78);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex }), placements.orchard, 2.58, 0.92, 0.92, -0.62, -0.26, 0.74);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex }), placements.orchard, 2.75, 0.85, 0.85, 0.12, -0.62, 0.38);
-        // 4 overlapping sculpted foliage clusters: rich mid-lower clusters + bright sunlit upper crown crest!
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex, castShadow: false }), placements.orchard, 2.68, 1.0, 1.0, 0.68, 0.22, -0.78);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex, castShadow: false }), placements.orchard, 2.58, 0.92, 0.92, -0.62, -0.26, 0.74);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.orchard.length, 1.13, { map: barkTex, castShadow: false }), placements.orchard, 2.75, 0.85, 0.85, 0.12, -0.62, 0.38);
         fillInst(makeInstancedPair(oakCrownGeo1, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: treeWind }), placements.orchard, 3.42, 0.72, 1.08, 0.56, 0.22);
-        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: treeWind }), placements.orchard, 3.56, 0.74, 1.06, -0.68, -0.22);
-        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: topWind }), placements.orchard, 3.72, 0.70, 0.96, -0.05, -0.64);
-        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.orchard.length, 1.08, { map: oakSunTex, wind: topWind }), placements.orchard, 4.52, 0.76, 1.02, 0.16, 0.18);
-        fillInst(makeInstancedPair(appleGeo, 0xff3438, placements.orchard.length, 1.16, { wind: treeWind }), placements.orchard, 3.28, 1.0, 1.0, 1.25, 0.68);
-        fillInst(makeInstancedPair(appleGeo, 0xff5a28, placements.orchard.length, 1.16, { wind: topWind }), placements.orchard, 4.18, 0.92, 0.92, -0.82, 0.72);
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: treeWind, castShadow: false }), placements.orchard, 3.56, 0.74, 1.06, -0.68, -0.22);
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.orchard.length, 1.08, { map: oakLeafTex, wind: topWind, castShadow: false }), placements.orchard, 3.72, 0.70, 0.96, -0.05, -0.64);
+        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.orchard.length, 1.08, { map: oakSunTex, wind: topWind, castShadow: false }), placements.orchard, 4.52, 0.76, 1.02, 0.16, 0.18);
+        fillInst(makeInstancedPair(appleGeo, 0xff3438, placements.orchard.length, 1.16, { wind: treeWind, castShadow: false }), placements.orchard, 3.28, 1.0, 1.0, 1.25, 0.68);
+        fillInst(makeInstancedPair(appleGeo, 0xff5a28, placements.orchard.length, 1.16, { wind: topWind, castShadow: false }), placements.orchard, 4.18, 0.92, 0.92, -0.82, 0.72);
     }
-    // 5b. Finely Sculpted Alpine Snow Pines: Flared Gnarled Trunk + 4 Staggered Pointed-Soft-Tip Bough Tiers + Sunlit Snow-Drape Cap!
+    // 5b. Finely Sculpted Alpine Snow Pines
     if (placements.snow.length) {
         fillInst(makeInstancedPair(pineTrunkGeo, 0xffffff, placements.snow.length, 1.11, { map: barkTex }), placements.snow, 1.55, 0.95, 0.95);
         fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: treeWind }), placements.snow, 2.38, 0.88, 1.18);
-        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: treeWind }), placements.snow, 3.35, 0.82, 0.96, 0.05, 0.04, 0.04);
-        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: topWind }), placements.snow, 4.28, 0.76, 0.72, -0.04, 0.04, -0.03);
-        fillInst(makeInstancedPair(pineTierGeo, 0xf6fdff, placements.snow.length, 1.08, { wind: topWind }), placements.snow, 5.15, 0.60, 0.52);
+        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: treeWind, castShadow: false }), placements.snow, 3.35, 0.82, 0.96, 0.05, 0.04, 0.04);
+        fillInst(makeInstancedPair(pineTierGeo, 0xffffff, placements.snow.length, 1.08, { map: pineLeafTex, wind: topWind, castShadow: false }), placements.snow, 4.28, 0.76, 0.72, -0.04, 0.04, -0.03);
+        fillInst(makeInstancedPair(pineTierGeo, 0xf6fdff, placements.snow.length, 1.08, { wind: topWind, castShadow: false }), placements.snow, 5.15, 0.60, 0.52);
     }
-    // 5c. Finely Sculpted Sakura Cherry Blossom Trees: Flared Cherry-Bark Trunk + 3 Curved Limbs + 4 Layered Lit/Shaded Sakura Crowns!
+    // 5c. Finely Sculpted Sakura Cherry Blossom Trees
     if (placements.candy.length) {
         fillInst(makeInstancedPair(trunkGeo, 0xffffff, placements.candy.length, 1.11, { map: cherryBarkTex }), placements.candy, 1.65, 1.0, 0.92);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.candy.length, 1.13, { map: cherryBarkTex }), placements.candy, 2.72, 1.0, 1.0, 0.66, -0.15, -0.82);
-        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.candy.length, 1.13, { map: cherryBarkTex }), placements.candy, 2.58, 0.92, 0.92, -0.58, 0.25, 0.76);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.candy.length, 1.13, { map: cherryBarkTex, castShadow: false }), placements.candy, 2.72, 1.0, 1.0, 0.66, -0.15, -0.82);
+        fillInst(makeInstancedPair(branchGeo, 0xffffff, placements.candy.length, 1.13, { map: cherryBarkTex, castShadow: false }), placements.candy, 2.58, 0.92, 0.92, -0.58, 0.25, 0.76);
         fillInst(makeInstancedPair(oakCrownGeo1, 0xffffff, placements.candy.length, 1.08, { map: sakuraLeafTex, wind: treeWind }), placements.candy, 3.48, 0.68, 1.12, -0.45, 0.22);
-        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.candy.length, 1.08, { map: sakuraLeafTex, wind: treeWind }), placements.candy, 3.66, 0.68, 1.04, 0.68, -0.20);
-        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.candy.length, 1.08, { map: sakuraSunTex, wind: topWind }), placements.candy, 4.48, 0.72, 0.98, 0.14, 0.16);
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.candy.length, 1.08, { map: sakuraLeafTex, wind: treeWind, castShadow: false }), placements.candy, 3.66, 0.68, 1.04, 0.68, -0.20);
+        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.candy.length, 1.08, { map: sakuraSunTex, wind: topWind, castShadow: false }), placements.candy, 4.48, 0.72, 0.98, 0.14, 0.16);
     }
     // 5d. Volcanic Canyon Pointed Hexagonal Crystal Spires (尖中带一点小弧度!)
     if (placements.lava.length) {
@@ -1650,61 +1810,61 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         fillInst(makeInstancedPair(rockGeo, 0xffffff, placements.boulders.length, 1.10, { map: rockTex }), placements.boulders, 0.62, 0.68, 1.12);
         fillInst(makeInstancedPair(oakCrownGeo2, 0x52cc3a, placements.boulders.length, 1.08, { map: bushLeafTex }), placements.boulders, 1.02, 0.22, 0.56);
     }
-    // 5f. Rich Gameplay-Distance Micro-Props: 5-Petal Star Wildflowers, Pointed Grass Tufts, Toadstool Mushrooms, Reeds, Pebbles & Fallen Leaves!
+    // 5f. Rich Gameplay-Distance Micro-Props (castShadow: false on tiny ground details to save millions of shadow tris!)
     if (placements.flowers.length) {
         const fYellow = placements.flowers.filter((_, i) => i % 4 === 0);
         const fPink   = placements.flowers.filter((_, i) => i % 4 === 1);
         const fWhite  = placements.flowers.filter((_, i) => i % 4 === 2);
         const fSky    = placements.flowers.filter((_, i) => i % 4 === 3);
-        if (fYellow.length) fillInst(makeInstancedPair(flowerGeo, 0xffe028, fYellow.length, 1.12, { wind: flwWind }), fYellow, 0.18, 1.0, 1.0);
-        if (fPink.length)   fillInst(makeInstancedPair(flowerGeo, 0xff5a9c, fPink.length,   1.12, { wind: flwWind }), fPink,   0.18, 1.0, 1.0);
-        if (fWhite.length)  fillInst(makeInstancedPair(flowerGeo, 0xfffdf2, fWhite.length,  1.12, { wind: flwWind }), fWhite,  0.18, 1.0, 1.0);
-        if (fSky.length)    fillInst(makeInstancedPair(flowerGeo, 0x62dcff, fSky.length,    1.12, { wind: flwWind }), fSky,    0.18, 1.0, 1.0);
+        if (fYellow.length) fillInst(makeInstancedPair(flowerGeo, 0xffe028, fYellow.length, 1.12, { wind: flwWind, castShadow: false }), fYellow, 0.18, 1.0, 1.0);
+        if (fPink.length)   fillInst(makeInstancedPair(flowerGeo, 0xff5a9c, fPink.length,   1.12, { wind: flwWind, castShadow: false }), fPink,   0.18, 1.0, 1.0);
+        if (fWhite.length)  fillInst(makeInstancedPair(flowerGeo, 0xfffdf2, fWhite.length,  1.12, { wind: flwWind, castShadow: false }), fWhite,  0.18, 1.0, 1.0);
+        if (fSky.length)    fillInst(makeInstancedPair(flowerGeo, 0x62dcff, fSky.length,    1.12, { wind: flwWind, castShadow: false }), fSky,    0.18, 1.0, 1.0);
         // Warm button centers on every star flower!
-        fillInst(makeInstancedPair(appleGeo, 0xff9818, placements.flowers.length, 1.0, { noOutline: true, wind: flwWind }), placements.flowers, 0.24, 0.35, 0.45);
+        fillInst(makeInstancedPair(appleGeo, 0xff9818, placements.flowers.length, 1.0, { noOutline: true, wind: flwWind, castShadow: false }), placements.flowers, 0.24, 0.35, 0.45);
     }
     if (placements.grassTufts.length) {
-        fillInst(makeInstancedPair(fernBushGeo, 0x58cc3c, placements.grassTufts.length, 1.0, { map: bushLeafTex, doubleSide: true, noOutline: true, wind: flwWind }), placements.grassTufts, 0.0, 0.58, 0.72);
+        fillInst(makeInstancedPair(fernBushGeo, 0x58cc3c, placements.grassTufts.length, 1.0, { map: bushLeafTex, doubleSide: true, noOutline: true, wind: flwWind, castShadow: false }), placements.grassTufts, 0.0, 0.58, 0.72);
     }
     if (placements.mushrooms.length) {
-        fillInst(makeInstancedPair(mushStemGeo, 0xfff2d2, placements.mushrooms.length, 1.12), placements.mushrooms, 0.21, 1.0, 1.0);
-        fillInst(makeInstancedPair(mushCapGeo,  0xe83238, placements.mushrooms.length, 1.12), placements.mushrooms, 0.38, 0.92, 1.05);
-        fillInst(makeInstancedPair(appleGeo,    0xfffaf0, placements.mushrooms.length, 1.0, { noOutline: true }), placements.mushrooms, 0.56, 0.28, 0.36, 0.14, 0.08);
-        fillInst(makeInstancedPair(appleGeo,    0xfffaf0, placements.mushrooms.length, 1.0, { noOutline: true }), placements.mushrooms, 0.54, 0.26, 0.32, -0.15, -0.06);
+        fillInst(makeInstancedPair(mushStemGeo, 0xfff2d2, placements.mushrooms.length, 1.12, { castShadow: false }), placements.mushrooms, 0.21, 1.0, 1.0);
+        fillInst(makeInstancedPair(mushCapGeo,  0xe83238, placements.mushrooms.length, 1.12, { castShadow: false }), placements.mushrooms, 0.38, 0.92, 1.05);
+        fillInst(makeInstancedPair(appleGeo,    0xfffaf0, placements.mushrooms.length, 1.0, { noOutline: true, castShadow: false }), placements.mushrooms, 0.56, 0.28, 0.36, 0.14, 0.08);
+        fillInst(makeInstancedPair(appleGeo,    0xfffaf0, placements.mushrooms.length, 1.0, { noOutline: true, castShadow: false }), placements.mushrooms, 0.54, 0.26, 0.32, -0.15, -0.06);
     }
     if (placements.pebbles.length) {
-        fillInst(makeInstancedPair(rockGeo, 0xd4cdc0, placements.pebbles.length, 1.10, { map: rockTex }), placements.pebbles, 0.14, 0.28, 0.42);
+        fillInst(makeInstancedPair(rockGeo, 0xd4cdc0, placements.pebbles.length, 1.10, { map: rockTex, castShadow: false }), placements.pebbles, 0.14, 0.28, 0.42);
     }
-    // Small pointed-soft-tip meadow rocks (chiseled crystal-like stone outcrops with soft rounded peak + cast shadows!)
+    // Small pointed-soft-tip meadow rocks (key mid-sized outcrops cast shadows, companion stone skips shadow!)
     if (placements.pointedRocks.length) {
         const pointedRockGeo = makeCrystalSpireGeo(0.68, 1.25);
-        fillInst(makeInstancedPair(pointedRockGeo, 0xd8d0be, placements.pointedRocks.length, 1.11, { map: rockTex }), placements.pointedRocks, 0.42, 0.78, 0.92);
-        fillInst(makeInstancedPair(pointedRockGeo, 0xbab29e, placements.pointedRocks.length, 1.11, { map: rockTex }), placements.pointedRocks, 0.28, 0.52, 0.62, 0.46, 0.24, -0.26);
+        fillInst(makeInstancedPair(pointedRockGeo, 0xd8d0be, placements.pointedRocks.length, 1.11, { map: rockTex, castShadow: true }), placements.pointedRocks, 0.42, 0.78, 0.92);
+        fillInst(makeInstancedPair(pointedRockGeo, 0xbab29e, placements.pointedRocks.length, 1.11, { map: rockTex, castShadow: false }), placements.pointedRocks, 0.28, 0.52, 0.62, 0.46, 0.24, -0.26);
     }
     // Exposed gnarled surface roots hugging earth & tree bases!
     if (placements.roots.length) {
         const rootGeo = makeCurvedBranchGeo(1.75, 0.20, 0.055);
         rootGeo.rotateZ(-Math.PI * 0.44);
-        fillInst(makeInstancedPair(rootGeo, 0xffffff, placements.roots.length, 1.12, { map: barkTex }), placements.roots, 0.08, 0.65, 1.0);
+        fillInst(makeInstancedPair(rootGeo, 0xffffff, placements.roots.length, 1.12, { map: barkTex, castShadow: false }), placements.roots, 0.08, 0.65, 1.0);
     }
-    // Low decorative meadow/roadside leafy shrubs (fills open lawns while staying shorter & distinct from gameplay stealth bushes!)
+    // Low decorative meadow/roadside leafy shrubs
     if (placements.shrubs.length) {
-        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.shrubs.length, 1.09, { map: bushLeafTex, wind: bushWind }), placements.shrubs, 0.52, 0.56, 0.88);
-        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.shrubs.length, 1.09, { map: oakSunTex, wind: bushWind }), placements.shrubs, 0.72, 0.42, 0.62, 0.22, 0.16);
+        fillInst(makeInstancedPair(oakCrownGeo2, 0xffffff, placements.shrubs.length, 1.09, { map: bushLeafTex, wind: bushWind, castShadow: false }), placements.shrubs, 0.52, 0.56, 0.88);
+        fillInst(makeInstancedPair(oakCrownGeo3, 0xffffff, placements.shrubs.length, 1.09, { map: oakSunTex, wind: bushWind, castShadow: false, noOutline: true }), placements.shrubs, 0.72, 0.42, 0.62, 0.22, 0.16);
     }
     if (placements.reeds.length) {
-        fillInst(makeInstancedPair(reedStalkGeo, 0x4ca832, placements.reeds.length, 1.0, { noOutline: true, wind: bushWind }), placements.reeds, 1.05, 1.0, 1.0, 0, 0, 0.10);
-        fillInst(makeInstancedPair(reedStalkGeo, 0x62c43a, placements.reeds.length, 1.0, { noOutline: true, wind: bushWind }), placements.reeds, 0.95, 0.88, 0.9, 0.26, 0.18, -0.14);
-        fillInst(makeInstancedPair(cattailGeo,   0x7a4224, placements.reeds.length, 1.12, { wind: bushWind }), placements.reeds, 1.88, 1.0, 1.0, 0.14, 0, 0.10);
+        fillInst(makeInstancedPair(reedStalkGeo, 0x4ca832, placements.reeds.length, 1.0, { noOutline: true, wind: bushWind, castShadow: false }), placements.reeds, 1.05, 1.0, 1.0, 0, 0, 0.10);
+        fillInst(makeInstancedPair(reedStalkGeo, 0x62c43a, placements.reeds.length, 1.0, { noOutline: true, wind: bushWind, castShadow: false }), placements.reeds, 0.95, 0.88, 0.9, 0.26, 0.18, -0.14);
+        fillInst(makeInstancedPair(cattailGeo,   0x7a4224, placements.reeds.length, 1.12, { wind: bushWind, castShadow: false }), placements.reeds, 1.88, 1.0, 1.0, 0.14, 0, 0.10);
     }
     if (placements.fallenLeaves.length) {
-        fillInst(makeInstancedPair(fallenLeafGeo, 0xff9e2c, placements.fallenLeaves.length, 1.0, { noOutline: true }), placements.fallenLeaves, 0.04, 1.0, 1.0);
+        fillInst(makeInstancedPair(fallenLeafGeo, 0xff9e2c, placements.fallenLeaves.length, 1.0, { noOutline: true, castShadow: false }), placements.fallenLeaves, 0.04, 1.0, 1.0);
     }
 
-    // 6. Lush Leafy Fern-Frond Stealth Bushes (ZERO green ball clusters — real splaying leafy fern blades + flowers!)
+    // 6. Lush Leafy Fern-Frond Stealth Bushes (castShadow: false — huge perf win!)
     const bushFronds = [], bushFlowers = [];
     for (const b of BUSHES) {
-        const count = 12;
+        const count = 10;
         for (let i = 0; i < count; i++) {
             const ang = (i / count) * Math.PI * 2 + rng() * 0.4;
             const rad = (i === 0 ? 0 : (0.32 + rng() * 0.48)) * b.r;
@@ -1715,8 +1875,8 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
             if (i % 3 === 0) bushFlowers.push({ x: bx, z: bz, sc: sc * 0.55, rot, bushId: b.id });
         }
     }
-    const bushPair = makeInstancedPair(fernBushGeo, 0xffffff, bushFronds.length, 1.0, { map: bushLeafTex, doubleSide: true, noOutline: true, wind: bushWind });
-    const bushFlwPair = makeInstancedPair(appleGeo, 0xffe44a, bushFlowers.length, 1.16, { wind: bushWind });
+    const bushPair = makeInstancedPair(fernBushGeo, 0xffffff, bushFronds.length, 1.0, { map: bushLeafTex, doubleSide: true, noOutline: true, wind: bushWind, castShadow: false });
+    const bushFlwPair = makeInstancedPair(appleGeo, 0xffe44a, bushFlowers.length, 1.16, { wind: bushWind, castShadow: false });
     fillInst(bushPair, bushFronds, 0.0, 1.0, 1.05);
     fillInst(bushFlwPair, bushFlowers, 1.45, 1.0, 1.0);
     const bushWobble = new Float32Array(BUSHES.length);
@@ -1914,6 +2074,11 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
             for (const wa of wayfindingArrows) {
                 wa.mesh.rotation.y = wa.baseYaw + flip;
             }
+        },
+        setQualityTier(tier) {
+            dir.castShadow = tier !== 'low';
+            cloudGroup.visible = tier !== 'low';
+            leafMesh.visible = tier === 'high';
         },
         spawnWaterSplash(wx, wz) {
             const sp = splashPool[splashCursor++ % splashPool.length];

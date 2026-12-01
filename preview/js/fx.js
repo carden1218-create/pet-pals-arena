@@ -290,6 +290,9 @@ export class FX {
         this.flashVal = 0;
         this.flashDecay = 2.4;
         this.speedLines = 0;
+        this.qualityTier = 'high';
+        this.particleCountMul = 1.0;
+        this.particleSizeMul = 1.0;
 
         this._initClouds();
         this._initInstancedParticles();
@@ -332,6 +335,21 @@ export class FX {
 
     _initTargetFlashes() {
         this.targetFlashes = new Map(); // slot -> { left, color }
+    }
+
+    /** Quality tier: fewer particles on med/low, BIGGER sprites so FX stay 100% huge & explosive! */
+    setQualityTier(tier = 'high') {
+        this.qualityTier = tier;
+        if (tier === 'low') {
+            this.particleCountMul = 0.45;
+            this.particleSizeMul = 1.30;
+        } else if (tier === 'med') {
+            this.particleCountMul = 0.65;
+            this.particleSizeMul = 1.18;
+        } else {
+            this.particleCountMul = 1.0;
+            this.particleSizeMul = 1.0;
+        }
     }
 
     // --- Core Update Loop ---
@@ -655,7 +673,12 @@ export class FX {
         c0.set(colorEnd);
         const r1 = c0.r, g1 = c0.g, b1 = c0.b;
 
-        for (let i = 0; i < count; i++) {
+        const adjCount = Math.max(1, Math.round(count * (this.particleCountMul || 1)));
+        const sMul = this.particleSizeMul || 1;
+        const adjSize = size * sMul;
+        const adjSizeEnd = sizeEnd * sMul;
+
+        for (let i = 0; i < adjCount; i++) {
             const ang = Math.random() * Math.PI * 2;
             const spd = speedMin + Math.random() * Math.max(0.01, speed - speedMin);
             let vx = Math.cos(ang) * spd;
@@ -673,8 +696,8 @@ export class FX {
                 z: pos.z + (Math.random() - 0.5) * spread * 2,
                 vx, vy, vz,
                 life: life * (0.65 + Math.random() * 0.65),
-                size0: size * scMul,
-                size1: sizeEnd * scMul,
+                size0: adjSize * scMul,
+                size1: adjSizeEnd * scMul,
                 alpha,
                 grav: gravity,
                 drag,

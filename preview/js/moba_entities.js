@@ -9,6 +9,9 @@ import { buildJungleMonster, buildMinionModel, buildTowerModel, buildRadishTank,
 const INK = 0x0b0a0d;
 const TEAM_COL = { 0: 0x2884e6, 1: 0xd93c34 };
 const TEAM_HEX = { 0: '#2884e6', 1: '#d93c34' };
+const _tmpWp = new THREE.Vector3();
+const _tmpNdc = new THREE.Vector3();
+const _CULL_DIST_SQ = 56 * 56;
 
 const MONSTER_META = {
     epic:   { sc: 1.52, hpY: 4.55, label: '暴君巨龟 River Boss', col: '#3ea8d8', w: 3.15, h: 0.72 },
@@ -389,21 +392,20 @@ export class MobaEntityRenderer {
         }
     }
 
-    /** Clamp world-space name+HP sprites strictly below the top timer HUD bar so labels are NEVER cut off or hidden! */
+    /** Clamp world-space name+HP sprites strictly below the top timer HUD bar (zero per-frame Vector3 allocations!) */
     clampLabelBelowTopHud(hpSp, parentObj, baseY, camera, maxNdcY = 0.60) {
         if (!hpSp || !hpSp.visible || !camera) return;
         hpSp.position.set(0, baseY, 0);
         parentObj.updateMatrixWorld(true);
-        const wp = new THREE.Vector3();
-        hpSp.getWorldPosition(wp);
-        const ndc = wp.clone().project(camera);
+        hpSp.getWorldPosition(_tmpWp);
+        _tmpNdc.copy(_tmpWp).project(camera);
         // Only clamp labels that are actually near/inside the viewport top (never pull distant off-screen monsters into view!)
         const safeY = camera.aspect < 1 ? Math.min(maxNdcY, 0.48) : maxNdcY;
-        if (ndc.z > -1 && ndc.z < 1 && Math.abs(ndc.x) < 1.05 && ndc.y > safeY && ndc.y < 1.18) {
-            ndc.y = safeY;
-            const clampedWorld = ndc.unproject(camera);
-            const localPos = parentObj.worldToLocal(clampedWorld);
-            hpSp.position.copy(localPos);
+        if (_tmpNdc.z > -1 && _tmpNdc.z < 1 && Math.abs(_tmpNdc.x) < 1.05 && _tmpNdc.y > safeY && _tmpNdc.y < 1.18) {
+            _tmpNdc.y = safeY;
+            _tmpNdc.unproject(camera);
+            parentObj.worldToLocal(_tmpNdc);
+            hpSp.position.copy(_tmpNdc);
         }
     }
 
@@ -413,10 +415,19 @@ export class MobaEntityRenderer {
         this.dying.length = 0;
     }
 
-    update(dt, elapsed, camera = null) {
-        // Animate Tower crystals, rings, fluttering cloth banners & hit-shake
+    update(dt, elapsed, camera = null, focusX = null, focusZ = null) {
+        const useCull = Number.isFinite(focusX) && Number.isFinite(focusZ);
+        const nearCam = (gx, gz) => {
+            if (!useCull) return true;
+            const dx = gx - focusX, dz = gz - focusZ;
+            return (dx * dx + dz * dz) <= _CULL_DIST_SQ;
+        };
+
+        // Animate Tower crystals, rings, fluttering cloth banners & hit-shake (frustum/distance culled!)
         for (const entry of this.towers.values()) {
-            if (!entry.alivePart.visible) continue;
+            const vis = nearCam(entry.group.position.x, entry.group.position.z);
+            entry.group.visible = vis;
+            if (!vis || !entry.alivePart.visible) continue;
             if (entry.shakeT > 0) {
                 entry.shakeT = Math.max(0, entry.shakeT - dt);
                 entry.alivePart.position.x = (Math.random() - 0.5) * 0.22;
@@ -440,29 +451,40 @@ export class MobaEntityRenderer {
             }
         }
 
-        // Animate Minion rigs + anti-overlap vertical HP bar staggering
-        const mList = Array.from(this.minions.values());
-        for (let i = 0; i < mList.length; i++) {
-            const a = mList[i];
+        // Animate visible Minion rigs + anti-overlap vertical HP bar staggering (offscreen minions culled!)
+        const visMinions = [];
+        for (const m of this.minions.values()) {
+            const vis = nearCam(m.group.position.x, m.group.position.z);
+            m.group.visible = vis;
+            if (vis) visMinions.push(m);
+        }
+        for (let i = 0; i < visMinions.length; i++) {
+            const a = visMinions[i];
             a.rig.animate(dt, elapsed, a.moving);
             let bump = 0;
             for (let j = 0; j < i; j++) {
-                const b = mList[j];
-                if (Math.hypot(a.group.position.x - b.group.position.x, a.group.position.z - b.group.position.z) < 2.2) {
-                    bump++;
-                }
+                const b = visMinions[j];
+                const dx = a.group.position.x - b.group.position.x;
+                const dz = a.group.position.z - b.group.position.z;
+                if (dx * dx + dz * dz < 4.84) bump++;
             }
             a.hpSp.position.y = a.baseHpY + (bump % 3) * 0.45;
         }
 
-        // Animate Jungle Monster & River Boss Turtle rigs + clamp labels cleanly below top HUD!
+        // Animate visible Jungle Monster & River Boss Turtle rigs + clamp labels cleanly below top HUD!
         for (const entry of this.monsters.values()) {
+            const vis = nearCam(entry.group.position.x, entry.group.position.z);
+            entry.group.visible = vis;
+            if (!vis) continue;
             entry.rig.animate(dt, elapsed, entry.moving);
             if (camera) this.clampLabelBelowTopHud(entry.hpSp, entry.group, entry.baseHpY, camera, 0.60);
         }
 
-        // Animate Radish Tank road wheels & clamp tank label below top HUD!
+        // Animate visible Radish Tank road wheels & clamp tank label below top HUD!
         for (const entry of this.tanks.values()) {
+            const vis = nearCam(entry.group.position.x, entry.group.position.z);
+            entry.group.visible = vis;
+            if (!vis) continue;
             if (entry.wheels && entry.moving) {
                 entry.wheels.forEach(w => { w.rotation.x += dt * 7.5; });
             }

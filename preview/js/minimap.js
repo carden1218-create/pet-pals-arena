@@ -103,58 +103,66 @@ export class MobaMinimap {
     _drawTowerIcon(ctx, tx, ty, teamColor, isCrystal) {
         ctx.save();
         ctx.translate(tx, ty);
-        ctx.strokeStyle = '#141218';
+        ctx.strokeStyle = '#100e14';
         ctx.lineJoin = 'round';
         if (isCrystal) {
-            // Faceted Crystal Shield-Star emblem
-            ctx.fillStyle = teamColor;
-            ctx.lineWidth = 2.4;
+            // High-contrast Faceted Crystal Shield-Star emblem w/ bright white outer halo
             ctx.beginPath();
-            ctx.moveTo(0, -9.5);
-            ctx.lineTo(7.5, -2.5);
-            ctx.lineTo(5.5, 8.5);
-            ctx.lineTo(0, 10);
-            ctx.lineTo(-5.5, 8.5);
-            ctx.lineTo(-7.5, -2.5);
+            ctx.moveTo(0, -12.5);
+            ctx.lineTo(10.0, -3.2);
+            ctx.lineTo(7.4, 10.8);
+            ctx.lineTo(0, 13.0);
+            ctx.lineTo(-7.4, 10.8);
+            ctx.lineTo(-10.0, -3.2);
             ctx.closePath();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4.6;
+            ctx.stroke();
+            ctx.fillStyle = teamColor;
+            ctx.strokeStyle = '#100e14';
+            ctx.lineWidth = 2.6;
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.moveTo(0, -5);
-            ctx.lineTo(3.4, 0.5);
-            ctx.lineTo(0, 5);
-            ctx.lineTo(-3.4, 0.5);
+            ctx.moveTo(0, -6.4);
+            ctx.lineTo(4.4, 0.6);
+            ctx.lineTo(0, 6.4);
+            ctx.lineTo(-4.4, 0.6);
             ctx.closePath();
             ctx.fill();
         } else {
-            // Unmistakable comic turret / castle-tower silhouette (battlements + bastion base)
-            ctx.fillStyle = teamColor;
-            ctx.lineWidth = 2.0;
+            // Unmistakable high-contrast comic castle-turret icon (crisp white halo + dark ink + battlements)
             ctx.beginPath();
-            ctx.moveTo(-5.2, 5.5);
-            ctx.lineTo(-4.0, -2.5);
-            ctx.lineTo(-5.2, -2.5);
-            ctx.lineTo(-5.2, -6.2);
-            ctx.lineTo(-2.4, -6.2);
-            ctx.lineTo(-2.4, -4.4);
-            ctx.lineTo(-1.1, -4.4);
-            ctx.lineTo(-1.1, -6.2);
-            ctx.lineTo(1.1, -6.2);
-            ctx.lineTo(1.1, -4.4);
-            ctx.lineTo(2.4, -4.4);
-            ctx.lineTo(2.4, -6.2);
-            ctx.lineTo(5.2, -6.2);
-            ctx.lineTo(5.2, -2.5);
-            ctx.lineTo(4.0, -2.5);
-            ctx.lineTo(5.2, 5.5);
+            ctx.moveTo(-6.6, 7.0);
+            ctx.lineTo(-5.2, -3.0);
+            ctx.lineTo(-6.6, -3.0);
+            ctx.lineTo(-6.6, -7.8);
+            ctx.lineTo(-3.0, -7.8);
+            ctx.lineTo(-3.0, -5.4);
+            ctx.lineTo(-1.4, -5.4);
+            ctx.lineTo(-1.4, -7.8);
+            ctx.lineTo(1.4, -7.8);
+            ctx.lineTo(1.4, -5.4);
+            ctx.lineTo(3.0, -5.4);
+            ctx.lineTo(3.0, -7.8);
+            ctx.lineTo(6.6, -7.8);
+            ctx.lineTo(6.6, -3.0);
+            ctx.lineTo(5.2, -3.0);
+            ctx.lineTo(6.6, 7.0);
             ctx.closePath();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.lineWidth = 4.2;
+            ctx.stroke();
+            ctx.fillStyle = teamColor;
+            ctx.strokeStyle = '#100e14';
+            ctx.lineWidth = 2.2;
             ctx.fill();
             ctx.stroke();
             // Bright turret gem glint
-            ctx.fillStyle = '#fff9d6';
+            ctx.fillStyle = '#fffce0';
             ctx.beginPath();
-            ctx.arc(0, 0.4, 1.8, 0, Math.PI * 2);
+            ctx.arc(0, 0.8, 2.3, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.restore();
@@ -319,7 +327,7 @@ export class MobaMinimap {
             ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         });
 
-        // Draw own player marker on top with directional vision cone & unmistakable facing arrow!
+        // Draw own player marker on top with BIG high-contrast directional vision cone & unmistakable facing arrow!
         if (meDraw) {
             const [px, py] = this._toCanvas(meDraw.x, meDraw.z, S);
             const flip = myTeam === 1 ? -1 : 1;
@@ -331,44 +339,54 @@ export class MobaMinimap {
             ctx.translate(px, py);
             ctx.rotate(ang);
 
-            // Soft forward facing wedge so heading is readable at a glance
-            const coneG = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
-            coneG.addColorStop(0, 'rgba(255, 240, 110, 0.56)');
-            coneG.addColorStop(1, 'rgba(255, 240, 110, 0.0)');
+            // Luminous forward facing vision wedge so heading pops at a glance
+            const coneG = ctx.createRadialGradient(0, 0, 6, 0, 0, 44);
+            coneG.addColorStop(0, 'rgba(255, 250, 120, 0.88)');
+            coneG.addColorStop(0.65, 'rgba(255, 240, 80, 0.44)');
+            coneG.addColorStop(1, 'rgba(255, 240, 80, 0.0)');
             ctx.fillStyle = coneG;
             ctx.beginPath();
             ctx.moveTo(0, 0);
-            ctx.arc(0, 0, 26, -0.46, 0.46);
+            ctx.arc(0, 0, 44, -0.54, 0.54);
             ctx.closePath();
             ctx.fill();
 
-            // Bold directional pointer arrow jutting out from yellow player disc
-            ctx.fillStyle = '#ffe84a';
-            ctx.strokeStyle = '#141218';
-            ctx.lineWidth = 2.6;
+            // EXTRA-BOLD high-contrast directional pointer arrow (white outer halo + pure-black ink + bright gold fill!)
+            ctx.beginPath();
+            ctx.moveTo(29.0, 0);
+            ctx.lineTo(6.5, -14.2);
+            ctx.lineTo(11.0, 0);
+            ctx.lineTo(6.5, 14.2);
+            ctx.closePath();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 7.4;
             ctx.lineJoin = 'round';
-            ctx.beginPath();
-            ctx.moveTo(15.5, 0);
-            ctx.lineTo(4.5, -7.2);
-            ctx.lineTo(6.5, 0);
-            ctx.lineTo(4.5, 7.2);
-            ctx.closePath();
+            ctx.stroke();
+            ctx.fillStyle = '#ffea28';
+            ctx.strokeStyle = '#0b0a0d';
+            ctx.lineWidth = 3.8;
             ctx.fill();
             ctx.stroke();
 
-            // Player position disc
-            ctx.fillStyle = '#ffe84a';
-            ctx.strokeStyle = '#141218';
-            ctx.lineWidth = 2.8;
-            ctx.beginPath();
-            ctx.arc(0, 0, 7.6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            // Crisp inner white dot for pinpoint position
+            // Crisp white outer halo ring around player position disc for instant contrast on any biome
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+            ctx.arc(0, 0, 14.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Player position disc
+            ctx.fillStyle = '#ffea28';
+            ctx.strokeStyle = '#0b0a0d';
+            ctx.lineWidth = 3.8;
+            ctx.beginPath();
+            ctx.arc(0, 0, 11.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Crisp dark pinpoint dot in center
+            ctx.fillStyle = '#0b0a0d';
+            ctx.beginPath();
+            ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         }
