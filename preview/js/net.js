@@ -72,7 +72,7 @@ export class Net {
 
             const timeout = setTimeout(() => {
                 if (!this.connected) { this.ws.close(); reject('Connection timeout'); }
-            }, 8000);
+            }, 20000);
 
             this.ws.onopen = () => {
                 this.send({ t: 'hello', mode: gameMode, ...profile });
