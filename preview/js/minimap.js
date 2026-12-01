@@ -103,6 +103,7 @@ export class MobaMinimap {
     _drawTowerIcon(ctx, tx, ty, teamColor, isCrystal) {
         ctx.save();
         ctx.translate(tx, ty);
+        ctx.scale(0.84, 0.84);
         ctx.strokeStyle = '#100e14';
         ctx.lineJoin = 'round';
         if (isCrystal) {
@@ -327,70 +328,6 @@ export class MobaMinimap {
             ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         });
 
-        // Draw own player marker on top with BIG high-contrast directional vision cone & unmistakable facing arrow!
-        if (meDraw) {
-            const [px, py] = this._toCanvas(meDraw.x, meDraw.z, S);
-            const flip = myTeam === 1 ? -1 : 1;
-            const fx = Math.sin(meDraw.ry) * flip;
-            const fy = Math.cos(meDraw.ry) * flip;
-            const ang = Math.atan2(fy, fx);
-
-            ctx.save();
-            ctx.translate(px, py);
-            ctx.rotate(ang);
-
-            // Luminous forward facing vision wedge so heading pops at a glance
-            const coneG = ctx.createRadialGradient(0, 0, 6, 0, 0, 44);
-            coneG.addColorStop(0, 'rgba(255, 250, 120, 0.88)');
-            coneG.addColorStop(0.65, 'rgba(255, 240, 80, 0.44)');
-            coneG.addColorStop(1, 'rgba(255, 240, 80, 0.0)');
-            ctx.fillStyle = coneG;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, 44, -0.54, 0.54);
-            ctx.closePath();
-            ctx.fill();
-
-            // EXTRA-BOLD high-contrast directional pointer arrow (white outer halo + pure-black ink + bright gold fill!)
-            ctx.beginPath();
-            ctx.moveTo(29.0, 0);
-            ctx.lineTo(6.5, -14.2);
-            ctx.lineTo(11.0, 0);
-            ctx.lineTo(6.5, 14.2);
-            ctx.closePath();
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 7.4;
-            ctx.lineJoin = 'round';
-            ctx.stroke();
-            ctx.fillStyle = '#ffea28';
-            ctx.strokeStyle = '#0b0a0d';
-            ctx.lineWidth = 3.8;
-            ctx.fill();
-            ctx.stroke();
-
-            // Crisp white outer halo ring around player position disc for instant contrast on any biome
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(0, 0, 14.8, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Player position disc
-            ctx.fillStyle = '#ffea28';
-            ctx.strokeStyle = '#0b0a0d';
-            ctx.lineWidth = 3.8;
-            ctx.beginPath();
-            ctx.arc(0, 0, 11.4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-
-            // Crisp dark pinpoint dot in center
-            ctx.fillStyle = '#0b0a0d';
-            ctx.beginPath();
-            ctx.arc(0, 0, 3.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-
         // 7. Animated Ping Ripples
         (snap.pings || []).forEach(pg => {
             const [px, py] = this._toCanvas(pg.x, pg.z, S);
@@ -405,7 +342,7 @@ export class MobaMinimap {
             ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
         });
 
-        // 8. Accurate Camera Viewport Box
+        // 8. Accurate Camera Viewport Box (drawn UNDER own player marker so player icon & arrow always read #1!)
         if (camFocus) {
             const [cx, cy] = this._toCanvas(camFocus.x, camFocus.z, S);
             const fw = viewFootprint?.w || 42;
@@ -418,6 +355,77 @@ export class MobaMinimap {
             ctx.strokeStyle = '#fffdf5';
             ctx.lineWidth = 1.8;
             ctx.strokeRect(cx - bw / 2, cy - bh / 2, bw, bh);
+        }
+
+        // 9. Own Player Marker ON TOP OF EVERYTHING — clearly the BIGGEST, boldest, high-contrast outlined icon + obvious facing arrow (readable even at phone 108px scale!)
+        if (meDraw) {
+            const [px, py] = this._toCanvas(meDraw.x, meDraw.z, S);
+            const flip = myTeam === 1 ? -1 : 1;
+            const fx = Math.sin(meDraw.ry) * flip;
+            const fy = Math.cos(meDraw.ry) * flip;
+            const ang = Math.atan2(fy, fx);
+
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(ang);
+
+            // Luminous forward facing vision wedge so heading pops instantly at phone scale
+            const coneG = ctx.createRadialGradient(0, 0, 8, 0, 0, 56);
+            coneG.addColorStop(0, 'rgba(255, 248, 92, 0.92)');
+            coneG.addColorStop(0.58, 'rgba(255, 234, 48, 0.46)');
+            coneG.addColorStop(1, 'rgba(255, 234, 48, 0.0)');
+            ctx.fillStyle = coneG;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, 56, -0.58, 0.58);
+            ctx.closePath();
+            ctx.fill();
+
+            // MASSIVE high-contrast facing arrow (black outer rim -> pure white halo -> pure black ink -> electric gold fill!)
+            ctx.beginPath();
+            ctx.moveTo(39.0, 0);
+            ctx.lineTo(8.5, -18.0);
+            ctx.lineTo(14.5, 0);
+            ctx.lineTo(8.5, 18.0);
+            ctx.closePath();
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#09080c';
+            ctx.lineWidth = 13.0;
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 8.4;
+            ctx.stroke();
+            ctx.fillStyle = '#ffeb1a';
+            ctx.strokeStyle = '#09080c';
+            ctx.lineWidth = 3.8;
+            ctx.fill();
+            ctx.stroke();
+
+            // Triple-contrast outer ring around player disc (black rim + thick white halo + bold electric-gold disc)
+            ctx.fillStyle = '#09080c';
+            ctx.beginPath();
+            ctx.arc(0, 0, 19.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, 16.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffeb1a';
+            ctx.strokeStyle = '#09080c';
+            ctx.lineWidth = 4.0;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Crisp dark pinpoint center dot
+            ctx.fillStyle = '#09080c';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
         }
     }
 }

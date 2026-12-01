@@ -146,92 +146,800 @@ function makeGroundDetailTex() {
     return tex;
 }
 
-/** Razor-sharp 512×512 seamless tiling Hand-Inked Comic Cobblestone Flagstone Road Texture (75 px/unit — ZERO pale gray blur!) */
-function makeRoadCobbleTex() {
+/** 1024×1024 Hand-Inked Comic Base Plaza Patterned Paving & Team Emblem Mosaic (Blue Sapphire Star / Red Crimson Sun) */
+function makeBasePlazaMosaicTex(team) {
     const c = document.createElement('canvas');
-    c.width = c.height = 512;
+    const S = 1024;
+    const cx = S / 2, cy = S / 2;
+    c.width = c.height = S;
     const ctx = c.getContext('2d');
-    const rng = mulberry32(9103);
+    const rng = mulberry32(team === 0 ? 1041 : 2089);
 
-    // Warm sunlit mortar bed underneath cobblestones (bright airy sandstone-cream!)
-    ctx.fillStyle = '#8e7454';
-    ctx.fillRect(0, 0, 512, 512);
+    const isBlue = team === 0;
+    const teamMain  = isBlue ? '#2898ff' : '#ff465e';
+    const teamDeep  = isBlue ? '#1a6ad0' : '#cc2642';
+    const teamLight = isBlue ? '#7ad4ff' : '#ff9aa8';
+    const teamPale  = isBlue ? '#d4f0ff' : '#ffe0e4';
+    const goldMain  = '#ffd852';
+    const goldLight = '#fff3aa';
 
-    const rows = 8;
-    const rh = 512 / rows;
-    const stoneTones = ['#f8ebc2', '#f0dfb2', '#fcf3d6', '#e8d4a0', '#f5e5ba'];
+    // Clip everything neatly into a soft-edged circular plaza disc
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 496, 0, Math.PI * 2);
+    ctx.clip();
 
-    for (let r = 0; r < rows; r++) {
-        const cols = (r % 2 === 0) ? 4 : 5;
-        const cw = 512 / cols;
-        const xOff = (r % 2) * (cw * 0.42);
-        for (let col = -1; col <= cols; col++) {
-            const sx = col * cw + xOff;
-            const sy = r * rh;
-            const pad = 4;
-            const w = cw - pad * 2;
-            const h = rh - pad * 2;
-            const tone = stoneTones[(r * 7 + col * 11 + 100) % stoneTones.length];
+    // Warm sunlit sandstone base plaza paving (preserves Art 8 warm golden-ivory brightness!)
+    const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 496);
+    bg.addColorStop(0, '#fcf2d4');
+    bg.addColorStop(0.62, '#f5e2b6');
+    bg.addColorStop(0.92, '#ecd4a0');
+    bg.addColorStop(1, 'rgba(236, 212, 160, 0)');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, S, S);
 
-            // Main warm sandstone flagstone fill
-            ctx.fillStyle = tone;
+    // Concentric radial fan-laid paving stone rings with varied sunlit sandstone & ivory tones
+    const ringRadii = [110, 178, 250, 326, 404, 466];
+    const tileCols = ['#faf0cf', '#f3e1b4', '#fdf7df', '#ebd4a2', '#f7e6bc', '#efd9a8'];
+    for (let ri = 0; ri < ringRadii.length - 1; ri++) {
+        const r0 = ringRadii[ri], r1 = ringRadii[ri + 1];
+        const segs = 16 + ri * 8;
+        const step = (Math.PI * 2) / segs;
+        for (let i = 0; i < segs; i++) {
+            const a0 = i * step + (ri % 2) * (step * 0.5);
+            const a1 = a0 + step;
             ctx.beginPath();
-            ctx.roundRect(sx + pad, sy + pad, w, h, 8);
+            ctx.arc(cx, cy, r1 - 2.5, a0 + 0.012, a1 - 0.012);
+            ctx.arc(cx, cy, r0 + 2.5, a1 - 0.012, a0 + 0.012, true);
+            ctx.closePath();
+
+            // Subtle team-accent inlay ring on ring index 2 & brass-gold accents on cardinal axes
+            let fill = tileCols[(ri * 7 + i * 5) % tileCols.length];
+            if (ri === 2 && i % 2 === 0) fill = teamPale;
+            if (ri === 4 && i % 4 === 0) fill = '#f8e09e';
+            ctx.fillStyle = fill;
             ctx.fill();
 
-            // Sunlit warm top-left bevel edge
-            ctx.fillStyle = 'rgba(255, 250, 234, 0.48)';
-            ctx.beginPath();
-            ctx.roundRect(sx + pad + 4, sy + pad + 3, w - 10, 8, 4);
-            ctx.fill();
-
-            // Light warm comic shadow bevel + subtle ink hatch ticks on lower-right corner
-            ctx.fillStyle = 'rgba(130, 102, 72, 0.15)';
-            ctx.beginPath();
-            ctx.roundRect(sx + pad + 4, sy + pad + h - 13, w - 8, 9, 4);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(24, 20, 30, 0.30)';
+            // Sunlit top-left edge highlight inside paving block
+            ctx.strokeStyle = 'rgba(255, 253, 240, 0.45)';
             ctx.lineWidth = 2.0;
-            for (let k = 0; k < 3; k++) {
-                ctx.beginPath();
-                ctx.moveTo(sx + pad + w - 26 + k * 7, sy + pad + h - 4);
-                ctx.lineTo(sx + pad + w - 18 + k * 7, sy + pad + h - 14);
-                ctx.stroke();
-            }
-
-            // Crisp pure-black comic ink mortar border around every stone!
-            ctx.strokeStyle = '#18141c';
-            ctx.lineWidth = 4.2;
-            ctx.beginPath();
-            ctx.roundRect(sx + pad, sy + pad, w, h, 8);
             ctx.stroke();
 
-            // Occasional hand-inked stone crack & tiny green moss tuft in corner!
-            if (((r * 5 + col * 3) & 3) === 0) {
-                ctx.strokeStyle = 'rgba(22, 18, 26, 0.58)';
-                ctx.lineWidth = 2.2;
+            // Hand-inked comic grout seam
+            ctx.strokeStyle = 'rgba(30, 22, 34, 0.62)';
+            ctx.lineWidth = 3.0;
+            ctx.stroke();
+        }
+    }
+
+    // Ceremonial inlaid mosaic runner bands pointing toward Fountain & all 3 Lane Exits!
+    // In plane-UV space (rotated -PI/2 around X): +X -> right (0 rad), +Z -> down (+PI/2 rad)
+    // Blue base: Fountain is (-20, +20) -> 135° (3*PI/4), Mid exit is (+20, -20) -> -45° (-PI/4),
+    // Top exit -> -105°, Bot exit -> +15°. Red base is mirrored by +PI.
+    const baseRot = isBlue ? 0 : Math.PI;
+    const rays = [
+        -Math.PI * 0.25 + baseRot,  // Mid lane gateway
+        Math.PI * 0.75 + baseRot,   // Fountain ceremonial walkway (right under spawn!)
+        -Math.PI * 0.60 + baseRot,  // Top lane exit
+        Math.PI * 0.10 + baseRot    // Bot lane exit
+    ];
+    for (let rIdx = 0; rIdx < rays.length; rIdx++) {
+        const ang = rays[rIdx];
+        const isMainAxis = rIdx < 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        const rw = isMainAxis ? 56 : 38;
+        // Inlaid sandstone & team-color ceremonial runner
+        ctx.fillStyle = isMainAxis ? teamPale : '#f9ebc2';
+        ctx.strokeStyle = '#18141c';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.roundRect(108, -rw / 2, 354, rw, 12);
+        ctx.fill();
+        ctx.stroke();
+        // Inner golden-brass chevron inlay stripe
+        ctx.fillStyle = isMainAxis ? teamMain : goldMain;
+        ctx.beginPath();
+        ctx.roundRect(120, -rw * 0.20, 326, rw * 0.40, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#18141c';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        // Decorative diamond inlay tiles along the runner
+        for (let d = 152; d <= 412; d += 52) {
+            ctx.fillStyle = goldLight;
+            ctx.beginPath();
+            ctx.moveTo(d, -10); ctx.lineTo(d + 12, 0); ctx.lineTo(d, 10); ctx.lineTo(d - 12, 0);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    // Grand Team Emblem Mosaic Medallion around the Crystal heart + secondary crest on Spawn Promenade!
+    const drawTeamMedallion = (mx, my, rad, rotOff) => {
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(rotOff);
+
+        // Outer golden brass border ring
+        ctx.fillStyle = goldMain;
+        ctx.strokeStyle = '#16131c';
+        ctx.lineWidth = 5.0;
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Rich team-colored mosaic inner disc
+        ctx.fillStyle = teamMain;
+        ctx.beginPath(); ctx.arc(0, 0, rad * 0.86, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Radial mosaic tile wedges inside the crest
+        ctx.strokeStyle = 'rgba(20, 16, 26, 0.35)';
+        ctx.lineWidth = 2.2;
+        for (let k = 0; k < 12; k++) {
+            const a = (k / 12) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * rad * 0.36, Math.sin(a) * rad * 0.36);
+            ctx.lineTo(Math.cos(a) * rad * 0.85, Math.sin(a) * rad * 0.85);
+            ctx.stroke();
+        }
+
+        // Team Heraldic Emblem: Blue = 8-point Sapphire Compass Star; Red = Blazing 8-flame Crimson Sun
+        ctx.fillStyle = goldLight;
+        ctx.strokeStyle = '#16131c';
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        const pts = 8;
+        for (let i = 0; i < pts * 2; i++) {
+            const a = (i / (pts * 2)) * Math.PI * 2 - Math.PI / 2;
+            const r = (i % 2 === 0) ? rad * 0.74 : rad * (isBlue ? 0.34 : 0.42);
+            const px = Math.cos(a) * r, py = Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner team jewel & playful Pet Paw Mosaic Center!
+        ctx.fillStyle = teamDeep;
+        ctx.beginPath(); ctx.arc(0, 0, rad * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = teamLight;
+        // Main paw pad
+        ctx.beginPath(); ctx.ellipse(0, rad * 0.06, rad * 0.14, rad * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+        // 3 toe beans
+        for (const [tx, ty] of [[-0.12, -0.09], [0, -0.14], [0.12, -0.09]]) {
+            ctx.beginPath(); ctx.arc(tx * rad, ty * rad, rad * 0.052, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+    };
+
+    // Main huge Crystal heart medallion
+    drawTeamMedallion(cx, cy, 134, baseRot);
+    // Secondary Spawn-Promenade Mosaic Emblem right between Fountain & Crystal so spawn view pops with craft!
+    const spAng = Math.PI * 0.75 + baseRot;
+    drawTeamMedallion(cx + Math.cos(spAng) * 265, cy + Math.sin(spAng) * 265, 72, baseRot - Math.PI * 0.25);
+
+    // Outer stepped-curb decorative stone rim border
+    ctx.strokeStyle = '#f8ebc2';
+    ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.arc(cx, cy, 468, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#18141c';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath(); ctx.arc(cx, cy, 479, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 457, 0, Math.PI * 2); ctx.stroke();
+    // Radial curb block joints on outer ring
+    for (let k = 0; k < 48; k++) {
+        const a = (k / 48) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 457, cy + Math.sin(a) * 457);
+        ctx.lineTo(cx + Math.cos(a) * 479, cy + Math.sin(a) * 479);
+        ctx.stroke();
+    }
+
+    // Subtle worn cracks & comic moss tufts in outer paving seams
+    for (let i = 0; i < 36; i++) {
+        const a = rng() * Math.PI * 2;
+        const r = 155 + rng() * 300;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        ctx.strokeStyle = 'rgba(24, 18, 30, 0.50)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (rng() - 0.5) * 26, y + (rng() - 0.5) * 26);
+        ctx.lineTo(x + (rng() - 0.5) * 38, y + (rng() - 0.5) * 38);
+        ctx.stroke();
+    }
+    for (let i = 0; i < 28; i++) {
+        const a = rng() * Math.PI * 2;
+        const r = 340 + rng() * 124;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        ctx.fillStyle = '#52b43c';
+        ctx.strokeStyle = '#16141a';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 7 + rng() * 7, 4 + rng() * 4, rng() * Math.PI, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#8ef05a';
+        ctx.beginPath();
+        ctx.arc(x - 2, y - 1, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Charming sunlit rainwater puddles with crisp sky reflections & comic white specular glints!
+    const puddleOffsets = [
+        [2.75, 295, 38, 22], [1.95, 310, 32, 19], [-0.95, 280, 34, 20], [0.52, 265, 30, 17]
+    ];
+    for (const [pa, pr, rx, ry] of puddleOffsets) {
+        const a = pa + baseRot;
+        const px = cx + Math.cos(a) * pr, py = cy + Math.sin(a) * pr;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(a + 0.4);
+        ctx.fillStyle = isBlue ? 'rgba(92, 204, 255, 0.56)' : 'rgba(116, 214, 255, 0.50)';
+        ctx.strokeStyle = 'rgba(24, 34, 48, 0.55)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        // Crisp comic sky-reflection streak
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.beginPath();
+        ctx.ellipse(-rx * 0.24, -ry * 0.25, rx * 0.44, ry * 0.20, -0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(rx * 0.34, ry * 0.16, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    ctx.restore();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+/** 256×256 Hand-Inked Comic Wooden Supply Crate Texture */
+function makeCrateTex() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#cf8c44';
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Horizontal inner timber planks
+    const plankCols = ['#d8984e', '#c68038', '#dfa056', '#cc863e'];
+    for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = plankCols[i];
+        ctx.fillRect(24, 24 + i * 52, 208, 52);
+        ctx.strokeStyle = '#18141c';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(24, 24 + i * 52); ctx.lineTo(232, 24 + i * 52); ctx.stroke();
+    }
+    // Diagonal comic cross brace
+    ctx.save();
+    ctx.fillStyle = '#e6aa5c';
+    ctx.strokeStyle = '#18141c';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(28, 48); ctx.lineTo(48, 28); ctx.lineTo(228, 208); ctx.lineTo(208, 228);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+    // Outer reinforced wood frame
+    ctx.strokeStyle = '#e8b062';
+    ctx.lineWidth = 28;
+    ctx.strokeRect(14, 14, 228, 228);
+    ctx.strokeStyle = '#18141c';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 250, 250);
+    ctx.strokeRect(26, 26, 204, 204);
+    // Brass corner rivets
+    for (const [rx, ry] of [[15, 15], [241, 15], [15, 241], [241, 241]]) {
+        ctx.fillStyle = '#ffe066';
+        ctx.strokeStyle = '#18141c';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+/** 256×256 Hand-Inked Comic Oak Barrel Texture w/ Iron Hoops & Brass Studs */
+function makeBarrelTex() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const ctx = c.getContext('2d');
+    const staves = ['#b86e34', '#c97e3e', '#a9622c', '#d28a48'];
+    const sw = 256 / 8;
+    for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = staves[i % staves.length];
+        ctx.fillRect(i * sw, 0, sw, 256);
+        ctx.strokeStyle = '#1a141c';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(i * sw, 0); ctx.lineTo(i * sw, 256); ctx.stroke();
+    }
+    // Forged dark-steel iron hoops + golden rivets
+    for (const hy of [44, 194]) {
+        ctx.fillStyle = '#4e5868';
+        ctx.fillRect(0, hy, 256, 24);
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fillRect(0, hy + 3, 256, 5);
+        ctx.strokeStyle = '#141218';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(0, hy, 256, 24);
+        for (let r = 16; r < 256; r += 32) {
+            ctx.fillStyle = '#ffd858';
+            ctx.beginPath(); ctx.arc(r, hy + 12, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+/** 256×512 Comic Heraldic Banner Cloth Texture (neutral bright white base so instanceColor tints Blue/Red cleanly!) */
+function makeBannerClothTex() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 512;
+    const ctx = c.getContext('2d');
+    // Pure white base multiplied cleanly by Blue/Red instanceColor!
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 256, 512);
+    // Subtle lighter center cloth sheen
+    const sheen = ctx.createLinearGradient(0, 0, 256, 0);
+    sheen.addColorStop(0, 'rgba(0,0,0,0.12)');
+    sheen.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+    sheen.addColorStop(1, 'rgba(0,0,0,0.14)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, 256, 512);
+    // Warm sunlit golden trim bands & bold comic chevron emblem (stays bright gold on both Blue & Red!)
+    ctx.fillStyle = '#fff2b0';
+    ctx.fillRect(0, 0, 26, 512);
+    ctx.fillRect(230, 0, 26, 512);
+    ctx.fillRect(0, 0, 256, 28);
+    // Heraldic chevron + diamond crest
+    ctx.beginPath();
+    ctx.moveTo(40, 150); ctx.lineTo(128, 224); ctx.lineTo(216, 150);
+    ctx.lineTo(216, 204); ctx.lineTo(128, 278); ctx.lineTo(40, 204);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#18141c';
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    // Crisp dark ink border lines framing outer & inner heraldic margins
+    ctx.strokeStyle = '#18141c';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 246, 502);
+    ctx.lineWidth = 6;
+    ctx.strokeRect(26, 28, 204, 476);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+/** 512×512 Carved Stone & Luminous Healing Pool Basin Texture for Team Fountains (eliminates plaza edge seam!) */
+function makeFountainBasinTex(team) {
+    const c = document.createElement('canvas');
+    const S = 512;
+    const cx = S / 2, cy = S / 2;
+    c.width = c.height = S;
+    const ctx = c.getContext('2d');
+    const isBlue = team === 0;
+    const deepPool = isBlue ? '#1c8ce8' : '#e63c58';
+    const midPool  = isBlue ? '#46c6ff' : '#ff6f88';
+    const palePool = isBlue ? '#c6f6ff' : '#ffe2e8';
+
+    // Outer stepped carved warm sandstone basin rim
+    ctx.fillStyle = '#f5e4bc';
+    ctx.strokeStyle = '#16131c';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Radial rim stone joints
+    ctx.strokeStyle = 'rgba(24, 18, 30, 0.55)';
+    ctx.lineWidth = 3.5;
+    for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 218, cy + Math.sin(a) * 218);
+        ctx.lineTo(cx + Math.cos(a) * 246, cy + Math.sin(a) * 246);
+        ctx.stroke();
+    }
+
+    // Luminous healing pool fill (bright, airy, crisp comic water!)
+    const poolG = ctx.createRadialGradient(cx, cy, 18, cx, cy, 218);
+    poolG.addColorStop(0, '#fffef4');
+    poolG.addColorStop(0.28, palePool);
+    poolG.addColorStop(0.70, midPool);
+    poolG.addColorStop(1, deepPool);
+    ctx.fillStyle = poolG;
+    ctx.strokeStyle = '#16131c';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(cx, cy, 218, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Concentric comic water ripple arcs & sparkling highlights
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    for (const [r, a0, a1] of [[168, 0.2, 1.3], [168, 2.3, 3.6], [168, 4.4, 5.7], [118, 0.8, 2.4], [118, 3.8, 5.2]]) {
+        ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+    }
+
+    // Center inlaid mosaic star emblem beneath healing water
+    ctx.fillStyle = isBlue ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 248, 224, 0.72)';
+    ctx.strokeStyle = 'rgba(22, 18, 30, 0.45)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const r = i % 2 === 0 ? 74 : 34;
+        const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
+
+/** Sculpted Beveled Stepped Stone Curb Block (ZERO bare sharp box!) */
+function makeCurbStepGeo() {
+    const g = new THREE.BoxGeometry(3.4, 0.44, 1.05, 3, 2, 2);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        if (y > 0.05) {
+            // Chamfered top crown for crisp sunlit comic highlight catch
+            x *= 0.91;
+            z *= 0.84;
+        }
+        // Subtle hand-hewn bow along curb length
+        z += Math.cos((x / 1.7) * Math.PI * 0.5) * 0.05;
+        pos.setXYZ(i, x, y, z);
+    }
+    g.computeVertexNormals();
+    return g;
+}
+
+/** Sculpted Chamfered Comic Wooden Supply Crate (slightly tapered waist + beveled edges — ZERO bare box!) */
+function makeCrateGeo() {
+    const g = new THREE.BoxGeometry(1.12, 1.12, 1.12, 2, 2, 2);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const corner = (Math.abs(x) > 0.4 && Math.abs(y) > 0.4 && Math.abs(z) > 0.4);
+        if (corner) {
+            x *= 0.94; y *= 0.95; z *= 0.94;
+        }
+        // Slight organic barrel-crate bulge at mid-height
+        if (Math.abs(y) < 0.2) {
+            x *= 1.03; z *= 1.03;
+        }
+        pos.setXYZ(i, x, y, z);
+    }
+    g.computeVertexNormals();
+    return g;
+}
+
+/** Sculpted Curved-Stave Comic Barrel Geometry (Lathe — ZERO bare cylinders!) */
+function makeBarrelGeo() {
+    const pts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.42, 0.0),
+        new THREE.Vector2(0.48, 0.16),
+        new THREE.Vector2(0.56, 0.44),
+        new THREE.Vector2(0.58, 0.62),
+        new THREE.Vector2(0.56, 0.80),
+        new THREE.Vector2(0.48, 1.08),
+        new THREE.Vector2(0.42, 1.24),
+        new THREE.Vector2(0.36, 1.24),
+        new THREE.Vector2(0.36, 1.18),
+        new THREE.Vector2(0.0, 1.18)
+    ];
+    const g = new THREE.LatheGeometry(pts, 12);
+    g.computeVertexNormals();
+    return g;
+}
+
+/** Sculpted Comic Guardian Spire Statue (stepped collar + fluted pointed-soft-tip crown — 尖中带一点小弧度!) */
+function makeGuardianStatueGeo() {
+    const pts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.68, 0.0),
+        new THREE.Vector2(0.72, 0.24),
+        new THREE.Vector2(0.52, 0.42),
+        new THREE.Vector2(0.62, 0.62),
+        new THREE.Vector2(0.46, 0.85),
+        new THREE.Vector2(0.58, 1.38),
+        new THREE.Vector2(0.44, 1.98),
+        new THREE.Vector2(0.24, 2.48),
+        new THREE.Vector2(0.085, 2.74),
+        new THREE.Vector2(0.0, 2.80)
+    ];
+    const g = new THREE.LatheGeometry(pts, 8);
+    // Subtle organic facet ripple on torso so it catches crisp comic cel bands
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y > 0.7 && y < 2.6) {
+            const x = pos.getX(i), z = pos.getZ(i);
+            const a = Math.atan2(z, x);
+            const flute = 1.0 + 0.08 * Math.cos(a * 4.0);
+            pos.setX(i, x * flute);
+            pos.setZ(i, z * flute);
+        }
+    }
+    g.computeVertexNormals();
+    return g;
+}
+
+/** Sculpted Wavy Comic Heraldic Banner Cloth w/ Pointed-Soft-Tip Tail (尖中带一点小弧度!) */
+function makeBannerClothGeo() {
+    const g = new THREE.PlaneGeometry(1.18, 2.35, 4, 8);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i); // +1.175 top -> -1.175 bottom
+        const t = (1.175 - y) / 2.35; // 0 at top -> 1 at bottom tip
+        // Taper gracefully toward a rounded-point heraldic pennant tip at bottom!
+        const taper = t < 0.65 ? (1.0 - t * 0.14) : (0.91 * (1.0 - Math.pow((t - 0.65) / 0.35, 1.35) * 0.88));
+        x *= taper;
+        // Soft natural billow ripple in Z
+        const billow = Math.sin(t * Math.PI * 1.65) * 0.14 * (0.35 + t * 0.65);
+        pos.setXYZ(i, x, y, billow);
+    }
+    g.computeVertexNormals();
+    return g;
+}
+
+/** Sculpted Carved Stone Edge Planter Box (flared upper rim lip — ZERO bare box!) */
+function makePlanterBoxGeo() {
+    const pts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.95, 0.0),
+        new THREE.Vector2(1.04, 0.14),
+        new THREE.Vector2(0.92, 0.22),
+        new THREE.Vector2(0.98, 0.68),
+        new THREE.Vector2(1.14, 0.78),
+        new THREE.Vector2(1.14, 0.94),
+        new THREE.Vector2(0.86, 0.94),
+        new THREE.Vector2(0.84, 0.72),
+        new THREE.Vector2(0.0, 0.72)
+    ];
+    const g = new THREE.LatheGeometry(pts, 4);
+    g.rotateY(Math.PI / 4);
+    g.scale(1.42, 1.0, 0.88);
+    g.computeVertexNormals();
+    return g;
+}
+
+/** Razor-sharp 1024×1024 seamless tiling Hand-Inked Comic Flagstone Road Texture (varied brick widths, color variation, cracks, moss seams — ZERO repetitive tiling!) */
+function makeRoadCobbleTex() {
+    const c = document.createElement('canvas');
+    const S = 1024;
+    c.width = c.height = S;
+    const ctx = c.getContext('2d');
+    const rng = mulberry32(9107);
+
+    // Warm sunlit sandy mortar bed underneath flagstones (keeps Art 8 bright sunny tone!)
+    ctx.fillStyle = '#8b7050';
+    ctx.fillRect(0, 0, S, S);
+
+    // Subtle mortar grain & warm soil variation
+    for (let i = 0; i < 220; i++) {
+        ctx.fillStyle = i % 2 ? 'rgba(255,244,212,0.14)' : 'rgba(54,38,24,0.16)';
+        ctx.beginPath();
+        ctx.arc(rng() * S, rng() * S, 2 + rng() * 5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Irregular row heights that sum cleanly to 1024 for seamless vertical wrap
+    const rowWeights = [1.05, 0.86, 1.14, 0.92, 1.08, 0.84, 1.12, 0.95, 1.04, 0.88, 1.15, 0.97];
+    const wSum = rowWeights.reduce((a, b) => a + b, 0);
+    const rowHeights = rowWeights.map(w => (w / wSum) * S);
+
+    const stoneTones = [
+        '#faf0cc', '#f3e1b2', '#fdf6de', '#ebd39e', '#f6e4b8',
+        '#edd8a6', '#f2dcae', '#f8e9c0', '#e7cc94', '#f5dfb2',
+        '#f1d39a', '#f7e6bd'
+    ];
+
+    const drawStone = (sx, sy, bw, bh, tone, seedA, seedB) => {
+        const pad = 4.5;
+        const x = sx + pad, y = sy + pad;
+        const w = Math.max(24, bw - pad * 2);
+        const h = Math.max(24, bh - pad * 2);
+        const rad = 7 + (seedA % 5);
+
+        // Main hand-painted warm sandstone flagstone fill
+        ctx.fillStyle = tone;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, rad);
+        ctx.fill();
+
+        // Subtle warm/cool mineral wash inside each individual brick for natural variation
+        if (seedA % 3 === 0) {
+            ctx.fillStyle = 'rgba(235, 178, 108, 0.14)';
+            ctx.beginPath(); ctx.roundRect(x + 3, y + 3, w - 6, h - 6, rad); ctx.fill();
+        } else if (seedA % 5 === 0) {
+            ctx.fillStyle = 'rgba(255, 253, 240, 0.22)';
+            ctx.beginPath(); ctx.roundRect(x + 3, y + 3, w - 6, h - 6, rad); ctx.fill();
+        } else if (seedA % 7 === 0) {
+            ctx.fillStyle = 'rgba(182, 168, 132, 0.12)';
+            ctx.beginPath(); ctx.roundRect(x + 3, y + 3, w - 6, h - 6, rad); ctx.fill();
+        }
+
+        // Sunlit warm top-left chiseled bevel highlight
+        ctx.fillStyle = 'rgba(255, 252, 238, 0.54)';
+        ctx.beginPath();
+        ctx.roundRect(x + 5, y + 4, w - 12, Math.min(11, h * 0.18), 4);
+        ctx.fill();
+
+        // Warm comic bottom-right bevel shadow + varied hand-inked hatch ticks
+        ctx.fillStyle = 'rgba(128, 98, 66, 0.17)';
+        ctx.beginPath();
+        ctx.roundRect(x + 5, y + h - 14, w - 10, 10, 4);
+        ctx.fill();
+
+        if (seedB % 2 === 0) {
+            ctx.strokeStyle = 'rgba(24, 20, 30, 0.28)';
+            ctx.lineWidth = 2.0;
+            const ticks = 2 + (seedA % 3);
+            for (let k = 0; k < ticks; k++) {
+                const hx = x + w - 14 - k * 8;
                 ctx.beginPath();
-                ctx.moveTo(sx + pad + w * 0.25, sy + pad + 3);
-                ctx.lineTo(sx + pad + w * 0.36, sy + pad + h * 0.45);
-                ctx.lineTo(sx + pad + w * 0.28, sy + pad + h * 0.72);
+                ctx.moveTo(hx - 6, y + h - 4);
+                ctx.lineTo(hx + 2, y + h - 14);
                 ctx.stroke();
             }
-            if (((r * 3 + col * 7) & 5) === 0) {
-                ctx.fillStyle = '#5fa844';
-                ctx.strokeStyle = '#16141a';
-                ctx.lineWidth = 2.0;
+        }
+
+        // Occasional worn corner chip
+        if ((seedA + seedB) % 6 === 0) {
+            ctx.fillStyle = '#8b7050';
+            ctx.beginPath();
+            ctx.moveTo(x + w - 1, y + h - 13);
+            ctx.lineTo(x + w + 1, y + h + 1);
+            ctx.lineTo(x + w - 15, y + h + 1);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        // Crisp pure-black comic ink mortar outline around each flagstone
+        ctx.strokeStyle = '#19151e';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, rad);
+        ctx.stroke();
+
+        // Branching hand-inked cracks on ~36% of bricks (with tiny light chipped edge!)
+        if ((seedA * 3 + seedB) % 11 < 4) {
+            const fromTop = (seedB & 1) === 0;
+            const cx0 = x + w * (0.24 + ((seedA % 5) * 0.12));
+            const cy0 = fromTop ? (y + 3) : (y + h - 3);
+            const dirY = fromTop ? 1 : -1;
+            const cx1 = cx0 + (((seedB % 3) - 1) * 14);
+            const cy1 = cy0 + dirY * (h * (0.34 + (seedA % 3) * 0.08));
+            const cx2 = cx1 + (((seedA % 2) ? 1 : -1) * (10 + (seedB % 9)));
+            const cy2 = cy1 + dirY * (h * 0.28);
+
+            // Light chipped highlight along crack
+            ctx.strokeStyle = 'rgba(255, 250, 234, 0.55)';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(cx0 + 1.5, cy0); ctx.lineTo(cx1 + 1.5, cy1); ctx.lineTo(cx2 + 1.5, cy2);
+            ctx.stroke();
+
+            // Dark comic crack line + secondary fork
+            ctx.strokeStyle = 'rgba(22, 18, 28, 0.72)';
+            ctx.lineWidth = 2.3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx0, cy0); ctx.lineTo(cx1, cy1); ctx.lineTo(cx2, cy2);
+            ctx.stroke();
+            if (seedA % 2 === 0) {
+                ctx.lineWidth = 1.6;
                 ctx.beginPath();
-                ctx.ellipse(sx + pad + 4, sy + pad + 4, 8, 5, 0.4, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
+                ctx.moveTo(cx1, cy1);
+                ctx.lineTo(cx1 - (((seedA % 2) ? 1 : -1) * 12), cy1 + dirY * (h * 0.16));
+                ctx.stroke();
+            }
+        }
+    };
+
+    // Draw all 12 irregular ashlar rows + collect seam moss positions (wrapped horizontally for seamless repeat!)
+    const mossSpots = [];
+    let curY = 0;
+    for (let r = 0; r < rowHeights.length; r++) {
+        const rh = rowHeights[r];
+        const colCount = [6, 7, 5, 8, 6, 7, 5, 7, 6, 8, 5, 7][r];
+        // Build varied widths summing to exactly S
+        const cwWeights = [];
+        let cwSum = 0;
+        for (let cIdx = 0; cIdx < colCount; cIdx++) {
+            const wt = 0.72 + rng() * 0.62;
+            cwWeights.push(wt);
+            cwSum += wt;
+        }
+        const xShift = (r % 2 === 0 ? 0 : (S / colCount) * (0.35 + (r % 3) * 0.12));
+        let curX = -S + xShift;
+        const widths = cwWeights.map(w => (w / cwSum) * S);
+
+        // Tile across [-S, 2*S] horizontally so shifted rows wrap seamlessly at x=0 and x=S!
+        for (let rep = 0; rep < 3; rep++) {
+            let rx = (rep - 1) * S + xShift;
+            for (let cIdx = 0; cIdx < colCount; cIdx++) {
+                const bw = widths[cIdx];
+                if (rx + bw > -4 && rx < S + 4) {
+                    const seedA = (r * 17 + cIdx * 31 + 13) & 255;
+                    const seedB = (r * 23 + cIdx * 11 + 7) & 255;
+                    const tone = stoneTones[(seedA + seedB) % stoneTones.length];
+                    drawStone(rx, curY, bw, rh, tone, seedA, seedB);
+                    // Seam moss tucked into stone corners & mortar joints (~38% of seams)
+                    if ((seedA + seedB * 2) % 8 < 3) {
+                        mossSpots.push({
+                            x: rx + 2, y: curY + 2,
+                            rx: 9 + (seedA % 11), ry: 5 + (seedB % 6),
+                            rot: ((seedA % 7) - 3) * 0.14
+                        });
+                    }
+                    if ((seedA * 2 + seedB) % 11 === 0) {
+                        mossSpots.push({
+                            x: rx + bw * 0.48, y: curY + 1.5,
+                            rx: 13 + (seedB % 9), ry: 4.2 + (seedA % 3),
+                            rot: 0.05
+                        });
+                    }
+                }
+                rx += bw;
+            }
+        }
+        curY += rh;
+    }
+
+    // Paint lush comic moss clusters nestled inside mortar seams (wrapped vertically & horizontally!)
+    for (const m of mossSpots) {
+        for (const ox of [-S, 0, S]) {
+            for (const oy of [-S, 0, S]) {
+                const mx = m.x + ox, my = m.y + oy;
+                if (mx < -30 || mx > S + 30 || my < -30 || my > S + 30) continue;
+                ctx.save();
+                ctx.translate(mx, my);
+                ctx.rotate(m.rot);
+                // Base moss tuft with dark ink outline
+                ctx.fillStyle = '#48a636';
+                ctx.strokeStyle = '#16141a';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, m.rx, m.ry, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                // Bright sunlit lime moss highlight puff
+                ctx.fillStyle = '#84e452';
+                ctx.beginPath();
+                ctx.ellipse(-m.rx * 0.24, -m.ry * 0.22, m.rx * 0.52, m.ry * 0.52, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
             }
         }
     }
 
-    // Subtle stone grain speckles & tiny scattered gravel dots
-    for (let i = 0; i < 160; i++) {
-        const x = rng() * 512, y = rng() * 512;
-        ctx.fillStyle = i % 2 ? 'rgba(255,250,235,0.28)' : 'rgba(24,18,28,0.22)';
-        ctx.beginPath(); ctx.arc(x, y, 1.5 + rng() * 2.2, 0, Math.PI * 2); ctx.fill();
+    // Fine sandstone mineral speckles & tiny gravel dots across the flagstones
+    for (let i = 0; i < 420; i++) {
+        const x = rng() * S, y = rng() * S;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,252,238,0.34)' : (i % 3 === 1 ? 'rgba(28,20,30,0.22)' : 'rgba(160,118,68,0.20)');
+        ctx.beginPath(); ctx.arc(x, y, 1.4 + rng() * 2.4, 0, Math.PI * 2); ctx.fill();
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -240,6 +948,8 @@ function makeRoadCobbleTex() {
     tex.anisotropy = 4;
     return tex;
 }
+
+
 
 /** Razor-sharp 512×512 seamless tiling Hand-Inked Comic Dirt Jungle Path Texture (pebbles, ink cracks, soil hatching!) */
 function makeDirtPathTex() {
@@ -310,6 +1020,8 @@ function makeDirtPathTex() {
     tex.anisotropy = 4;
     return tex;
 }
+
+
 
 /** Crisp 512×512 hand-painted carved flagstone & tribal rune camp clearing pad (ZERO black center squares, rich surface detail!) */
 function makeCampClearingTex(style) {
@@ -497,6 +1209,8 @@ function makeLeafClumpTex(baseHex, darkHex, hiHex, accentHex = null) {
     return tex;
 }
 
+
+
 /** Hand-Inked Comic Gnarled Tree Bark Texture (vertical fissures, bark plates, knots & shadow cross-hatch!) */
 function makeBarkTex(baseHex = '#7c4a28', darkHex = '#482614') {
     const c = document.createElement('canvas');
@@ -542,6 +1256,8 @@ function makeBarkTex(baseHex = '#7c4a28', darkHex = '#482614') {
     tex.anisotropy = 4;
     return tex;
 }
+
+
 
 /** Sculpted Tapered Gnarled Tree Trunk with Seamless Flared 5-Buttress Roots & Natural Storybook Bend (ZERO bare cylinders!) */
 function makeSculptedTrunkGeo(h = 3.4, rTop = 0.28, rBot = 0.56) {
@@ -961,8 +1677,15 @@ function buildBakedGroundTexture(modeId) {
         drawLanePath(wps, active ? 14.2 : 10.0, active ? '#b49260' : '#9c8b70');
         drawLanePath(wps, active ? 12.4 : 8.4, active ? '#dfbf86' : '#c6b492');
         // Write crisp cobblestone lane footprint into Red channel of surface mask (75 px/unit comic flagstones!)
+        // Write crisp cobblestone lane footprint (Red) + chiseled curb edge stones (Blue) into surface mask!
         mctx.save();
         mctx.lineCap = 'round'; mctx.lineJoin = 'round';
+        mctx.globalCompositeOperation = 'lighter';
+        mctx.strokeStyle = '#0000ff';
+        mctx.lineWidth = toMLen(active ? 15.2 : 10.6);
+        mctx.beginPath();
+        wps.forEach(([x, z], idx) => (idx === 0 ? mctx.moveTo(toMPx(x), toMPx(z)) : mctx.lineTo(toMPx(x), toMPx(z))));
+        mctx.stroke();
         mctx.strokeStyle = '#ff0000';
         mctx.lineWidth = toMLen(active ? 12.6 : 8.6);
         mctx.beginPath();
@@ -1083,6 +1806,29 @@ function applyWindSway(mat, windUniform, amp = 0.28, speed = 2.4, withHalftone =
             shader.fragmentShader = 'varying vec3 vEnvWorldN;\n' + shader.fragmentShader;
             shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', COMIC_HALFTONE_FRAG);
         }
+    };
+    return mat;
+}
+
+/** Top-pinned cloth flutter shader for instanced heraldic base banners (top stays locked to crossbar, tail billows!) */
+function applyBannerWave(mat, windUniform, amp = 0.22, speed = 3.2) {
+    mat.customProgramCacheKey = () => 'comic_banner_wave_v1';
+    mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uWindTime = windUniform;
+        shader.uniforms.uWindAmp = { value: amp };
+        shader.uniforms.uWindSpeed = { value: speed };
+        shader.vertexShader = `uniform float uWindTime;\nuniform float uWindAmp;\nuniform float uWindSpeed;\n` + shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            #ifdef USE_INSTANCING
+                float bPhase = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.27;
+                float bHang = clamp((1.15 - position.y) / 2.35, 0.0, 1.0);
+                float bWave = sin(uWindTime * uWindSpeed + bPhase - bHang * 4.2) + 0.35 * sin(uWindTime * uWindSpeed * 1.8 + bPhase);
+                transformed.z += bWave * uWindAmp * bHang * bHang;
+                transformed.x += cos(uWindTime * uWindSpeed * 0.9 + bPhase) * uWindAmp * 0.28 * bHang;
+            #endif`
+        );
     };
     return mat;
 }
@@ -1243,20 +1989,49 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
             '#include <map_fragment>',
             `#include <map_fragment>
             vec3 rMask = texture2D(uRoadMask, vMapUv).rgb;
-            float isRoad = smoothstep(0.25, 0.72, rMask.r);
-            float isDirt = smoothstep(0.25, 0.72, rMask.g) * (1.0 - isRoad);
-            float isGrass = clamp(1.0 - isRoad - isDirt, 0.0, 1.0);
+            float isRoad = smoothstep(0.28, 0.72, rMask.r);
+            float isCurb = smoothstep(0.32, 0.72, rMask.b) * (1.0 - isRoad);
+            float isDirt = smoothstep(0.25, 0.72, rMask.g) * (1.0 - isRoad) * (1.0 - isCurb);
+            float isGrass = clamp(1.0 - isRoad - isCurb - isDirt, 0.0, 1.0);
             vec3 gDet = texture2D(uDetailMap, vMapUv * 40.0).rgb;
-            vec3 rCob = texture2D(uRoadMap, vMapUv * 44.0).rgb;
+            vec3 rCob = texture2D(uRoadMap, vMapUv * 22.0).rgb;
             vec3 dTrl = texture2D(uDirtMap, vMapUv * 36.0).rgb;
+
+            // Low-frequency world-space weathering + warm/cool stone drift so lane brick roads NEVER read as a repeated tile!
+            float macroW1 = sin(vMapUv.x * 37.0 + sin(vMapUv.y * 23.0) * 1.4) * cos(vMapUv.y * 31.0 - vMapUv.x * 19.0);
+            float macroW2 = sin((vMapUv.x + vMapUv.y) * 53.0) * cos((vMapUv.x - vMapUv.y) * 41.0);
+            float macroW3 = sin(vMapUv.x * 89.0 - vMapUv.y * 71.0) * cos(vMapUv.y * 67.0 + vMapUv.x * 43.0);
+            vec3 roadToneShift = mix(vec3(0.92, 0.89, 0.83), vec3(1.06, 1.04, 0.96), clamp(macroW1 * 0.5 + 0.5, 0.0, 1.0));
+            roadToneShift *= mix(vec3(0.96, 0.95, 0.93), vec3(1.04, 1.02, 0.99), clamp(macroW3 * 0.5 + 0.5, 0.0, 1.0));
+            // Subtle sunlit moss patches creeping near outer lane edges & worn mortar pockets (keeps Art 8 sunny brightness!)
+            float roadEdgeProx = smoothstep(0.94, 0.34, rMask.r) * isRoad;
+            float mossPatch = smoothstep(0.26, 0.76, macroW2 * 0.5 + 0.5 + roadEdgeProx * 0.42) * roadEdgeProx * 0.38;
+            vec3 weatheredCob = mix(rCob * roadToneShift, vec3(0.42, 0.72, 0.28), mossPatch);
+
+            // Crisp Chiseled Comic Edge Curbstones bordering every lane (1.4u wide, individual stone blocks, joints & ink borders!)
+            float curbCoord = (vMapUv.x + vMapUv.y) * 86.0 + sin((vMapUv.x - vMapUv.y) * 54.0) * 0.12;
+            float curbSeg = fract(curbCoord);
+            float curbId = floor(curbCoord);
+            float curbJoint = 1.0 - smoothstep(0.0, 0.085, min(curbSeg, 1.0 - curbSeg));
+            float curbShade = 0.91 + 0.12 * sin(curbId * 12.73 + sin(curbId * 3.1) * 2.0);
+            vec3 curbStoneCol = vec3(0.97, 0.91, 0.75) * curbShade;
+            float curbMoss = smoothstep(0.55, 0.88, sin(curbId * 5.7) * 0.5 + 0.5) * 0.24;
+            curbStoneCol = mix(curbStoneCol, vec3(0.44, 0.74, 0.30), curbMoss * curbJoint);
+            curbStoneCol = mix(curbStoneCol, vec3(0.11, 0.09, 0.14), curbJoint * 0.82);
+            // Crisp comic ink outline on outer & inner curb borders
+            float curbOuterInk = smoothstep(0.18, 0.32, rMask.b) * (1.0 - smoothstep(0.32, 0.44, rMask.b));
+            float curbInnerInk = smoothstep(0.16, 0.30, rMask.r) * (1.0 - smoothstep(0.30, 0.44, rMask.r));
+
             vec3 grassCol = diffuseColor.rgb * mix(vec3(1.0), gDet * 1.15, 0.72);
             vec3 dirtCol = mix(diffuseColor.rgb, dTrl, 0.86);
-            vec3 roadCol = mix(diffuseColor.rgb, rCob, 0.92);
+            vec3 roadCol = mix(diffuseColor.rgb, weatheredCob, 0.93);
+
             // Crisp light comic edge-hatching band along lane & dirt-path borders (no dark muddy borders!)
-            float edgeBand = (isRoad * (1.0 - isRoad) + isDirt * (1.0 - isDirt)) * 4.0;
+            float edgeBand = (isDirt * (1.0 - isDirt)) * 4.0;
             float edgeHatch = 1.0 - smoothstep(0.0, 0.22, abs(fract((gl_FragCoord.x + gl_FragCoord.y) * 0.16) - 0.5));
-            diffuseColor.rgb = grassCol * isGrass + dirtCol * isDirt + roadCol * isRoad;
-            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.68, 0.80), clamp(edgeBand * edgeHatch * 0.38, 0.0, 0.38));`
+            diffuseColor.rgb = grassCol * isGrass + dirtCol * isDirt + curbStoneCol * isCurb + roadCol * isRoad;
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.09, 0.14), clamp((curbOuterInk + curbInnerInk) * 0.78, 0.0, 0.82));
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.68, 0.80), clamp(edgeBand * edgeHatch * 0.34, 0.0, 0.34));`
         );
     };
 
@@ -1358,13 +2133,17 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     // Gracefully curved flared-eaves pagoda roof with small soft rounded finial tip (尖中带一点小弧度!)
     const pagodaGeo = makePagodaRoofGeo(0.88, 0.68);
     const finialGeo = new THREE.SphereGeometry(0.12, 10, 8);
-    // Instanced bridge parts + instanced roadside lantern posts + instanced fountain pylons (slashes ~220 draw calls!)
-    const addInstBatch = (parent, geo, mat, mats, olScale = 1.09, castSh = true) => {
-        if (!mats.length) return;
+    // Instanced bridge parts + instanced roadside lantern posts + instanced fountain pylons + base plaza props!
+    const addInstBatch = (parent, geo, mat, mats, olScale = 1.09, castSh = true, colors = null) => {
+        if (!mats.length) return null;
         const m = new THREE.InstancedMesh(geo, mat, mats.length);
         m.castShadow = castSh; m.receiveShadow = true;
-        mats.forEach((mx, i) => m.setMatrixAt(i, mx));
+        mats.forEach((mx, i) => {
+            m.setMatrixAt(i, mx);
+            if (colors && colors[i]) m.setColorAt(i, colors[i]);
+        });
         m.instanceMatrix.needsUpdate = true;
+        if (colors && m.instanceColor) m.instanceColor.needsUpdate = true;
         parent.add(m);
         if (olScale > 1) {
             const o = new THREE.InstancedMesh(geo, inkMat, mats.length);
@@ -1375,6 +2154,7 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
             o.instanceMatrix.needsUpdate = true;
             parent.add(o);
         }
+        return m;
     };
     const mkM4 = (pos, rot = [0, 0, 0]) => {
         const o = new THREE.Object3D();
@@ -1450,11 +2230,29 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         return tex;
     };
     const fountainRings = [];
+    const fountainBasinBlueTex = makeFountainBasinTex(0);
+    const fountainBasinRedTex  = makeFountainBasinTex(1);
+    const fountainBasinGeo = new THREE.CircleGeometry(12.35, 40).rotateX(-Math.PI / 2);
     const pylonBaseGeo = new THREE.CylinderGeometry(0.68, 0.88, 0.72, 8);
     const pylonCollarGeo = new THREE.TorusGeometry(0.56, 0.10, 8, 16);
     const pylonCrystalGeo = makeCrystalSpireGeo(0.52, 1.95);
+    const pylonBaseM = [], pylonCollarM = [], pylonCrystalM = [], pylonCrystalCols = [];
+    const _pylO = new THREE.Object3D();
     for (const team of [0, 1]) {
         const fn = TEAM_BASES[team].fountain;
+        // Circular Carved Stone & Luminous Healing Pool Basin Floor (sits cleanly over plaza decal edge!)
+        const basinMat = new THREE.MeshLambertMaterial({
+            map: team === 0 ? fountainBasinBlueTex : fountainBasinRedTex,
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2
+        });
+        const basin = new THREE.Mesh(fountainBasinGeo, basinMat);
+        basin.position.set(fn.x, 0.044, fn.z);
+        basin.receiveShadow = true;
+        root.add(basin);
+
         const runeTex = makeFountainRuneTex(team === 0 ? '#5ce4ff' : '#ff7a94', team === 0 ? '#c8f8ff' : '#ffd2dc');
         const ring = new THREE.Mesh(
             new THREE.PlaneGeometry(fn.r * 2.02, fn.r * 2.02),
@@ -1465,13 +2263,8 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         root.add(ring);
         fountainRings.push(ring);
 
-        // 6 crafted stone-and-crystal boundary pylons ringing the outer half of each Team Fountain
-        const crysMat = new THREE.MeshToonMaterial({
-            color: team === 0 ? 0x38c8ff : 0xff5a78,
-            emissive: team === 0 ? 0x1680cc : 0xc02440,
-            emissiveIntensity: 0.35,
-            gradientMap: envGradMap()
-        });
+        // 6 crafted stone-and-crystal boundary pylons ringing the outer half of each Team Fountain (fully instanced!)
+        const crysCol = new THREE.Color(team === 0 ? 0x38c8ff : 0xff5a78);
         for (let i = 0; i < 6; i++) {
             const a = (i / 6) * Math.PI * 2 + 0.26;
             const px = fn.x + Math.cos(a) * (fn.r + 0.55);
@@ -1482,24 +2275,24 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
             const dotExit = (Math.cos(a) * toCrysX + Math.sin(a) * toCrysZ) / (Math.hypot(toCrysX, toCrysZ) || 1);
             if (dotExit > 0.58) continue;
 
-            const pg = new THREE.Group();
-            pg.position.set(px, 0, pz);
-            const bMesh = new THREE.Mesh(pylonBaseGeo, stonePedMat);
-            bMesh.position.y = 0.36; bMesh.castShadow = true; bMesh.receiveShadow = true;
-            const bOl = new THREE.Mesh(pylonBaseGeo, inkMat);
-            bOl.position.y = 0.36; bOl.scale.setScalar(1.09);
-            addInkEdges(bMesh, 28);
-            const cMesh = new THREE.Mesh(pylonCollarGeo, postCapMat);
-            cMesh.position.y = 0.76; cMesh.rotation.x = Math.PI / 2;
-            const crMesh = new THREE.Mesh(pylonCrystalGeo, crysMat);
-            crMesh.position.y = 1.65; crMesh.castShadow = true;
-            const crOl = new THREE.Mesh(pylonCrystalGeo, inkMat);
-            crOl.position.y = 1.65; crOl.scale.setScalar(1.11);
-            addInkEdges(crMesh, 26);
-            pg.add(bMesh, bOl, cMesh, crMesh, crOl);
-            root.add(pg);
+            _pylO.position.set(px, 0.36, pz); _pylO.rotation.set(0, a, 0); _pylO.scale.set(1, 1, 1); _pylO.updateMatrix();
+            pylonBaseM.push(_pylO.matrix.clone());
+            _pylO.position.set(px, 0.76, pz); _pylO.rotation.set(Math.PI / 2, 0, 0); _pylO.updateMatrix();
+            pylonCollarM.push(_pylO.matrix.clone());
+            _pylO.position.set(px, 1.65, pz); _pylO.rotation.set(0, a, 0); _pylO.updateMatrix();
+            pylonCrystalM.push(_pylO.matrix.clone());
+            pylonCrystalCols.push(crysCol);
         }
     }
+    const pylonCrystalMat = new THREE.MeshToonMaterial({
+        color: 0xffffff,
+        emissive: 0x203048,
+        emissiveIntensity: 0.28,
+        gradientMap: envGradMap()
+    });
+    addInstBatch(root, pylonBaseGeo, stonePedMat, pylonBaseM, 1.09, true);
+    addInstBatch(root, pylonCollarGeo, postCapMat, pylonCollarM, 1.0, false);
+    addInstBatch(root, pylonCrystalGeo, pylonCrystalMat, pylonCrystalM, 1.11, true, pylonCrystalCols);
 
     // 5. Real Crafted Varied Trees + Exposed Roots + Abundant Gameplay-Distance Micro-Props
     //    (Grass Tufts, Wildflowers, Pebbles, Exposed Roots, Small Pointed-Soft-Tip Rocks, Low Shrubs, Mushrooms, Reeds, Fallen Leaves!)
@@ -1651,10 +2444,37 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         }
     }
 
-    // 8 Crafted Comic Roadside Lantern Posts — fully instanced (12 draw calls total instead of 96!)
+    // Scattered fallen courtyard leaves across BOTH Blue & Red base plazas (0 extra draw calls!)
+    for (const s of [-1, 1]) {
+        const bx = s * 112, bz = -s * 112;
+        for (let k = 0; k < 28; k++) {
+            const ang = (k / 28) * Math.PI * 2 + rng() * 0.35;
+            const rad = 7.5 + rng() * 17.0;
+            const lx = bx + Math.cos(ang) * rad;
+            const lz = bz + Math.sin(ang) * rad;
+            if (Math.hypot(lx - s * 132, lz + s * 132) < 11.4) continue;
+            placements.fallenLeaves.push({ x: lx, z: lz, sc: 0.72 + rng() * 0.58, rot: rng() * Math.PI * 2 });
+        }
+    }
+
+    // Crafted Comic Roadside + Base Plaza Lantern Posts — fully instanced (0 extra draw calls for 12 base lamps!)
     const lanternPosts = [
         [-16.5, 5.5], [-5.5, 16.5], [16.5, -5.5], [5.5, -16.5],
-        [-38, 86], [-86, 38], [38, -86], [86, -38]
+        [-38, 86], [-86, 38], [38, -86], [86, -38],
+        // Blue Base Plaza gateway & promenade lamp posts (curved lantern arm facing into plaza!)
+        [-131, 116, Math.atan2(19, -4)],
+        [-116, 131, Math.atan2(4, -19)],
+        [-127, 102, Math.atan2(15, 10)],
+        [-102, 127, Math.atan2(-10, -15)],
+        [-97.5, 90.5,  Math.atan2(-11, 17)],
+        [-90.5, 97.5,  Math.atan2(-17, 11)],
+        // Red Base Plaza mirrored gateway & promenade lamp posts
+        [131, -116, Math.atan2(-19, 4)],
+        [116, -131, Math.atan2(-4, 19)],
+        [127, -102, Math.atan2(-15, -10)],
+        [102, -127, Math.atan2(10, 15)],
+        [97.5, -90.5,  Math.atan2(11, -17)],
+        [90.5, -97.5,  Math.atan2(17, -11)]
     ];
     const lpPoleGeo = makeCurvedBranchGeo(3.25, 0.22, 0.14);
     const lpArmGeo = makeCurvedBranchGeo(1.18, 0.10, 0.075);
@@ -1669,9 +2489,11 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
         _lpSub.position.set(...pos); _lpSub.rotation.set(...rot); _lpSub.updateMatrix();
         arr.push(new THREE.Matrix4().multiplyMatrices(_lpRoot.matrix, _lpSub.matrix));
     };
-    for (const [lx, lz] of lanternPosts) {
+    for (const lp of lanternPosts) {
+        const lx = lp[0], lz = lp[1];
+        const yaw = lp.length >= 3 ? lp[2] : Math.atan2(-lx, -lz);
         _lpRoot.position.set(lx, 0, lz);
-        _lpRoot.rotation.set(0, Math.atan2(-lx, -lz), 0);
+        _lpRoot.rotation.set(0, yaw, 0);
         _lpRoot.updateMatrix();
         pushLp(lpBaseM, [0, 0.22, 0]);
         pushLp(lpPoleM, [0, 1.80, 0]);
@@ -1860,6 +2682,195 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     if (placements.fallenLeaves.length) {
         fillInst(makeInstancedPair(fallenLeafGeo, 0xff9e2c, placements.fallenLeaves.length, 1.0, { noOutline: true, castShadow: false }), placements.fallenLeaves, 0.04, 1.0, 1.0);
     }
+
+    // 5g. Rich Storybook Comic Base Plazas (BOTH Blue & Red — Patterned Paving Mosaic, Stepped Curbs, Edge Planters, Team Banners, Crates/Barrels, Guardian Statues, Puddle Sparkles — Fully Instanced!)
+    const plazaBlueTex = makeBasePlazaMosaicTex(0);
+    const plazaRedTex  = makeBasePlazaMosaicTex(1);
+    const crateTex     = makeCrateTex();
+    const barrelTex    = makeBarrelTex();
+    const bannerTex    = makeBannerClothTex();
+
+    // 2 circular high-res Base Plaza Patterned Paving & Team Emblem Mosaic decals (2 draw calls total!)
+    const plazaDecalGeo = new THREE.CircleGeometry(26.2, 48).rotateX(-Math.PI / 2);
+    for (const team of [0, 1]) {
+        const base = TEAM_BASES[team];
+        const decalMat = new THREE.MeshLambertMaterial({
+            map: team === 0 ? plazaBlueTex : plazaRedTex,
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -1
+        });
+        const decal = new THREE.Mesh(plazaDecalGeo, decalMat);
+        decal.position.set(base.crystal.x, 0.032, base.crystal.z);
+        decal.receiveShadow = true;
+        root.add(decal);
+    }
+
+    // Instanced Base Plaza Prop Matrices (shared across BOTH Blue & Red bases for ~20 draw calls total!)
+    const curbMats = [], planterMats = [], planterShrubMats = [], planterFlwMats = [], planterFlwCols = [];
+    const crateMats = [], barrelMats = [], statuePlinthMats = [], statueBodyMats = [], statueCols = [];
+    const bannerPoleMats = [], bannerFinMats = [], bannerClothMats = [], bannerCols = [];
+    const sparkleAnchors = [];
+
+    const _pm = new THREE.Object3D();
+    const pushM4 = (arr, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+        _pm.position.set(x, y, z);
+        _pm.rotation.set(rx, ry, rz);
+        _pm.scale.set(sx, sy, sz);
+        _pm.updateMatrix();
+        arr.push(_pm.matrix.clone());
+    };
+
+    const colBlue = new THREE.Color('#289eff');
+    const colRed  = new THREE.Color('#ff4862');
+    const colBlueStone = new THREE.Color('#a4d8ff');
+    const colRedStone  = new THREE.Color('#ffb8c2');
+    const flwPaletteBlue = [new THREE.Color('#64dcff'), new THREE.Color('#ffe448'), new THREE.Color('#ffffff')];
+    const flwPaletteRed  = [new THREE.Color('#ff6a82'), new THREE.Color('#ffe048'), new THREE.Color('#fff5e0')];
+
+    for (const team of [0, 1]) {
+        const s = team === 0 ? 1 : -1; // Blue = (+1), Red = exact 180° point-mirror (-1)
+        const bx = -112 * s, bz = 112 * s;
+        const teamBannerCol = team === 0 ? colBlue : colRed;
+        const teamStatueCol = team === 0 ? colBlueStone : colRedStone;
+        const flwPal = team === 0 ? flwPaletteBlue : flwPaletteRed;
+
+        // 1) Stepped perimeter stone curb blocks ringing the plaza rim (skipping lane & fountain openings!)
+        for (let k = 0; k < 24; k++) {
+            const a = (k / 24) * Math.PI * 2;
+            const px = bx + Math.cos(a) * 25.0;
+            const pz = bz + Math.sin(a) * 25.0;
+            // Skip openings: Mid exit, Fountain corridor, Top & Bot exits
+            if (Math.hypot(px + 94 * s, pz - 94 * s) < 10.5) continue;
+            if (Math.hypot(px + 132 * s, pz - 132 * s) < 13.8) continue;
+            if (Math.hypot(px + 116 * s, pz - 88 * s) < 7.5) continue;
+            if (Math.hypot(px + 88 * s, pz - 116 * s) < 7.5) continue;
+            pushM4(curbMats, px, 0.22, pz, 0, -a + Math.PI / 2, 0, 1.0, 1.0, 1.0);
+        }
+        // Ceremonial twin stone steps framing the Fountain-to-Plaza promenade
+        pushM4(curbMats, -124.2 * s, 0.14, 121.2 * s, 0, Math.PI * 0.25, 0, 1.15, 0.72, 0.85);
+        pushM4(curbMats, -121.2 * s, 0.14, 124.2 * s, 0, Math.PI * 0.25, 0, 1.15, 0.72, 0.85);
+
+        // 2) Carved Stone Edge Planters w/ lush flowering shrubs (8 per base, safely clear of fountain rim!)
+        const planterSpots = [
+            [-132, 114, 0.35], [-129, 111, 0.65],
+            [-114, 132, 1.22], [-111, 129, 0.92],
+            [-119, 102, 0.15], [-102, 119, 1.42],
+            [-138.5, 119.5, 0.05], [-119.5, 138.5, 1.52]
+        ];
+        planterSpots.forEach(([x0, z0, rot], idx) => {
+            const px = x0 * s, pz = z0 * s;
+            const ry = rot + (team === 1 ? Math.PI : 0);
+            pushM4(planterMats, px, 0.0, pz, 0, ry, 0, 1.05, 0.95, 1.05);
+            pushM4(planterShrubMats, px, 1.08, pz, 0, ry + idx, 0, 0.86, 0.56, 0.64);
+            // 3 crisp colorful blossoms perched atop each planter shrub!
+            for (let b = 0; b < 3; b++) {
+                const ba = ry + (b - 1) * 1.1;
+                const ox = Math.cos(ba) * 0.52, oz = Math.sin(ba) * 0.42;
+                pushM4(planterFlwMats, px + ox, 1.48 + (b % 2) * 0.14, pz + oz, 0, ba, 0, 0.78, 0.78, 0.78);
+                planterFlwCols.push(flwPal[(idx + b) % flwPal.length]);
+            }
+        });
+
+        // 3) Team Heraldic Banners / Flagpoles (6 per base, crossbar + golden finial + billowing pennant!)
+        const bannerSpots = [
+            [-126, 113,  0.42], [-113, 126,  1.15],
+            [-135, 119, -0.30], [-119, 135,  1.88],
+            [-116,  98,  0.78], [ -98, 116,  0.78]
+        ];
+        bannerSpots.forEach(([x0, z0, rot]) => {
+            const px = x0 * s, pz = z0 * s;
+            const ry = rot + (team === 1 ? Math.PI : 0);
+            // Curved tapered timber flagpole
+            pushM4(bannerPoleMats, px, 2.25, pz, 0, ry, 0, 0.95, 1.38, 0.95);
+            // Horizontal banner crossbar mounted high on flagpole (reuses bannerPoleMats batch — 0 extra draw calls!)
+            const cx = px + Math.sin(ry) * 0.24, cz = pz + Math.cos(ry) * 0.24;
+            pushM4(bannerPoleMats, cx, 4.22, cz, 0, ry, Math.PI / 2, 0.55, 0.46, 0.55);
+            // Golden top finial orb on flagpole (reuses sparkleGeo or dedicated finial batch)
+            pushM4(bannerFinMats, px, 4.58, pz, 0, ry, 0, 1.55, 1.55, 1.55);
+            // Billowing scalloped team pennant cloth pinned neatly to crossbar!
+            pushM4(bannerClothMats, cx, 3.05, cz, 0, ry, 0, 1.0, 1.0, 1.0);
+            bannerCols.push(teamBannerCol);
+            // Stepped stone banner plinth (reuses statue plinth batch!)
+            pushM4(statuePlinthMats, px, 0.24, pz, 0, ry, 0, 0.76, 0.75, 0.76);
+        });
+
+        // 4) Wooden Supply Crates & Sculpted Iron-Banded Barrels tucked in neat courtyard nooks!
+        const crates = [
+            [-135.2, 116.8, 0.56, 0.35, 1.0], [-133.9, 115.6, 0.50, -0.18, 0.88], [-134.8, 116.3, 1.56, 0.78, 0.78],
+            [-116.8, 135.2, 0.56, 0.22, 1.0], [-115.6, 133.9, 0.50, -0.35, 0.88], [-116.3, 134.8, 1.56, 0.62, 0.78],
+            [-118.4, 106.4, 0.54, 0.45, 0.95], [-106.4, 118.4, 0.54, -0.45, 0.95]
+        ];
+        for (const [x0, z0, y0, rot, sc] of crates) {
+            pushM4(crateMats, x0 * s, y0, z0 * s, 0, rot + (team === 1 ? Math.PI : 0), 0, sc, sc, sc);
+        }
+        const barrels = [
+            [-133.3, 117.1, 0.96], [-135.7, 115.0, 0.88],
+            [-117.1, 133.3, 0.96], [-115.0, 135.7, 0.88],
+            [-117.2, 105.5, 0.92], [-119.3, 107.4, 0.86],
+            [-105.5, 117.2, 0.92], [-107.4, 119.3, 0.86]
+        ];
+        for (const [x0, z0, sc] of barrels) {
+            pushM4(barrelMats, x0 * s, 0.0, z0 * s, 0, x0 * 0.7, 0, sc, sc, sc);
+        }
+
+        // 5) Sculpted Guardian Spire Statues flanking Spawn Promenade & Mid-Lane Gateway (4 per base!)
+        const statueSpots = [
+            [-122, 110,  Math.PI * 0.25], [-110, 122,  Math.PI * 0.25],
+            [-102,  95.5, Math.PI * 0.25], [ -95.5, 102, Math.PI * 0.25]
+        ];
+        for (const [x0, z0, rot] of statueSpots) {
+            const px = x0 * s, pz = z0 * s;
+            const ry = rot + (team === 1 ? Math.PI : 0);
+            pushM4(statuePlinthMats, px, 0.34, pz, 0, ry, 0, 1.38, 1.35, 1.38);
+            pushM4(statueBodyMats,   px, 0.62, pz, 0, ry, 0, 1.02, 1.06, 1.02);
+            statueCols.push(teamStatueCol);
+        }
+
+        // 6) Sunlit Puddle Sparkle anchors matching the painted mosaic puddles!
+        const baseRot = team === 0 ? 0 : Math.PI;
+        for (const [pa, pr] of [[2.75, 15.1], [1.95, 15.8], [-0.95, 14.3], [0.52, 13.5]]) {
+            const a = pa + baseRot;
+            sparkleAnchors.push({ x: bx + Math.cos(a) * pr, z: bz + Math.sin(a) * pr, phase: a * 3.1 });
+        }
+    }
+
+    // Build all instanced Base Plaza prop meshes (castShadow = false on low props -> minimal shadow-pass cost!)
+    const curbStepGeo = makeCurbStepGeo();
+    const planterBoxGeo = makePlanterBoxGeo();
+    const crateGeo = makeCrateGeo();
+    const barrelGeo = makeBarrelGeo();
+    const guardianStatueGeo = makeGuardianStatueGeo();
+    const bannerClothGeo = makeBannerClothGeo();
+    const sparkleGeo = new THREE.OctahedronGeometry(0.24, 0);
+
+    const plazaStoneMat = new THREE.MeshToonMaterial({ color: 0xf0e4c4, map: rockTex, gradientMap: envGradMap() });
+    const crateMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: crateTex, gradientMap: envGradMap() });
+    const barrelMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: barrelTex, gradientMap: envGradMap() });
+    const statueMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: rockTex, gradientMap: envGradMap() });
+    const planterShrubMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: bushLeafTex, gradientMap: envGradMap() });
+    const planterFlwMat = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: envGradMap() });
+    const bannerClothMat = new THREE.MeshToonMaterial({ color: 0xffffff, map: bannerTex, side: THREE.DoubleSide, gradientMap: envGradMap() });
+    applyBannerWave(bannerClothMat, uTime, 0.22, 3.2);
+
+    addInstBatch(root, curbStepGeo, plazaStoneMat, curbMats, 1.08, false);
+    addInstBatch(root, planterBoxGeo, plazaStoneMat, planterMats, 1.09, false);
+    addInstBatch(root, oakCrownGeo2, planterShrubMat, planterShrubMats, 1.08, false);
+    addInstBatch(root, flowerGeo, planterFlwMat, planterFlwMats, 1.0, false, planterFlwCols);
+    addInstBatch(root, crateGeo, crateMat, crateMats, 1.09, false);
+    addInstBatch(root, barrelGeo, barrelMat, barrelMats, 1.09, false);
+    addInstBatch(root, lpBaseGeo, plazaStoneMat, statuePlinthMats, 1.09, false);
+    addInstBatch(root, guardianStatueGeo, statueMat, statueBodyMats, 1.09, true, statueCols);
+    addInstBatch(root, lpPoleGeo, railWoodMat, bannerPoleMats, 1.10, true);
+    addInstBatch(root, finialGeo, postCapMat, bannerFinMats, 1.14, false);
+    addInstBatch(root, bannerClothGeo, bannerClothMat, bannerClothMats, 1.0, false, bannerCols);
+
+    const plazaSparkleMat = new THREE.MeshBasicMaterial({ color: 0xfffce0 });
+    const plazaSparkleMesh = new THREE.InstancedMesh(sparkleGeo, plazaSparkleMat, sparkleAnchors.length);
+    plazaSparkleMesh.castShadow = false;
+    plazaSparkleMesh.receiveShadow = false;
+    root.add(plazaSparkleMesh);
 
     // 6. Lush Leafy Fern-Frond Stealth Bushes (castShadow: false — huge perf win!)
     const bushFronds = [], bushFlowers = [];
@@ -2108,6 +3119,18 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
                 r.scale.set(s, s, 1);
             });
 
+            // Twinkling sunlit puddle sparkle glints across both Base Plazas
+            for (let i = 0; i < sparkleAnchors.length; i++) {
+                const sp = sparkleAnchors[i];
+                const pulse = 0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(elapsed * 3.8 + sp.phase), 2.0);
+                dummy.position.set(sp.x, 0.24 + Math.sin(elapsed * 2.5 + sp.phase) * 0.08, sp.z);
+                dummy.rotation.set(0, elapsed * 2.2 + sp.phase, 0);
+                dummy.scale.set(pulse * 0.72, pulse * 1.45, pulse * 0.72);
+                dummy.updateMatrix();
+                plazaSparkleMesh.setMatrixAt(i, dummy.matrix);
+            }
+            plazaSparkleMesh.instanceMatrix.needsUpdate = true;
+
             for (const c of cloudShadows) {
                 c.cl.position.x += dt * c.spd;
                 if (c.cl.position.x > 165) c.cl.position.x = -165;
@@ -2200,6 +3223,13 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
             pineLeafTex.dispose();
             sakuraLeafTex.dispose();
             bushLeafTex.dispose();
+            plazaBlueTex.dispose();
+            plazaRedTex.dispose();
+            fountainBasinBlueTex.dispose();
+            fountainBasinRedTex.dispose();
+            crateTex.dispose();
+            barrelTex.dispose();
+            bannerTex.dispose();
             Object.values(campTexCache).forEach(t => t.dispose());
             root.traverse(obj => {
                 if (obj.geometry) obj.geometry.dispose();
