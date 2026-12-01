@@ -98,8 +98,8 @@ export function getCrayonTexture() {
 let _gradTex = null;
 export function getGradientMap() {
     if (_gradTex) return _gradTex;
-    // High-contrast sunny 2-tone comic cel ramp: bright warm sunlit side vs clear cool shadow side!
-    const data = new Uint8Array([118, 255]);
+    // Bright airy sunny 2-tone comic cel ramp: luminous sunlit side vs light sky-tinted shadow side (never heavy dark gray!)
+    const data = new Uint8Array([168, 255]);
     _gradTex = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
     _gradTex.magFilter = _gradTex.minFilter = THREE.NearestFilter;
     _gradTex.generateMipmaps = false;
@@ -130,22 +130,22 @@ export function makeToonMaterial(color, opts = {}) {
                 `
                 vec3 wN = normalize( vComicWorldN );
                 float sunNL = dot( wN, normalize( vec3( 0.52, 0.74, 0.42 ) ) );
-                // 1. Bright warm golden sunlight kiss on top/lit side (NEVER grayed!)
-                float sunHi = smoothstep( 0.62, 0.70, sunNL );
-                gl_FragColor.rgb += vec3( 0.13, 0.10, 0.02 ) * sunHi;
-                // 2. Cool sky-blue/indigo shadow halftone & ink hatching strictly INSIDE the shadow side!
-                float inShadow = 1.0 - smoothstep( 0.08, 0.18, sunNL );
-                float deepShadow = 1.0 - smoothstep( -0.22, -0.05, sunNL );
+                // 1. Bright warm golden sunlight kiss on top/lit side (airy & sunny, NEVER grayed!)
+                float sunHi = smoothstep( 0.56, 0.68, sunNL );
+                gl_FragColor.rgb += vec3( 0.14, 0.11, 0.03 ) * sunHi;
+                // 2. Light, airy sky-blue/periwinkle shadow halftone & ink hatching strictly INSIDE the shadow side!
+                float inShadow = 1.0 - smoothstep( 0.04, 0.16, sunNL );
+                float deepShadow = 1.0 - smoothstep( -0.26, -0.06, sunNL );
                 vec2 hUV = mat2( 0.7071, -0.7071, 0.7071, 0.7071 ) * ( gl_FragCoord.xy * 0.22 );
                 float hDot = 1.0 - smoothstep( 0.17, 0.24, length( fract( hUV ) - 0.5 ) );
                 float hatch1 = 1.0 - smoothstep( 0.0, 0.14, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.14 ) - 0.5 ) );
-                float shadeAmt = clamp( inShadow * ( 0.16 + hDot * 0.24 ) + deepShadow * hatch1 * 0.34, 0.0, 0.56 );
-                gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.56, 0.60, 0.84 ), shadeAmt );
+                float shadeAmt = clamp( inShadow * ( 0.10 + hDot * 0.20 ) + deepShadow * hatch1 * 0.26, 0.0, 0.38 );
+                gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.72, 0.78, 0.95 ), shadeAmt );
                 #include <dithering_fragment>
                 `
             );
         };
-        mat.customProgramCacheKey = () => 'comic-sun-cel-v4';
+        mat.customProgramCacheKey = () => 'comic-sun-cel-v5';
     }
     mat.userData.origCol = mat.color.getHex();
     if (isEye) mat.isEye = true;

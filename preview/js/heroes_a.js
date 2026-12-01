@@ -113,17 +113,17 @@ export const BUILDERS_A = {
         const body = new THREE.Group();
         root.add(body);
 
-        // v7 Plush Bell-Pepper Quadruped: fuller chubby cheeks & taller crown matching chili_turnaround.png
+        // v8 Directional Quadruped Silhouette: slightly elongated front-to-back (never a round blob top-down!)
         const profilePts = [
             [0.00, 0.10, 0.00, 0.00, -0.01],
-            [0.08, 0.12, 0.50, 0.53, -0.01],
-            [0.20, 0.25, 0.74, 0.76, -0.01],
-            [0.36, 0.46, 0.77, 0.79,  0.00],
-            [0.56, 0.72, 0.71, 0.73,  0.01],
-            [0.76, 0.96, 0.57, 0.59,  0.03],
-            [0.90, 1.12, 0.37, 0.39,  0.05],
-            [0.97, 1.19, 0.16, 0.16,  0.06],
-            [1.00, 1.21, 0.00, 0.00,  0.06],
+            [0.08, 0.12, 0.44, 0.58, -0.01],
+            [0.20, 0.25, 0.64, 0.84, -0.01],
+            [0.36, 0.46, 0.67, 0.88,  0.00],
+            [0.56, 0.72, 0.63, 0.82,  0.02],
+            [0.76, 0.96, 0.52, 0.66,  0.05],
+            [0.90, 1.12, 0.35, 0.44,  0.07],
+            [0.97, 1.19, 0.16, 0.18,  0.08],
+            [1.00, 1.21, 0.00, 0.00,  0.08],
         ];
 
         const bodyMat = makePaintedToonMaterial(1024, 512, (ctx, W, H) => {
@@ -275,17 +275,19 @@ export const BUILDERS_A = {
             stemGrp.add(sepal);
         }
 
-        // Two BIG widely splayed perky Chili-Mouse Ears (pointy with soft curved tip — unmistakable top-down silhouette!)
+        // Two BIG widely splayed perky Chili-Mouse Ears tilted up toward 53° camera with bright cream inner fronts (ZERO blending into red body!)
         for (const side of [-1, 1]) {
             const earGrp = new THREE.Group();
-            earGrp.position.set(side * 0.62, 1.00, 0.14);
-            earGrp.rotation.set(0.14, side * 0.26, -side * 0.72);
-            const eOuter = makeRoundedTuft(0.28, 0.58, '#e23426', 0.058);
-            eOuter.scale.set(1.0, 1.0, 0.62);
-            const eInner = makeRoundedTuft(0.18, 0.40, '#ffebd4', 0);
+            earGrp.position.set(side * 0.54, 1.00, 0.24);
+            earGrp.rotation.set(-0.24, side * 0.22, -side * 0.78);
+            const eOuter = makeRoundedTuft(0.29, 0.68, '#e83424', 0.062);
+            eOuter.scale.set(1.0, 1.0, 0.60);
+            const eInner = makeRoundedTuft(0.20, 0.48, '#fff5e2', 0);
             eInner.scale.set(1.0, 1.0, 0.46);
-            eInner.position.set(0, 0.05, 0.085);
-            earGrp.add(eOuter, eInner);
+            eInner.position.set(0, 0.06, 0.095);
+            const eTip = makeRoundedTuft(0.11, 0.20, '#ffd43b', 0.036);
+            eTip.position.set(0, 0.54, 0.0);
+            earGrp.add(eOuter, eInner, eTip);
             body.add(earGrp);
         }
 
@@ -316,56 +318,62 @@ export const BUILDERS_A = {
 
         // Bold sweeping fiery chili-pepper tail extending clearly OUTSIDE the rump silhouette (instant top-down front/back read!)
         const tailGrp = new THREE.Group();
-        tailGrp.position.set(0, 0.44, -0.68);
+        tailGrp.position.set(0, 0.46, -0.76);
         const chiliTail = makeTaperedStem([
             new THREE.Vector3(0, 0.00,  0.04),
-            new THREE.Vector3(0, 0.08, -0.28),
-            new THREE.Vector3(0, 0.28, -0.56),
-            new THREE.Vector3(0, 0.58, -0.62),
-            new THREE.Vector3(0, 0.80, -0.44),
+            new THREE.Vector3(0, 0.10, -0.32),
+            new THREE.Vector3(0, 0.34, -0.64),
+            new THREE.Vector3(0, 0.68, -0.70),
+            new THREE.Vector3(0, 0.90, -0.50),
         ], {
-            rStart: 0.145,
-            rEnd: 0.055,
+            rStart: 0.155,
+            rEnd: 0.062,
             color: '#ff6c1e',
-            outline: 0.052,
+            outline: 0.056,
         });
-        const tailTip = makeRoundedTuft(0.18, 0.36, '#ffe442', 0.046);
-        tailTip.position.set(0, 0.74, -0.46);
-        tailTip.rotation.x = 0.58;
+        const tailTip = makeRoundedTuft(0.21, 0.42, '#ffe844', 0.050);
+        tailTip.position.set(0, 0.82, -0.52);
+        tailTip.rotation.x = 0.56;
         tailGrp.add(chiliTail, tailTip);
         body.add(tailGrp);
 
-        // Crisp black-inked emerald comic button eyes + cute snout nose raised for clear 53° top-down face readability!
+        // Crisp protruding cream snout/muzzle + black button nose + high top-down comic eyes (unmistakable cute face from 53° camera!)
+        const muzzleMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), makeToonMaterial('#fff8ea'));
+        muzzleMesh.scale.set(1.38, 0.88, 0.96);
+        muzzleMesh.position.set(0, 0.62, 0.78);
+        muzzleMesh.castShadow = true;
+        addOutline(muzzleMesh, 0.048);
+
         const drawChiliEye = (ctx, w, h) => {
             const cx = w * 0.5, cy = h * 0.5;
             drawOval(ctx, cx, cy, w * 0.48, h * 0.48, '#0b0a0d');
-            drawOval(ctx, cx, cy, w * 0.41, h * 0.41, '#22b26e');
+            drawOval(ctx, cx, cy, w * 0.41, h * 0.41, '#22b870');
             drawOval(ctx, cx, cy, w * 0.19, h * 0.19, '#121018');
             drawOval(ctx, cx - w * 0.12, cy - h * 0.12, w * 0.12, h * 0.12, '#ffffff');
             drawOval(ctx, cx + w * 0.10, cy + h * 0.10, w * 0.06, h * 0.06, '#fff8dc');
         };
         const eyeL = createCurvedEye({
             body: sculpted,
-            phi: -0.44,
-            v: 0.655,
-            rx: 0.185,
-            ry: 0.188,
-            lift: 0.020,
+            phi: -0.42,
+            v: 0.675,
+            rx: 0.195,
+            ry: 0.195,
+            lift: 0.022,
             drawFn: drawChiliEye,
         });
         const eyeR = createCurvedEye({
             body: sculpted,
-            phi: 0.44,
-            v: 0.655,
-            rx: 0.185,
-            ry: 0.188,
-            lift: 0.020,
+            phi: 0.42,
+            v: 0.675,
+            rx: 0.195,
+            ry: 0.195,
+            lift: 0.022,
             drawFn: drawChiliEye,
         });
-        const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), makeToonMaterial('#2a1822'));
-        noseMesh.scale.set(1.25, 0.88, 0.85);
-        noseMesh.position.set(0, 0.72, 0.73);
-        body.add(eyeL, eyeR, noseMesh);
+        const noseMesh = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), makeToonMaterial('#181018'));
+        noseMesh.scale.set(1.30, 0.88, 0.90);
+        noseMesh.position.set(0, 0.72, 0.98);
+        body.add(muzzleMesh, eyeL, eyeR, noseMesh);
 
         // 4 adorable chubby stubby quadruped paws: [FL, FR, BL, BR]
         const hipY = 0.19;

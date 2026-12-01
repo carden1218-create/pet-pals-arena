@@ -197,10 +197,13 @@ class App {
                         float gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
                         float gy = -tl - 2.0 * tc - tr + bl + 2.0 * bc + br;
                         float edge = smoothstep(0.48, 0.84, sqrt(gx * gx + gy * gy));
-                        // Clean vivid sunny cartoon-comic balance (calm large areas, vivid focal points — ZERO black diagonal speed-line stripes!)
+                        // Bright, sunny, airy comic tone lift (lifted shadows, high clean saturation, soft highlight rolloff — NOT glaring or washed out!)
+                        col = pow(max(col, vec3(0.0)), vec3(0.92)) * 1.06;
                         float l = luma(col);
-                        col = mix(vec3(l), col, 1.10);
-                        col *= vec3(1.02, 1.01, 0.97);
+                        col = mix(vec3(l), col, 1.13);
+                        col *= vec3(1.015, 1.012, 0.99);
+                        // Gentle top shoulder so bright highlights stay comfortable & never blow out
+                        col = col - max(col - vec3(0.92), vec3(0.0)) * 0.28;
                         col = mix(col, vec3(0.05, 0.04, 0.08), edge * 0.18);
 
                         gl_FragColor = vec4(col, src.a);

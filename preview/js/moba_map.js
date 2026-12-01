@@ -153,13 +153,13 @@ function makeRoadCobbleTex() {
     const ctx = c.getContext('2d');
     const rng = mulberry32(9103);
 
-    // Warm sunlit mortar bed underneath cobblestones
-    ctx.fillStyle = '#6c5238';
+    // Warm sunlit mortar bed underneath cobblestones (bright airy sandstone-cream!)
+    ctx.fillStyle = '#8e7454';
     ctx.fillRect(0, 0, 512, 512);
 
     const rows = 8;
     const rh = 512 / rows;
-    const stoneTones = ['#ebd498', '#e0c684', '#f2e0ae', '#d6b874', '#e8ce90'];
+    const stoneTones = ['#f8ebc2', '#f0dfb2', '#fcf3d6', '#e8d4a0', '#f5e5ba'];
 
     for (let r = 0; r < rows; r++) {
         const cols = (r % 2 === 0) ? 4 : 5;
@@ -185,12 +185,12 @@ function makeRoadCobbleTex() {
             ctx.roundRect(sx + pad + 4, sy + pad + 3, w - 10, 8, 4);
             ctx.fill();
 
-            // Comic shadow band + diagonal ink hatch ticks on lower-right corner
-            ctx.fillStyle = 'rgba(84, 62, 42, 0.22)';
+            // Light warm comic shadow bevel + subtle ink hatch ticks on lower-right corner
+            ctx.fillStyle = 'rgba(130, 102, 72, 0.15)';
             ctx.beginPath();
             ctx.roundRect(sx + pad + 4, sy + pad + h - 13, w - 8, 9, 4);
             ctx.fill();
-            ctx.strokeStyle = 'rgba(18, 14, 22, 0.40)';
+            ctx.strokeStyle = 'rgba(24, 20, 30, 0.30)';
             ctx.lineWidth = 2.0;
             for (let k = 0; k < 3; k++) {
                 ctx.beginPath();
@@ -248,7 +248,7 @@ function makeDirtPathTex() {
     const ctx = c.getContext('2d');
     const rng = mulberry32(6143);
 
-    ctx.fillStyle = '#e4bc72';
+    ctx.fillStyle = '#f2d69c';
     ctx.fillRect(0, 0, 512, 512);
 
     const drawWrap = (x, y, fn) => {
@@ -257,11 +257,11 @@ function makeDirtPathTex() {
         }
     };
 
-    // Warm packed-earth tonal stepping patches
+    // Warm sunlit packed-earth tonal stepping patches
     for (let i = 0; i < 48; i++) {
         const px = rng() * 512, py = rng() * 512, rx = 18 + rng() * 34, ry = 12 + rng() * 22;
         drawWrap(px, py, (x, y) => {
-            ctx.fillStyle = i % 2 ? 'rgba(244, 224, 180, 0.34)' : 'rgba(138, 96, 52, 0.24)';
+            ctx.fillStyle = i % 2 ? 'rgba(255, 242, 208, 0.40)' : 'rgba(176, 134, 82, 0.18)';
             ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rng() * 3, 0, Math.PI * 2); ctx.fill();
         });
     }
@@ -743,13 +743,13 @@ function makeBridgeDeckTex() {
     c.width = 1024; c.height = 512;
     const ctx = c.getContext('2d');
     const rng = mulberry32(3197);
-    ctx.fillStyle = '#c88c48';
+    ctx.fillStyle = '#e0aa64';
     ctx.fillRect(0, 0, 1024, 512);
     const planks = 18;
     const pw = 1024 / planks;
     for (let i = 0; i < planks; i++) {
         const x = i * pw;
-        ctx.fillStyle = ['#d69a54', '#bc7c3c', '#ce904c', '#b47434'][i % 4];
+        ctx.fillStyle = ['#ecb874', '#d89e5a', '#e6b06c', '#d09652'][i % 4];
         ctx.fillRect(x + 2, 42, pw - 4, 428);
         // Sunlit worn foot-traffic center highlight + darker plank edges
         ctx.fillStyle = 'rgba(255, 236, 182, 0.28)';
@@ -820,18 +820,18 @@ function buildBakedGroundTexture(modeId) {
     const toPx = (v) => ((v + MOBA_HALF) / MOBA_SIZE) * S;
     const toLen = (v) => (v / MOBA_SIZE) * S;
 
-    // 1. Natural High-Saturation Sunlit Grass Greens + Warm Earth (calm rich natural valley — ZERO ugly flat pink/cyan/orange sheets!)
-    ctx.fillStyle = '#52a036'; ctx.fillRect(0, S / 2, S / 2, S / 2);       // Sunlit Orchard Meadow (SW)
-    ctx.fillStyle = '#4a944a'; ctx.fillRect(0, 0, S / 2, S / 2);           // Crisp Highland Pine Meadow (NW)
-    ctx.fillStyle = '#4e9c3c'; ctx.fillRect(S / 2, 0, S / 2, S / 2);       // Spring Sakura Grass Meadow (NE — lush green meadow under cherry trees!)
-    ctx.fillStyle = '#5e9634'; ctx.fillRect(S / 2, S / 2, S / 2, S / 2);   // Sunlit Golden-Earth Meadow (SE)
+    // 1. Bright, Sunny, Airy Natural Grass Greens + Warm Earth (vivid yet calm & comfortable — NEVER dark or flat pink!)
+    ctx.fillStyle = '#6cc648'; ctx.fillRect(0, S / 2, S / 2, S / 2);       // Bright Sunlit Orchard Meadow (SW)
+    ctx.fillStyle = '#60b85e'; ctx.fillRect(0, 0, S / 2, S / 2);           // Airy Highland Pine Meadow (NW)
+    ctx.fillStyle = '#68c04e'; ctx.fillRect(S / 2, 0, S / 2, S / 2);       // Bright Spring Sakura Meadow (NE)
+    ctx.fillStyle = '#78ba46'; ctx.fillRect(S / 2, S / 2, S / 2, S / 2);   // Warm Sunlit Meadow & Earth (SE)
 
     const rng = mulberry32(4207);
     const patches = {
-        orchard: ['#428c2c', '#68b642', '#3a7e28', '#a49056'],
-        snow:    ['#3d8242', '#5ca856', '#36723b', '#7f8f60'],
-        candy:   ['#3e8a30', '#64b246', '#489638', '#ad955c'],
-        lava:    ['#4c822c', '#74a840', '#aa864e', '#be985a']
+        orchard: ['#58b23c', '#82d858', '#52a638', '#cab476'],
+        snow:    ['#50a452', '#74cc6c', '#48964a', '#a2b682'],
+        candy:   ['#56ae42', '#7ed45e', '#60b848', '#d2bc80'],
+        lava:    ['#64a83c', '#8ecc56', '#caa66c', '#dcb87e']
     };
     for (let i = 0; i < 1650; i++) {
         const wx = (rng() - 0.5) * (MOBA_SIZE - 8);
@@ -996,8 +996,8 @@ function buildBakedGroundTexture(modeId) {
 let _envGrad = null;
 function envGradMap() {
     if (_envGrad) return _envGrad;
-    // High-contrast sunny 2-tone comic cel ramp: bright warm sunlit side vs rich cool shadow side!
-    const data = new Uint8Array([116, 255]);
+    // Bright airy sunny 2-tone comic cel ramp: luminous sunlit side vs lifted sky-tinted shadow side!
+    const data = new Uint8Array([164, 255]);
     _envGrad = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
     _envGrad.minFilter = THREE.NearestFilter;
     _envGrad.magFilter = THREE.NearestFilter;
@@ -1017,17 +1017,17 @@ const COMIC_SUN_ENV_VERT = `
 const COMIC_HALFTONE_FRAG = `
     vec3 eN = normalize( vEnvWorldN );
     float eNL = dot( eN, normalize( vec3( 0.52, 0.74, 0.42 ) ) );
-    // 1. Bright warm golden sunlight top-highlight kiss on sunlit side (NEVER grayed!)
-    float eSunHi = smoothstep( 0.58, 0.68, eNL );
-    gl_FragColor.rgb += vec3( 0.14, 0.11, 0.02 ) * eSunHi;
-    // 2. Cool sky-blue/indigo shadow halftone & subtle hatching strictly INSIDE shadow side!
-    float eShad = 1.0 - smoothstep( 0.08, 0.18, eNL );
-    float eDeep = 1.0 - smoothstep( -0.20, -0.04, eNL );
+    // 1. Bright warm golden sunlight top-highlight kiss on sunlit side (airy & sunny!)
+    float eSunHi = smoothstep( 0.54, 0.66, eNL );
+    gl_FragColor.rgb += vec3( 0.14, 0.11, 0.03 ) * eSunHi;
+    // 2. Light, airy sky-blue/periwinkle shadow halftone & subtle hatching strictly INSIDE shadow side!
+    float eShad = 1.0 - smoothstep( 0.04, 0.16, eNL );
+    float eDeep = 1.0 - smoothstep( -0.24, -0.06, eNL );
     vec2 ehUV = mat2( 0.7071, -0.7071, 0.7071, 0.7071 ) * ( gl_FragCoord.xy * 0.22 );
     float ehDot = 1.0 - smoothstep( 0.17, 0.24, length( fract( ehUV ) - 0.5 ) );
     float eHatch = 1.0 - smoothstep( 0.0, 0.14, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.14 ) - 0.5 ) );
-    float eInk = clamp( eShad * ( 0.14 + ehDot * 0.22 ) + eDeep * eHatch * 0.30, 0.0, 0.52 );
-    gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.54, 0.60, 0.84 ), eInk );
+    float eInk = clamp( eShad * ( 0.09 + ehDot * 0.18 ) + eDeep * eHatch * 0.24, 0.0, 0.36 );
+    gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.72, 0.79, 0.95 ), eInk );
     #include <dithering_fragment>
 `;
 
@@ -1067,11 +1067,11 @@ function makeFlowingWaterMaterial(timeUniform) {
     return new THREE.ShaderMaterial({
         uniforms: {
             uTime: timeUniform,
-            uDeepCol:  { value: new THREE.Color('#0e88de') },
-            uMidCol:   { value: new THREE.Color('#26c4f6') },
-            uShoreCol: { value: new THREE.Color('#8af4ff') },
+            uDeepCol:  { value: new THREE.Color('#24a8f2') },
+            uMidCol:   { value: new THREE.Color('#4edaff') },
+            uShoreCol: { value: new THREE.Color('#b2f8ff') },
             uFoamCol:  { value: new THREE.Color('#ffffff') },
-            uSunCol:   { value: new THREE.Color('#fff472') }
+            uSunCol:   { value: new THREE.Color('#fff99c') }
         },
         vertexShader: `
             varying vec2 vUv;
@@ -1170,14 +1170,14 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
 
     const uTime = { value: 0 };
 
-    // Bright Sun-Drenched Cerulean Sky (clear sunny day — ZERO overcast grey!)
-    scene.background = new THREE.Color('#64c6ff');
-    scene.fog = new THREE.Fog('#8cd8ff', 280, 640);
+    // Bright Airy Sunlit Sky (fresh sunny morning cartoon sky!)
+    scene.background = new THREE.Color('#86daff');
+    scene.fog = new THREE.Fog('#b0e8ff', 290, 680);
 
-    // STRONG WARM GOLDEN SUN KEY LIGHT + COOL BLUE SKY FILL + CRISP 2048x2048 CAST SHADOWS!
-    const hemi = new THREE.HemisphereLight(0x7acaff, 0x3b7236, 0.48);
+    // BRIGHT WARM GOLDEN SUN KEY LIGHT + AIRY SKY/MEADOW BOUNCE FILL + LIGHTER CRISP 2048x2048 CAST SHADOWS!
+    const hemi = new THREE.HemisphereLight(0xa4e2ff, 0x7ac062, 0.92);
     root.add(hemi);
-    const dir = new THREE.DirectionalLight(0xfff0b8, 2.30);
+    const dir = new THREE.DirectionalLight(0xfff5cc, 2.48);
     dir.position.set(34, 48, 26);
     dir.castShadow = true;
     dir.shadow.mapSize.set(2048, 2048);
@@ -1190,9 +1190,9 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     root.add(dir);
     root.add(dir.target);
 
-    // Subtle cool sky back-rim only (never washes out the dramatic sunlit-vs-shadow split!)
-    const rim = new THREE.DirectionalLight(0x88dcff, 0.16);
-    rim.position.set(-28, 22, -32);
+    // Gentle airy cool-blue sky back-rim to keep shadow sides luminous & sky-tinted (never heavy dark gray!)
+    const rim = new THREE.DirectionalLight(0xa6e8ff, 0.28);
+    rim.position.set(-28, 24, -32);
     root.add(rim);
 
     // 1. Chunked 10x10 Terrain Grid + RAZOR-SHARP Tri-Surface Comic Terrain Shader (75 px/u Inked Cobblestones + Inked Dirt Paths + Inked Grass!)
@@ -1226,11 +1226,11 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
             vec3 grassCol = diffuseColor.rgb * mix(vec3(1.0), gDet * 1.15, 0.72);
             vec3 dirtCol = mix(diffuseColor.rgb, dTrl, 0.86);
             vec3 roadCol = mix(diffuseColor.rgb, rCob, 0.92);
-            // Crisp comic edge-hatching band along lane & dirt-path borders!
+            // Crisp light comic edge-hatching band along lane & dirt-path borders (no dark muddy borders!)
             float edgeBand = (isRoad * (1.0 - isRoad) + isDirt * (1.0 - isDirt)) * 4.0;
             float edgeHatch = 1.0 - smoothstep(0.0, 0.22, abs(fract((gl_FragCoord.x + gl_FragCoord.y) * 0.16) - 0.5));
             diffuseColor.rgb = grassCol * isGrass + dirtCol * isDirt + roadCol * isRoad;
-            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.45, 0.42, 0.54), clamp(edgeBand * edgeHatch * 0.55, 0.0, 0.55));`
+            diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.68, 0.80), clamp(edgeBand * edgeHatch * 0.38, 0.0, 0.38));`
         );
     };
 
@@ -1257,13 +1257,13 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
 
     // 1b. CRISP 512px Dedicated Stone Clearing & Tribal Rune Pad Meshes at EVERY Jungle Camp & River Pit (ZERO blurry outlines!)
     const campStyles = {
-        red:    { fill: '#d89b72', ring: '#c6482e', accent: '#e8c456' },
-        blue:   { fill: '#7ebce2', ring: '#2b7cc4', accent: '#c2ecfc' },
-        wolf:   { fill: '#a896d0', ring: '#6444b4', accent: '#eae2f8' },
-        golem:  { fill: '#9eb884', ring: '#428438', accent: '#e8c456' },
-        raptor: { fill: '#dfb278', ring: '#cf6828', accent: '#f0cc58' },
-        crab:   { fill: '#e0c884', ring: '#c87e28', accent: '#f8ecc0' },
-        epic:   { fill: '#52b4d8', ring: '#e8be42', accent: '#ffffff' }
+        red:    { fill: '#e8b690', ring: '#d8563a', accent: '#f4d668' },
+        blue:   { fill: '#9ad0f0', ring: '#3890dc', accent: '#daf4ff' },
+        wolf:   { fill: '#bfb0e2', ring: '#7858c8', accent: '#f4eeff' },
+        golem:  { fill: '#b6d09c', ring: '#529c46', accent: '#f4d668' },
+        raptor: { fill: '#ecc892', ring: '#dc7834', accent: '#f8dc6e' },
+        crab:   { fill: '#eedca0', ring: '#d69038', accent: '#fff4d0' },
+        epic:   { fill: '#70cce8', ring: '#f0ca50', accent: '#ffffff' }
     };
     const campTexCache = {};
     const campPlaneGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -1295,7 +1295,7 @@ export function createMobaMap(scene, renderer, modeId = 'moba5v5') {
     bridgeGrp.rotation.y = Math.PI / 4;
     const underShad = new THREE.Mesh(
         new THREE.PlaneGeometry(30.5, 18.2),
-        new THREE.MeshBasicMaterial({ color: 0x0a1c30, transparent: true, opacity: 0.42, depthWrite: false })
+        new THREE.MeshBasicMaterial({ color: 0x164468, transparent: true, opacity: 0.24, depthWrite: false })
     );
     underShad.rotation.x = -Math.PI / 2;
     underShad.position.y = 0.06;
