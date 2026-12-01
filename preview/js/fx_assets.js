@@ -65,8 +65,8 @@ export class FXAssets {
     }
 
     _buildToonRamp() {
-        const data = new Uint8Array([115, 190, 255]);
-        const g = new THREE.DataTexture(data, 3, 1, THREE.RedFormat);
+        const data = new Uint8Array([138, 255]);
+        const g = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
         g.minFilter = THREE.NearestFilter;
         g.magFilter = THREE.NearestFilter;
         g.generateMipmaps = false;
@@ -587,38 +587,160 @@ export class FXAssets {
         return geo;
     }
 
-    // --- Procedural Crayon Starburst Texture (cached by palette) ---
+    // --- Iconic Printed-Comic Jagged Starburst Explosion Texture (matching ref/clang/f_2.jpg & f_10.5.jpg!) ---
     getStarburstTexture(outerHex, midHex, coreHex) {
-        const key = `${outerHex}|${midHex}|${coreHex}`;
+        const key = `C2|${outerHex}|${midHex}|${coreHex}`;
         if (this.starburstCache.has(key)) return this.starburstCache.get(key);
-        const c = makeCanvas(256, 256);
+        const c = makeCanvas(512, 512);
         const ctx = c.getContext('2d');
-        const drawSpiky = (spikes, rOut, rIn, rot, fill, stroke, lw, seed) => {
+        const cx = 256, cy = 256;
+
+        // 1. Radiating flat comic sunburst accent wedges (yellow/red/cream with black ink borders!)
+        const randR = makeRand(707);
+        for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2 + 0.25 + randR() * 0.25;
+            const spread = 0.08 + randR() * 0.05;
+            const rLen = 225 + randR() * 24;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(a - spread) * rLen, cy + Math.sin(a - spread) * rLen);
+            ctx.lineTo(cx + Math.cos(a + spread) * rLen, cy + Math.sin(a + spread) * rLen);
+            ctx.closePath();
+            ctx.fillStyle = i % 3 === 0 ? '#ffd633' : (i % 3 === 1 ? '#e64a38' : '#faf3dc');
+            ctx.fill();
+            ctx.strokeStyle = '#0b0a0d';
+            ctx.lineWidth = 7;
+            ctx.lineJoin = 'miter';
+            ctx.stroke();
+        }
+
+        const drawSpiky = (spikes, rOut, rIn, rot, fill, stroke, lw, seed, halftone = false) => {
             const rand = makeRand(seed);
+            ctx.save();
             ctx.beginPath();
             for (let i = 0; i < spikes * 2; i++) {
                 const a = rot + (i / (spikes * 2)) * Math.PI * 2;
-                const jitter = 0.86 + rand() * 0.28;
+                const jitter = 0.80 + rand() * 0.36;
                 const rad = (i % 2 === 0 ? rOut : rIn) * jitter;
-                const px = 128 + Math.cos(a) * rad;
-                const py = 128 + Math.sin(a) * rad;
+                const px = cx + Math.cos(a) * rad;
+                const py = cy + Math.sin(a) * rad;
                 if (i === 0) ctx.moveTo(px, py);
                 else ctx.lineTo(px, py);
             }
             ctx.closePath();
             ctx.fillStyle = fill;
             ctx.fill();
+            if (halftone) {
+                ctx.save();
+                ctx.clip();
+                ctx.fillStyle = 'rgba(218, 66, 38, 0.36)';
+                for (let hx = 24; hx < 490; hx += 18) {
+                    for (let hy = 24; hy < 490; hy += 18) {
+                        const d = Math.hypot(hx - cx, hy - cy);
+                        if (d > 82 && d < 210) {
+                            ctx.beginPath(); ctx.arc(hx, hy, 4.2, 0, Math.PI * 2); ctx.fill();
+                        }
+                    }
+                }
+                ctx.restore();
+            }
             if (stroke) {
                 ctx.strokeStyle = stroke;
                 ctx.lineWidth = lw;
-                ctx.lineJoin = 'round';
+                ctx.lineJoin = 'miter';
                 ctx.stroke();
             }
+            ctx.restore();
         };
-        drawSpiky(11, 114, 48, 0.1, outerHex, '#2a1f36', 9, 101);
-        crayonStrokeOverlay(ctx, 0, 0, 256, 256, 202, 0.18, 70);
-        drawSpiky(9, 86, 34, 0.35, midHex, '#2a1f36', 5, 303);
-        drawSpiky(7, 50, 20, 0.7, coreHex, null, 0, 404);
+
+        // Bold vivid fire-gold outer jagged burst + pure-black comic border + subtle Ben-Day dots (OUR fire colors in comic style!)
+        drawSpiky(12, 224, 96, 0.12, '#ffbe28', '#0b0a0d', 14, 101, true);
+        // Blazing vivid orange-red mid jagged spikes + pure-black outline
+        drawSpiky(10, 162, 68, 0.38, outerHex || '#ff4e14', '#0b0a0d', 10, 303, false);
+        // Clean crisp white-gold inner comic flash core
+        drawSpiky(8, 98, 42, 0.65, coreHex || '#fff8e0', '#0b0a0d', 6, 404, false);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        this.starburstCache.set(key, tex);
+        return tex;
+    }
+
+    // --- Iconic Flat Stylized Comic Smoke Puff (Dark charcoal w/ vivid red/coral rim & Ben-Day dots — ref/clang/f_2.jpg!) ---
+    getComicSmokeTexture(rimHex = '#e64a38') {
+        const key = `SMOKE|${rimHex}`;
+        if (this.starburstCache.has(key)) return this.starburstCache.get(key);
+        const c = makeCanvas(256, 256);
+        const ctx = c.getContext('2d');
+        const puffs = [
+            [128, 128, 72], [84, 146, 52], [174, 142, 54], [108, 86, 48], [160, 96, 46]
+        ];
+        // Thick pure-black outer silhouette
+        ctx.fillStyle = '#0b0a0d';
+        for (const [x, y, r] of puffs) { ctx.beginPath(); ctx.arc(x, y, r + 10, 0, Math.PI * 2); ctx.fill(); }
+        // Vivid vermilion/coral rim glow layer offset slightly toward top-right (just like ref/clang/f_2.jpg!)
+        ctx.fillStyle = rimHex;
+        for (const [x, y, r] of puffs) { ctx.beginPath(); ctx.arc(x + 4, y - 4, r + 2, 0, Math.PI * 2); ctx.fill(); }
+        // Flat charcoal/plum comic smoke fill
+        ctx.save();
+        ctx.beginPath();
+        for (const [x, y, r] of puffs) { ctx.moveTo(x + r - 8, y); ctx.arc(x - 5, y + 5, r - 6, 0, Math.PI * 2); }
+        ctx.fillStyle = '#25202a';
+        ctx.fill();
+        ctx.clip();
+        // Subtle darker Ben-Day halftone dots inside the dark smoke cloud
+        ctx.fillStyle = 'rgba(8, 6, 12, 0.52)';
+        for (let hx = 16; hx < 248; hx += 16) {
+            for (let hy = 16; hy < 248; hy += 16) {
+                ctx.beginPath(); ctx.arc(hx + ((hy / 16) % 2) * 8, hy, 4.2, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        ctx.restore();
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        this.starburstCache.set(key, tex);
+        return tex;
+    }
+
+    // --- Crisp Comic Doodle Sprites: Swirl '@' & Pop Star (matching ref/clang/f_2.jpg & f_11.5.jpg!) ---
+    getComicDoodleTexture(kind = 'spiral') {
+        const key = `DOODLE|${kind}`;
+        if (this.starburstCache.has(key)) return this.starburstCache.get(key);
+        const c = makeCanvas(128, 128);
+        const ctx = c.getContext('2d');
+        const cx = 64, cy = 64;
+        if (kind === 'star') {
+            ctx.beginPath();
+            for (let i = 0; i < 10; i++) {
+                const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+                const r = i % 2 === 0 ? 52 : 21;
+                if (i === 0) ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+                else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fillStyle = '#ffd633';
+            ctx.fill();
+            ctx.strokeStyle = '#0b0a0d';
+            ctx.lineWidth = 9;
+            ctx.lineJoin = 'miter';
+            ctx.stroke();
+        } else {
+            ctx.lineCap = 'round';
+            const drawSpiral = (stroke, lw) => {
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = lw;
+                ctx.beginPath();
+                for (let t = 0; t < 56; t++) {
+                    const a = t * 0.25;
+                    const r = 4 + t * 0.82;
+                    const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+                    if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            };
+            drawSpiral('#0b0a0d', 15);
+            drawSpiral('#faf3dc', 7);
+        }
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
         this.starburstCache.set(key, tex);
@@ -626,12 +748,41 @@ export class FXAssets {
     }
 
     // --- Procedural Ground Decals (cached by kind) ---
-    // kinds: 'scorch', 'lava', 'ozone', 'frost', 'puddle', 'crater', 'swordSeal', 'whirlpool'
+    // kinds: 'scorch', 'lava', 'ozone', 'frost', 'puddle', 'crater', 'swordSeal', 'whirlpool', 'inksplat'
     getDecalTexture(kind) {
         if (this.decalCache.has(kind)) return this.decalCache.get(kind);
         const c = makeCanvas(256, 256);
         const ctx = c.getContext('2d');
         const rand = makeRand(kind.length * 997 + 13);
+
+        if (kind === 'inksplat') {
+            // Bold Comic Ink Debris Splatter + Vermilion/Mustard paint flecks on ground (matching ref/clang/f_10.5.jpg!)
+            ctx.fillStyle = '#0b0a0d';
+            ctx.beginPath();
+            for (let i = 0; i < 24; i++) {
+                const a = (i / 24) * Math.PI * 2;
+                const r = (i % 2 === 0 ? 52 : 28) + rand() * 32;
+                const px = 128 + Math.cos(a) * r, py = 128 + Math.sin(a) * r;
+                if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath(); ctx.fill();
+            // Radial flying ink droplets & vermilion comic streaks
+            for (let i = 0; i < 34; i++) {
+                const a = rand() * Math.PI * 2;
+                const d = 44 + rand() * 76;
+                const rx = 4 + rand() * 11, ry = 3 + rand() * 6;
+                ctx.save();
+                ctx.translate(128 + Math.cos(a) * d, 128 + Math.sin(a) * d);
+                ctx.rotate(a);
+                ctx.fillStyle = i % 5 === 0 ? '#e64a38' : (i % 7 === 0 ? '#f4c430' : '#0b0a0d');
+                ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            this.decalCache.set(kind, tex);
+            return tex;
+        }
 
         if (kind === 'scorch' || kind === 'lava') {
             const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 118);

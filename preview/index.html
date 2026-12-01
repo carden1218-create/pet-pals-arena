@@ -7,33 +7,41 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Noto+Sans+SC:wght@700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=202611291904">
+    <link rel="stylesheet" href="css/style.css?v=moba202611302119">
     <script type="importmap">
     {
         "imports": {
+            "./js/aim.js": "./js/aim.js?v=moba202611302119",
+            "./js/arena.js": "./js/arena.js?v=moba202611302119",
+            "./js/clash.js": "./js/clash.js?v=moba202611302119",
+            "./js/config.js": "./js/config.js?v=moba202611302119",
+            "./js/fx.js": "./js/fx.js?v=moba202611302119",
+            "./js/fx_assets.js": "./js/fx_assets.js?v=moba202611302119",
+            "./js/fx_blueberry.js": "./js/fx_blueberry.js?v=moba202611302119",
+            "./js/fx_chestnut.js": "./js/fx_chestnut.js?v=moba202611302119",
+            "./js/fx_chili.js": "./js/fx_chili.js?v=moba202611302119",
+            "./js/fx_coco.js": "./js/fx_coco.js?v=moba202611302119",
+            "./js/fx_lemon.js": "./js/fx_lemon.js?v=moba202611302119",
+            "./js/fx_taro.js": "./js/fx_taro.js?v=moba202611302119",
+            "./js/gear_visuals.js": "./js/gear_visuals.js?v=moba202611302119",
+            "./js/hero_kit.js": "./js/hero_kit.js?v=moba202611302119",
+            "./js/heroes_a.js": "./js/heroes_a.js?v=moba202611302119",
+            "./js/heroes_b.js": "./js/heroes_b.js?v=moba202611302119",
+            "./js/icons.js": "./js/icons.js?v=moba202611302119",
+            "./js/main.js": "./js/main.js?v=moba202611302119",
+            "./js/minimap.js": "./js/minimap.js?v=moba202611302119",
+            "./js/moba_catalog.js": "./js/moba_catalog.js?v=moba202611302119",
+            "./js/moba_entities.js": "./js/moba_entities.js?v=moba202611302119",
+            "./js/moba_layout.js": "./js/moba_layout.js?v=moba202611302119",
+            "./js/moba_map.js": "./js/moba_map.js?v=moba202611302119",
+            "./js/moba_models.js": "./js/moba_models.js?v=moba202611302119",
+            "./js/moba_sim.js": "./js/moba_sim.js?v=moba202611302119",
+            "./js/models.js": "./js/models.js?v=moba202611302119",
+            "./js/net.js": "./js/net.js?v=moba202611302119",
+            "./js/pickups.js": "./js/pickups.js?v=moba202611302119",
+            "./js/rules.js": "./js/rules.js?v=moba202611302119",
             "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-            "./js/aim.js": "./js/aim.js?v=202611291904",
-            "./js/arena.js": "./js/arena.js?v=202611291904",
-            "./js/clash.js": "./js/clash.js?v=202611291904",
-            "./js/config.js": "./js/config.js?v=202611291904",
-            "./js/fx.js": "./js/fx.js?v=202611291904",
-            "./js/fx_assets.js": "./js/fx_assets.js?v=202611291904",
-            "./js/fx_blueberry.js": "./js/fx_blueberry.js?v=202611291904",
-            "./js/fx_chestnut.js": "./js/fx_chestnut.js?v=202611291904",
-            "./js/fx_chili.js": "./js/fx_chili.js?v=202611291904",
-            "./js/fx_coco.js": "./js/fx_coco.js?v=202611291904",
-            "./js/fx_lemon.js": "./js/fx_lemon.js?v=202611291904",
-            "./js/fx_taro.js": "./js/fx_taro.js?v=202611291904",
-            "./js/hero_kit.js": "./js/hero_kit.js?v=202611291904",
-            "./js/heroes_a.js": "./js/heroes_a.js?v=202611291904",
-            "./js/heroes_b.js": "./js/heroes_b.js?v=202611291904",
-            "./js/icons.js": "./js/icons.js?v=202611291904",
-            "./js/main.js": "./js/main.js?v=202611291904",
-            "./js/models.js": "./js/models.js?v=202611291904",
-            "./js/net.js": "./js/net.js?v=202611291904",
-            "./js/pickups.js": "./js/pickups.js?v=202611291904",
-            "./js/rules.js": "./js/rules.js?v=202611291904"
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
         }
     }
     </script>
@@ -89,6 +97,10 @@
                         <div class="stat-row"><span>速度 SPD</span><div class="bar-bg"><div id="bar-spd" class="bar-fill spd"></div></div></div>
                         <div class="stat-row"><span>射程 RNG</span><div class="bar-bg"><div id="bar-rng" class="bar-fill rng"></div></div></div>
                     </div>
+                    <div id="loadout-box" class="loadout-box">
+                        <div class="loadout-head"><span>技能配装 Loadout (选3 · Pick 3, 含位移)</span><b id="loadout-count">3/3</b></div>
+                        <div id="loadout-grid" class="loadout-grid"></div>
+                    </div>
                     <div class="moves-list">
                         <div class="move-item"><span class="m-ico">⚔️</span><div class="m-info"><b id="det-atk-name">普攻 · Basic</b><p id="det-atk-desc"></p></div></div>
                         <div class="move-item"><span class="m-ico">Q</span><div class="m-info"><b id="det-q-name"></b> <small id="det-q-cd"></small><p id="det-q-desc"></p></div></div>
@@ -96,6 +108,13 @@
                         <div class="move-item"><span class="m-ico">R</span><div class="m-info"><b id="det-r-name"></b> <small id="det-r-cd"></small><p id="det-r-desc"></p></div></div>
                     </div>
                 </div>
+            </div>
+            <div class="mode-strip" id="mode-strip">
+                <button class="mode-pill selected" data-mode="duel"><b>1v1 单挑</b><span>Duel</span></button>
+                <button class="mode-pill" data-mode="moba1v1"><b>1v1 峡谷</b><span>1v1 Map</span></button>
+                <button class="mode-pill" data-mode="moba2v2"><b>2v2 峡谷</b><span>2v2 Map</span></button>
+                <button class="mode-pill" data-mode="moba3v3"><b>3v3 峡谷</b><span>3v3 Map</span></button>
+                <button class="mode-pill" data-mode="moba5v5"><b>5v5 峡谷</b><span>5v5 Map</span></button>
             </div>
             <div class="select-actions">
                 <div class="action-row">
@@ -114,14 +133,30 @@
         </div>
     </div>
 
-    <!-- Waiting Room Screen -->
+    <!-- Waiting Room / Team Lobby Screen -->
     <div id="screen-wait" class="screen hidden">
         <div class="panel wait-panel">
-            <h3>房间码 Room code</h3>
+            <h3>房间码 Room code <span id="lobby-mode-badge" class="lobby-mode-badge">1v1 单挑</span></h3>
             <div id="room-code" class="code-display">------</div>
             <div class="wait-btns">
                 <button id="btn-copy-link" class="btn btn-sky">复制链接 Link</button>
                 <button id="btn-copy-code" class="btn btn-yellow">复制号码 Code</button>
+            </div>
+            <div id="team-lobby" class="team-lobby hidden">
+                <div class="team-cols">
+                    <div class="team-col blue">
+                        <div class="team-head">蓝方 Blue <button id="btn-join-blue" class="btn-mini">换队 Join</button></div>
+                        <div id="team-slots-0" class="team-slots"></div>
+                    </div>
+                    <div class="team-col red">
+                        <div class="team-head">红方 Red <button id="btn-join-red" class="btn-mini">换队 Join</button></div>
+                        <div id="team-slots-1" class="team-slots"></div>
+                    </div>
+                </div>
+                <div class="lobby-host-row">
+                    <label class="bot-toggle"><input type="checkbox" id="chk-bot-fill" checked> 空位伙伴补位 Auto-Fill</label>
+                    <button id="btn-start-match" class="btn btn-mint">开始对局 START</button>
+                </div>
             </div>
             <p id="wait-status" class="status-text">等待好友加入… Waiting for friend...</p>
             <button id="btn-cancel" class="btn btn-pink">取消 Cancel</button>
@@ -155,11 +190,42 @@
 
         <div id="joy-base" class="joystick"><div id="joy-knob"></div></div>
 
+        <div id="aim-cancel-zone" class="aim-cancel-zone hidden">✕ 取消 Cancel</div>
+
+        <div id="levelup-tray" class="levelup-tray hidden">
+            <div class="lu-head"><span>✨ 升级强化 Level Up! (按 1/2/3 或点击)</span><b id="lu-timer">8.0s</b></div>
+            <div id="lu-cards" class="lu-cards"></div>
+        </div>
+
         <div class="action-bar">
-            <div class="skill-slot"><button id="btn-r" class="btn-skill"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">R</span></button></div>
-            <div class="skill-slot"><button id="btn-e" class="btn-skill ult"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">E</span></button></div>
-            <div class="skill-slot"><button id="btn-q" class="btn-skill"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">Q</span></button></div>
+            <div class="skill-slot moba-only"><button id="btn-flash" class="btn-skill flash-btn"><span class="ico"><svg viewBox="0 0 36 36" width="28" height="28"><path d="M21 3L8 20h9l-3 13 14-18h-9l2-12z" fill="#ffe44a" stroke="#2a1f36" stroke-width="2.8" stroke-linejoin="round"/><circle cx="28" cy="8" r="2.6" fill="#fff" stroke="#2a1f36" stroke-width="1.8"/></svg></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">D</span></button><span class="btn-label"><span class="lbl-zh">闪现</span><span class="lbl-en">Flash</span></span></div>
+            <div class="skill-slot moba-only"><button id="btn-f" class="btn-skill f-btn"><span class="ico">💨</span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">F</span><span class="lv-tag" id="lv-f">1</span></button></div>
+            <div class="skill-slot"><button id="btn-r" class="btn-skill"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">R</span><span class="lv-tag moba-only" id="lv-r">1</span></button></div>
+            <div class="skill-slot"><button id="btn-e" class="btn-skill ult"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">E</span><span id="ult-energy-txt" class="ult-energy moba-only">0%</span></button></div>
+            <div class="skill-slot"><button id="btn-q" class="btn-skill"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">Q</span><span class="lv-tag moba-only" id="lv-q">1</span></button></div>
             <div class="skill-slot"><button id="btn-atk" class="btn-skill atk"><span class="ico"></span><div class="cd-mask"></div><span class="cd-txt"></span><span class="key-hint">J</span></button></div>
+        </div>
+
+        <div id="moba-tools" class="moba-tools hidden">
+            <button id="btn-shop" class="btn-tool shop-btn">🏪 商店 Shop <kbd>B</kbd></button>
+            <button id="btn-summon" class="btn-tool summon-btn">⚡ 召唤积分 <em id="summon-pts-txt">0</em> <kbd>V</kbd></button>
+        </div>
+
+        <div id="shop-drawer" class="moba-drawer hidden">
+            <div class="drawer-head">
+                <div><b>🏪 基地装备商店 Home Shop</b> <span id="shop-zone-badge" class="zone-badge">回泉水购买 Return to Base</span></div>
+                <div><b id="shop-gold-txt">💰 350</b> <button id="btn-shop-close" class="btn-mini">✕</button></div>
+            </div>
+            <div id="shop-equipped" class="shop-equipped"></div>
+            <div id="shop-grid" class="shop-grid"></div>
+        </div>
+
+        <div id="summon-drawer" class="moba-drawer summon-drawer hidden">
+            <div class="drawer-head">
+                <div><b>⚡ 召唤积分商店 Summon Shop</b> <b id="summon-drawer-pts" class="summon-pts-pill">召唤积分 0</b></div>
+                <button id="btn-summon-close" class="btn-mini">✕</button>
+            </div>
+            <div id="summon-list" class="summon-list"></div>
         </div>
 
         <div id="clash-bar" class="clash-bar hidden" aria-live="polite">
@@ -176,6 +242,21 @@
             <div class="clash-hint">狂按攻击! MASH J / ATK!</div>
         </div>
 
+        <div id="moba-minimap-wrap" class="minimap-wrap hidden">
+            <canvas id="moba-minimap" width="256" height="256"></canvas>
+            <div class="mm-ping-row">
+                <button class="mm-ping-btn active" data-ping="attack" title="进攻 Attack">⚔️攻</button>
+                <button class="mm-ping-btn" data-ping="retreat" title="撤退 Retreat">🛡️撤</button>
+                <button class="mm-ping-btn" data-ping="omw" title="赶来 On My Way">🏃来</button>
+            </div>
+        </div>
+        <div id="moba-stat-pill" class="moba-stat-pill hidden">
+            <span id="moba-lv">Lv.1</span>
+            <span id="moba-gold">💰 300</span>
+            <span id="moba-kda">0/0</span>
+            <span id="moba-stealth" class="stealth-tag hidden">草丛隐身 STEALTH</span>
+        </div>
+        <div id="respawn-banner" class="respawn-banner hidden">复活中 Respawning...</div>
         <div id="banner" class="banner hidden">FIGHT!</div>
         <div id="net-badge" class="net-badge">--- ms</div>
         <button id="btn-menu" class="btn-menu" aria-label="Settings"></button>
@@ -200,6 +281,6 @@
     <div id="toast-area"></div>
     <div id="flash" class="flash"></div>
 
-    <script type="module" src="js/main.js?v=202611291904"></script>
+    <script type="module" src="js/main.js?v=moba202611302119"></script>
 </body>
 </html>

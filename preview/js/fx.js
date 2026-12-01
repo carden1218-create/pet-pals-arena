@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FXAssets } from './fx_assets.js';
+import { buildBiplaneBomber } from './moba_models.js';
 import { CHILI_FX } from './fx_chili.js';
 import { LEMON_FX } from './fx_lemon.js';
 import { BLUEBERRY_FX } from './fx_blueberry.js';
@@ -288,6 +289,7 @@ export class FX {
         this.flashCol = new THREE.Color('#ffffff');
         this.flashVal = 0;
         this.flashDecay = 2.4;
+        this.speedLines = 0;
 
         this._initClouds();
         this._initInstancedParticles();
@@ -337,6 +339,7 @@ export class FX {
     update(dt) {
         const clampedDt = Math.min(Math.max(dt, 0), 0.1);
         this.time += clampedDt;
+        if (this.speedLines > 0) this.speedLines = Math.max(0, this.speedLines - clampedDt * 2.4);
 
         // Run simulation-time delayed callbacks
         for (let i = this.timers.length - 1; i >= 0; i--) {
@@ -909,37 +912,125 @@ export class FX {
         return group;
     }
 
-    /** Bold crayon comic action word sprite with crisp double outline */
-    comicWord(text, pos, color = '#ffe44a', outline = '#2a1f36', scale = 1.0) {
+    /** Trigger screen-edge radial black comic speed lines on ultimates, summons & big crits! */
+    triggerSpeedLines(amount = 0.95) {
+        this.speedLines = Math.max(this.speedLines, Math.min(1.0, amount));
+    }
+
+    /** Flat stylized comic-book dark charcoal smoke clouds w/ vivid red/coral rim + doodles (ref/clang/f_2.jpg!) */
+    comicSmokePuffs(pos, opts = {}) {
+        const { count = 4, radius = 1.6, size = 2.6, life = 0.65, rimHex = '#e64a38' } = opts;
+        const tex = this.assets.getComicSmokeTexture(rimHex);
+        for (let i = 0; i < count; i++) {
+            const a = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+            const sp = new THREE.Sprite(mat);
+            sp.position.set(pos.x + Math.cos(a) * radius * 0.65, (pos.y || 0.8) + 0.5 + Math.random() * 0.7, pos.z + Math.sin(a) * radius * 0.65);
+            sp.renderOrder = 19;
+            const vx = Math.cos(a) * (1.8 + Math.random() * 1.4);
+            const vz = Math.sin(a) * (1.8 + Math.random() * 1.4);
+            const sBase = size * (0.8 + Math.random() * 0.45);
+            mat.rotation = (Math.random() - 0.5) * 0.5;
+            this.add(sp, life * (0.85 + Math.random() * 0.3), (dt, t) => {
+                const pop = t < 0.18 ? THREE.MathUtils.lerp(0.35, 1.15, t / 0.18) : THREE.MathUtils.lerp(1.15, 0.88, (t - 0.18) / 0.82);
+                sp.scale.setScalar(sBase * pop);
+                sp.position.x += vx * dt * (1 - t * 0.6);
+                sp.position.z += vz * dt * (1 - t * 0.6);
+                sp.position.y += dt * (1.1 - t * 0.6);
+                mat.opacity = t < 0.68 ? 1.0 : Math.max(0, 1 - (t - 0.68) / 0.32);
+            });
+        }
+        // Scatter 2 crisp comic doodles (spiral '@' & jagged star!) flying out
+        for (const kind of ['spiral', 'star']) {
+            const dMat = new THREE.SpriteMaterial({ map: this.assets.getComicDoodleTexture(kind), transparent: true, depthWrite: false });
+            const dsp = new THREE.Sprite(dMat);
+            const a = Math.random() * Math.PI * 2;
+            dsp.position.set(pos.x + Math.cos(a) * radius * 0.9, (pos.y || 0.9) + 1.2, pos.z + Math.sin(a) * radius * 0.9);
+            dsp.renderOrder = 21;
+            const vx = Math.cos(a) * 3.2, vz = Math.sin(a) * 3.2;
+            this.add(dsp, life * 0.9, (dt, t) => {
+                dsp.scale.setScalar(size * 0.42 * (1 - t * 0.3));
+                dsp.position.x += vx * dt;
+                dsp.position.z += vz * dt;
+                dsp.position.y += dt * 1.6;
+                dMat.rotation += dt * 4.5;
+                dMat.opacity = t < 0.7 ? 1.0 : Math.max(0, 1 - (t - 0.7) / 0.3);
+            });
+        }
+    }
+
+    /** Full Comic-Book Explosion Combo: huge jagged black-bordered starburst + flat red-rimmed charcoal smoke + ink splatter + BOOM/轰! */
+    comicExplosion(pos, opts = {}) {
+        const {
+            size = 4.8,
+            word = 'BOOM! 轰!',
+            wordColor = '#ffe048',
+            rimHex = '#e64a38',
+            speedLines = 0.85,
+            splatRadius = 3.2
+        } = opts;
+        const gnd = new THREE.Vector3(pos.x, 0.08, pos.z);
+        this.starburst(new THREE.Vector3(pos.x, Math.max(1.3, pos.y || 1.3), pos.z), {
+            colors: ['#0b0a0d', '#ff6e26', '#ffd633'],
+            size,
+            life: 0.56
+        });
+        this.comicSmokePuffs(new THREE.Vector3(pos.x, 0.85, pos.z), { count: 4, radius: size * 0.34, size: size * 0.54, life: 0.72, rimHex });
+        this.decal(gnd, { kind: 'inksplat', radius: splatRadius, life: 4.0, opacity: 0.88 });
+        if (word) this.comicWord(word, new THREE.Vector3(pos.x, 3.4, pos.z), wordColor, '#0b0a0d', 1.12);
+        if (speedLines > 0) this.triggerSpeedLines(speedLines);
+    }
+
+    /** Bold Printed-Comic Onomatopoeia Sticker ("BOOM!", "POW!", "CRIT!", "轰!") w/ Halftone Dots & White/Black Borders! */
+    comicWord(text, pos, color = '#ffd633', outline = '#0b0a0d', scale = 1.0) {
         if (!text) return;
-        const key = `W|${text}|${color}|${outline}`;
+        const inkOl = (outline === '#2a1f36' || outline === '#241733') ? '#0b0a0d' : outline;
+        const key = `CW3|${text}|${color}|${inkOl}`;
         if (!this.texCache.has(key)) {
             const canvas = document.createElement('canvas');
-            canvas.width = 512;
+            canvas.width = 768;
             canvas.height = 256;
             const ctx = canvas.getContext('2d');
-            ctx.font = '900 96px "Fredoka", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+            let fontSize = 90;
+            ctx.font = `italic 900 ${fontSize}px "Fredoka", "Noto Sans SC", "Microsoft YaHei", sans-serif`;
+            const measured = ctx.measureText(text).width;
+            if (measured > 600) {
+                fontSize = Math.max(44, Math.floor(fontSize * (600 / measured)));
+                ctx.font = `italic 900 ${fontSize}px "Fredoka", "Noto Sans SC", "Microsoft YaHei", sans-serif`;
+            }
+            ctx.save();
+            ctx.translate(384, 130);
+            ctx.transform(1, -0.07, -0.14, 1, 0, 0); // bold skewed comic-book pop-art slant!
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.lineJoin = 'round';
-            // Drop shadow
-            ctx.fillStyle = 'rgba(26,18,38,0.55)';
-            ctx.fillText(text, 264, 138);
-            // Outer thick comic ink outline
-            ctx.strokeStyle = outline;
-            ctx.lineWidth = 22;
-            ctx.strokeText(text, 256, 128);
-            // Crisp white sticker rim
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 10;
-            ctx.strokeText(text, 256, 128);
-            // Vibrant gradient fill
-            const grad = ctx.createLinearGradient(0, 74, 0, 178);
-            grad.addColorStop(0, '#ffffff');
-            grad.addColorStop(0.28, color);
-            grad.addColorStop(1, color);
+            ctx.lineJoin = 'miter';
+            // 1. Thick crisp white outer sticker backing (just like "BOOM!" / "POW!" in ref/clang/f_2.jpg!)
+            ctx.strokeStyle = '#fffcf0';
+            ctx.lineWidth = Math.max(26, Math.round(fontSize * 0.34));
+            ctx.strokeText(text, 0, 0);
+            // 2. Hard pure-black offset comic drop shadow
+            ctx.fillStyle = '#0b0a0d';
+            ctx.fillText(text, 9, 10);
+            // 3. Bold pure-black inner ink border
+            ctx.strokeStyle = inkOl;
+            ctx.lineWidth = Math.max(15, Math.round(fontSize * 0.21));
+            ctx.strokeText(text, 0, 0);
+            // 4. Flat vibrant cream-to-color comic fill with halftone dot texture overlay!
+            const grad = ctx.createLinearGradient(0, -fontSize * 0.5, 0, fontSize * 0.5);
+            grad.addColorStop(0, '#fffdf2');
+            grad.addColorStop(0.45, color);
+            grad.addColorStop(1, '#e85a24');
             ctx.fillStyle = grad;
-            ctx.fillText(text, 256, 128);
+            ctx.fillText(text, 0, 0);
+            // Overlay crisp Ben-Day halftone dots inside the filled letters!
+            ctx.globalCompositeOperation = 'source-atop';
+            ctx.fillStyle = 'rgba(180, 32, 18, 0.34)';
+            for (let hx = -320; hx < 320; hx += 12) {
+                for (let hy = -10; hy < 68; hy += 12) {
+                    ctx.beginPath(); ctx.arc(hx + ((hy / 12) % 2) * 6, hy, 2.8, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.restore();
             const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace;
             this.texCache.set(key, tex);
@@ -947,13 +1038,16 @@ export class FX {
         const mat = new THREE.SpriteMaterial({ map: this.texCache.get(key), transparent: true, depthWrite: false });
         const sprite = new THREE.Sprite(mat);
         sprite.position.copy(pos);
+        // Keep status/comic words cleanly above targets instead of obscuring minions/HP bars
+        if (sprite.position.y < 2.65) sprite.position.y += 1.05;
         sprite.renderOrder = 22;
-        mat.rotation = (Math.random() - 0.5) * 0.28;
-        this.add(sprite, 0.85, (dt, t) => {
-            const pop = t < 0.16 ? THREE.MathUtils.lerp(0.25, 1.38, t / 0.16)
-                : (t < 0.35 ? THREE.MathUtils.lerp(1.38, 1.05, (t - 0.16) / 0.19) : 1.05);
-            sprite.scale.set(3.8 * scale * pop, 1.9 * scale * pop, 1);
-            sprite.position.y += dt * (t < 0.35 ? 1.9 : 0.75);
+        const wordScale = scale * 0.82;
+        mat.rotation = (Math.random() - 0.5) * 0.14;
+        this.add(sprite, 0.88, (dt, t) => {
+            const pop = t < 0.14 ? THREE.MathUtils.lerp(0.28, 1.28, t / 0.14)
+                : (t < 0.32 ? THREE.MathUtils.lerp(1.28, 1.0, (t - 0.14) / 0.18) : 1.0);
+            sprite.scale.set(5.4 * wordScale * pop, 1.8 * wordScale * pop, 1);
+            sprite.position.y += dt * (t < 0.32 ? 1.7 : 0.65);
             mat.opacity = t < 0.68 ? 1.0 : Math.max(0, 1 - (t - 0.68) / 0.32);
         });
         return sprite;
@@ -1132,6 +1226,343 @@ export class FX {
         }
     }
 
+    /** Phase 2: Flash 闪现 sparkle burst at both origin & destination */
+    playFlash(ev) {
+        const from = new THREE.Vector3(ev.fx ?? 0, 1.0, ev.fz ?? 0);
+        const to = new THREE.Vector3(ev.tx ?? 0, 1.0, ev.tz ?? 0);
+        this.starburst(from, { colors: ['#2a1f36', '#ffe44a', '#ffffff'], size: 2.2, life: 0.30 });
+        this.emitAdd(from, { count: 22, frame: 3, color: '#fff899', colorEnd: '#ffaa28', speed: 8, up: 4, gravity: 4, size: 0.48, life: 0.45 });
+        this.starburst(to, { colors: ['#2a1f36', '#ffd82a', '#ffffff'], size: 2.8, life: 0.36 });
+        this.shockwave(new THREE.Vector3(to.x, 0.06, to.z), { color: '#ffe44a', innerColor: '#ffffff', radius: 2.6, life: 0.38, additive: true });
+        this.emitAdd(to, { count: 28, frame: 3, color: '#ffffff', colorEnd: '#ffe44a', speed: 10, up: 5, gravity: 5, size: 0.52, life: 0.52 });
+        this.comicWord('闪现 FLASH!', new THREE.Vector3(to.x, 2.9, to.z), '#ffe44a', '#2a1f36', 0.85);
+    }
+
+    /** Phase 2: Equipment purchase sparkle + bilingual item name popup */
+    playEquipBurst(ev) {
+        const pos = new THREE.Vector3(ev.x ?? 0, 1.1, ev.z ?? 0);
+        const col = ev.tier >= 3 ? '#ffd82a' : (ev.tier === 2 ? '#52d8ff' : '#74f064');
+        this.shockwave(new THREE.Vector3(pos.x, 0.06, pos.z), { color: col, innerColor: '#ffffff', radius: 2.8, life: 0.48 });
+        this.emitAdd(pos, { count: 26, frame: 3, color: '#ffffff', colorEnd: col, speed: 6.5, up: 6.0, gravity: 3, size: 0.48, life: 0.65 });
+        this.comicWord(`${ev.nameZh || '装备'}!`, new THREE.Vector3(pos.x, 3.1, pos.z), col, '#2a1f36', 0.92);
+    }
+
+    /** Phase 2: Summon Lightning Strike sky bolt & red warning */
+    playSummonStrike(ev) {
+        const ground = new THREE.Vector3(ev.x ?? 0, 0.05, ev.z ?? 0);
+        const sky = new THREE.Vector3(ev.x ?? 0, 14, ev.z ?? 0);
+        this.telegraph(ev.x ?? 0, ev.z ?? 0, ev.r || 3.4, ev.dur || 0.8, '#ff2a38');
+        this.delay(ev.dur || 0.8, () => {
+            this.bolt(sky, ground, { color: '#fff868', glowColor: '#29b6ff', width: 0.72, segments: 9, jitter: 0.8, branches: 4, life: 0.36 });
+            this.starburst(ground.clone().setY(1.2), { colors: ['#121e42', '#29b6ff', '#fff454'], size: 4.5, life: 0.45 });
+            this.shockwave(ground, { color: '#29b6ff', innerColor: '#ffffff', radius: 4.6, life: 0.52, additive: true });
+            this.emitAdd(ground.clone().setY(0.8), { count: 44, frame: 2, color: '#ffffff', colorEnd: '#29b6ff', speed: 12, up: 7, gravity: 8, size: 0.56, life: 0.55 });
+            this.decal(ground, { kind: 'ozone', radius: 3.0, life: 3.0, opacity: 0.7 });
+            this.shake(1.55, 0.22);
+            this.comicWord('雷击 STRIKE!', ground.clone().setY(3.2), '#ffe44a', '#121e42', 1.0);
+        });
+    }
+
+    /** Phase 2: 5x Gen-2 Layered Explosive FX for ALL Shared & Hero-Exclusive Summons (§10) */
+    playSummonFx(ev) {
+        const id = ev.id || '';
+        const x = ev.x ?? 0, z = ev.z ?? 0;
+        const ry = ev.ry ?? 0;
+        const r = ev.r || 4.8;
+        const warn = ev.dur || 0.85;
+        const ground = new THREE.Vector3(x, 0.06, z);
+
+        if (id === 'radish_tank') {
+            this.shockwave(ground, { color: '#f4c430', innerColor: '#ffffff', inkColor: '#0b0a0d', radius: 4.2, life: 0.55 });
+            this.comicExplosion(ground, { size: 4.0, word: '萝卜坦克 TANK!', wordColor: '#ffd633', rimHex: '#e64a38', speedLines: 0.55, splatRadius: 2.6 });
+            return;
+        }
+
+        if (id === 'missile_barrage') {
+            for (let i = 0; i < 3; i++) {
+                const a = (i / 3) * Math.PI * 2;
+                const mx = x + Math.cos(a) * 2.4, mz = z + Math.sin(a) * 2.4;
+                const del = warn + i * 0.36;
+                this.telegraph(mx, mz, 3.4, del, '#e03630');
+                this.delay(del - 0.24, () => {
+                    // Finned comic rocket ordnance (pointed warhead + body band + 4 tail fins + black ink outline!)
+                    const msl = new THREE.Group();
+                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 1.35, 10), this.toon('#f4ecd6'));
+                    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.56, 10), this.toon('#d93c30'));
+                    nose.position.y = -0.95; nose.rotation.x = Math.PI;
+                    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.22, 10), this.toon('#f4c430'));
+                    band.position.y = -0.35;
+                    this.outline(body, 0.045, '#0b0a0d');
+                    this.outline(nose, 0.045, '#0b0a0d');
+                    msl.add(body, nose, band);
+                    for (let f = 0; f < 4; f++) {
+                        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.05), this.toon('#d93c30'));
+                        fin.position.y = 0.58;
+                        fin.rotation.y = (f / 4) * Math.PI;
+                        this.outline(fin, 0.03, '#0b0a0d');
+                        msl.add(fin);
+                    }
+                    msl.position.set(mx, 12.5, mz);
+                    this.add(msl, 0.25, (dt, t) => { msl.position.y = THREE.MathUtils.lerp(12.5, 0.8, t); });
+                });
+                this.delay(del, () => {
+                    const p = new THREE.Vector3(mx, 0.08, mz);
+                    this.shockwave(p, { color: '#ff6e26', innerColor: '#fff9e6', inkColor: '#0b0a0d', radius: 4.6, life: 0.55, heightRing: true });
+                    this.comicExplosion(p, {
+                        size: 5.2,
+                        word: i === 0 ? 'BOOM! 轰!' : '',
+                        wordColor: '#ffd633',
+                        rimHex: '#e64a38',
+                        speedLines: i === 0 ? 0.85 : 0.4,
+                        splatRadius: 3.3
+                    });
+                    this.emitAdd(p.clone().setY(1.0), { count: 36, frame: 1, color: '#ffd633', colorEnd: '#e64a38', speed: 12, up: 8, gravity: 9, size: 0.62, life: 0.58 });
+                    this.shake(1.5, 0.18);
+                });
+            }
+            return;
+        }
+
+        if (id === 'carpet_bomber') {
+            // Detailed Comic Fighter-Bomber Aircraft swooping across the bombing run!
+            const builtPlane = buildBiplaneBomber();
+            const plane = builtPlane.group;
+            const prop = builtPlane.prop;
+            const bombOliveMat = this.toon('#566c44');
+            const bombTipMat = this.toon('#f4c430');
+            const bombFinMat = this.toon('#d93c30');
+
+            const flyDur = warn + 5 * 0.24 + 0.55;
+            plane.rotation.y = ry;
+            plane.scale.setScalar(1.28);
+            const sx0 = x + Math.sin(ry) * -12.0, sz0 = z + Math.cos(ry) * -12.0;
+            const sx1 = x + Math.sin(ry) * 12.0, sz1 = z + Math.cos(ry) * 12.0;
+            plane.position.set(sx0, 3.9, sz0);
+            let smokeT = 0;
+            this.add(plane, flyDur, (dt, t) => {
+                plane.position.x = THREE.MathUtils.lerp(sx0, sx1, t);
+                plane.position.z = THREE.MathUtils.lerp(sz0, sz1, t);
+                plane.position.y = 3.8 + Math.sin(t * Math.PI) * 0.45;
+                plane.rotation.z = Math.sin(t * Math.PI * 2) * 0.16;
+                prop.rotation.z += dt * 42;
+                smokeT += dt;
+                if (smokeT > 0.045) {
+                    smokeT = 0;
+                    this.emitAlpha(plane.position.clone().add(new THREE.Vector3(0, -0.1, 0)), {
+                        count: 2, frame: 0, color: '#faf3dc', colorEnd: '#c8c0b4', speed: 0.8, up: 0.35, gravity: 0, size: 0.52, sizeEnd: 1.05, life: 0.52, alpha: 0.55
+                    });
+                }
+            });
+
+            for (let i = 0; i < 5; i++) {
+                const dist = -7.0 + i * 3.5;
+                const bx = x + Math.sin(ry) * dist, bz = z + Math.cos(ry) * dist;
+                const del = warn + i * 0.24;
+                this.telegraph(bx, bz, 3.5, del, '#e03630');
+                // Dropping finned 3D comic bomb from Fighter-Bomber!
+                this.delay(Math.max(0.05, del - 0.28), () => {
+                    const bomb = new THREE.Group();
+                    const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.72, 10), bombOliveMat);
+                    const bNose = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), bombTipMat);
+                    bNose.position.y = -0.36; bNose.scale.set(1, 1.3, 1);
+                    const bFin = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.05), bombFinMat);
+                    bFin.position.y = 0.36;
+                    this.outline(bBody, 0.04, '#0b0a0d');
+                    this.outline(bNose, 0.035, '#0b0a0d');
+                    bomb.add(bBody, bNose, bFin);
+                    bomb.position.set(bx, 4.9, bz);
+                    this.add(bomb, 0.28, (dt, t) => { bomb.position.y = THREE.MathUtils.lerp(4.9, 0.45, t * t); });
+                });
+                this.delay(del, () => {
+                    const p = new THREE.Vector3(bx, 0.08, bz);
+                    this.shockwave(p, { color: '#ff6e26', innerColor: '#fff9e6', inkColor: '#0b0a0d', radius: 4.8, life: 0.52, heightRing: true });
+                    this.comicExplosion(p, {
+                        size: 5.4,
+                        word: i === 2 ? 'BOOM! 轰炸!' : (i === 0 ? 'POW!' : ''),
+                        wordColor: '#ffd633',
+                        rimHex: '#e64a38',
+                        speedLines: i === 2 ? 0.92 : 0.45,
+                        splatRadius: 3.4
+                    });
+                    this.emitAdd(p.clone().setY(1.0), { count: 34, frame: 1, color: '#ffd633', colorEnd: '#e64a38', speed: 11, up: 8, gravity: 9, size: 0.60, life: 0.58 });
+                    this.shake(1.5, 0.14);
+                });
+            }
+            return;
+        }
+
+        if (id === 'orbital_cannon') {
+            this.telegraph(x, z, r, warn, '#e03630');
+            this.delay(warn, () => {
+                const beamGrp = new THREE.Group();
+                beamGrp.position.set(x, 0, z);
+                // Pure-black comic outer ink sheath + bold cyan-sky cel beam + crisp white core!
+                const inkSheath = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.64, r * 0.70, 26, 12, 1, true),
+                    new THREE.MeshBasicMaterial({ color: '#0b0a0d', side: THREE.BackSide, transparent: true, opacity: 0.92 }));
+                inkSheath.position.y = 13;
+                const outer = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.54, r * 0.60, 26, 12, 1, true),
+                    new THREE.MeshBasicMaterial({ color: '#38c8ff', transparent: true, opacity: 0.88, side: THREE.DoubleSide, depthWrite: false }));
+                outer.position.y = 13;
+                const core = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.28, r * 0.32, 26, 10),
+                    new THREE.MeshBasicMaterial({ color: '#fffdf2', transparent: true, opacity: 0.98, depthWrite: false }));
+                core.position.y = 13;
+                // Bold horizontal comic shock-rings sliding down the orbital beam!
+                for (const ryY of [2.5, 6.5, 11.5]) {
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.72, 0.16, 6, 16), new THREE.MeshBasicMaterial({ color: '#ffd633' }));
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.y = ryY;
+                    this.outline(ring, 0.06, '#0b0a0d');
+                    beamGrp.add(ring);
+                }
+                beamGrp.add(inkSheath, outer, core);
+                this.add(beamGrp, 3.0, (dt, t) => {
+                    const pulse = 0.88 + Math.sin(t * 48) * 0.14;
+                    beamGrp.scale.set(pulse, 1, pulse);
+                    outer.material.opacity = t > 0.82 ? (1 - t) * 4 : 0.88;
+                    core.material.opacity = t > 0.82 ? (1 - t) * 5 : 0.98;
+                    inkSheath.material.opacity = t > 0.82 ? (1 - t) * 4 : 0.92;
+                });
+                this.shockwave(ground, { color: '#38c8ff', innerColor: '#fffdf2', inkColor: '#0b0a0d', radius: r * 1.48, life: 0.75, heightRing: true });
+                this.comicExplosion(ground, { size: 5.8, word: 'ZAP! 轨道炮!', wordColor: '#68e8ff', rimHex: '#38a8f0', speedLines: 0.95, splatRadius: 3.8 });
+                this.emitAdd(ground.clone().setY(1.2), { count: 64, frame: 2, color: '#ffffff', colorEnd: '#29b6ff', speed: 14, up: 10, gravity: 6, size: 0.70, life: 0.82 });
+                this.shake(1.6, 0.45);
+            });
+            return;
+        }
+
+        // --- All 6 Hero-Exclusive Summons (5x Gen-2 Spectacle!) ---
+        this.telegraph(x, z, r, warn, '#ff2a38');
+        this.delay(warn, () => {
+            this.shake(1.6, 0.32);
+            if (id === 'chili_nuke') {
+                // Giant Chili Mushroom Fire Cloud!
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.6, 6.2, 12), this.toon('#ff5a14', { emissive: '#ff3c00', emissiveIntensity: 0.7 }));
+                const cap = new THREE.Mesh(new THREE.SphereGeometry(4.2, 14, 10), this.toon('#ff3814', { emissive: '#ff9618', emissiveIntensity: 0.65 }));
+                this.outline(cap, 0.14);
+                const cloud = new THREE.Group();
+                cloud.position.set(x, 0, z);
+                stem.position.y = 3.0; cap.position.y = 6.2; cap.scale.set(1.2, 0.72, 1.2);
+                cloud.add(stem, cap);
+                this.add(cloud, 1.4, (dt, t) => {
+                    const s = t < 0.25 ? THREE.MathUtils.lerp(0.2, 1.18, t / 0.25) : 1.18 + (t - 0.25) * 0.3;
+                    cloud.scale.setScalar(s);
+                    cloud.position.y = t * 1.4;
+                });
+                this.shockwave(ground, { color: '#ff4814', innerColor: '#ffe44a', radius: r * 1.4, life: 0.75, heightRing: true });
+                this.shockwave(ground, { color: '#ffe44a', innerColor: '#ffffff', radius: r * 1.1, life: 0.55, additive: true });
+                this.emitAdd(ground.clone().setY(1.8), { count: 80, frame: 1, color: '#ffe44a', colorEnd: '#ff2808', speed: 15, up: 12, gravity: 8, size: 0.85, life: 0.88 });
+                this.decal(ground, { kind: 'scorch', radius: r * 0.9, life: 5.0, opacity: 0.82 });
+                this.comicWord('辣椒核弹 NUKE!', ground.clone().setY(4.6), '#ffe44a', '#6a0e06', 1.2);
+            } else if (id === 'lemon_thundergod') {
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    const px = x + Math.cos(a) * 2.8, pz = z + Math.sin(a) * 2.8;
+                    this.delay(i * 0.16, () => {
+                        this.bolt(new THREE.Vector3(px, 16, pz), new THREE.Vector3(px, 0.1, pz), { color: '#fff868', glowColor: '#29b6ff', width: 0.75, segments: 9, jitter: 0.9, branches: 4, life: 0.4 });
+                        this.shockwave(new THREE.Vector3(px, 0.06, pz), { color: '#ffe44a', innerColor: '#ffffff', radius: 4.0, life: 0.48, additive: true });
+                    });
+                }
+                this.emitAdd(ground.clone().setY(2.0), { count: 72, frame: 2, color: '#ffffff', colorEnd: '#ffe44a', speed: 14, up: 9, gravity: 7, size: 0.68, life: 0.78 });
+                this.comicWord('雷神风暴 STORM!', ground.clone().setY(4.4), '#ffe44a', '#121e42', 1.2);
+            } else if (id === 'blue_ice_titan') {
+                for (let i = 0; i < 8; i++) {
+                    const a = (i / 8) * Math.PI * 2;
+                    const sp = new THREE.Mesh(this.geos.icicle, this.toon('#8ceeff', { emissive: '#38c8ff', emissiveIntensity: 0.5 }));
+                    this.outline(sp, 0.08, '#102458');
+                    sp.scale.set(1.2, 2.8, 1.2);
+                    sp.position.set(x + Math.cos(a) * 3.4, 1.5, z + Math.sin(a) * 3.4);
+                    this.add(sp, 1.3, (dt, t) => { sp.scale.y = t < 0.2 ? t * 14 : 2.8 * (1 - (t - 0.2) * 0.4); });
+                }
+                this.shockwave(ground, { color: '#7ee8ff', innerColor: '#ffffff', radius: r * 1.35, life: 0.72, heightRing: true });
+                this.emitAdd(ground.clone().setY(1.4), { count: 70, frame: 4, color: '#ffffff', colorEnd: '#52c8ff', speed: 13, up: 8, gravity: 6, size: 0.72, life: 0.8 });
+                this.comicWord('冰河巨兽 GLACIAL!', ground.clone().setY(4.4), '#9eeeff', '#102458', 1.2);
+            } else if (id === 'coco_shipwreck') {
+                const hull = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, 6.2), this.toon('#8c542c'));
+                this.outline(hull, 0.12);
+                hull.position.set(x, 12, z);
+                hull.rotation.set(0.25, ry, 0.18);
+                this.add(hull, 1.35, (dt, t) => {
+                    hull.position.y = t < 0.28 ? THREE.MathUtils.lerp(12, 0.9, t / 0.28) : 0.9;
+                });
+                this.delay(0.28, () => {
+                    this.shockwave(ground, { color: '#28b4ff', innerColor: '#ffffff', radius: r * 1.4, life: 0.78, heightRing: true });
+                    this.emitAdd(ground.clone().setY(1.2), { count: 76, frame: 4, color: '#ffffff', colorEnd: '#28a8ff', speed: 14, up: 11, gravity: 10, size: 0.75, life: 0.85 });
+                });
+                this.comicWord('海盗沉船 WRECK!', ground.clone().setY(4.5), '#78ecff', '#103458', 1.2);
+            } else if (id === 'taro_meteor') {
+                const rock = new THREE.Mesh(this.geos.rock, this.toon('#ff5418', { emissive: '#ff7c18', emissiveIntensity: 0.75 }));
+                this.outline(rock, 0.14);
+                rock.scale.setScalar(2.6);
+                rock.position.set(x - 4, 15, z - 4);
+                this.add(rock, 0.45, (dt, t) => {
+                    rock.position.set(THREE.MathUtils.lerp(x - 4, x, t), THREE.MathUtils.lerp(15, 0.8, t), THREE.MathUtils.lerp(z - 4, z, t));
+                    rock.rotation.x += dt * 8;
+                });
+                this.delay(0.42, () => {
+                    this.starburst(ground.clone().setY(1.6), { colors: ['#2a1f36', '#ff5418', '#ffe44a'], size: 6.2, life: 0.6 });
+                    this.shockwave(ground, { color: '#ff6818', innerColor: '#ffe44a', radius: r * 1.45, life: 0.78, heightRing: true });
+                    this.emitAdd(ground.clone().setY(1.4), { count: 80, frame: 1, color: '#ffe44a', colorEnd: '#ff3410', speed: 15, up: 11, gravity: 10, size: 0.78, life: 0.82 });
+                    this.decal(ground, { kind: 'scorch', radius: r * 0.9, life: 5.0, opacity: 0.82 });
+                });
+                this.comicWord('陨石雨 METEOR!', ground.clone().setY(4.6), '#ff9828', '#4a1208', 1.2);
+            } else if (id === 'chest_sword_array') {
+                const bigBlade = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.5, 0.28), this.toon('#68f4ff', { emissive: '#38d8ff', emissiveIntensity: 0.75 }));
+                this.outline(bigBlade, 0.10, '#102458');
+                bigBlade.position.set(x, 16, z);
+                this.add(bigBlade, 1.4, (dt, t) => {
+                    bigBlade.position.y = t < 0.25 ? THREE.MathUtils.lerp(16, 4.0, t / 0.25) : 4.0;
+                });
+                this.delay(0.24, () => {
+                    this.starburst(ground.clone().setY(1.6), { colors: ['#102458', '#5cf2ff', '#ffe44a'], size: 6.0, life: 0.58 });
+                    this.shockwave(ground, { color: '#5cf2ff', innerColor: '#ffe44a', radius: r * 1.4, life: 0.75, additive: true, heightRing: true });
+                    this.emitAdd(ground.clone().setY(1.4), { count: 76, frame: 3, color: '#ffffff', colorEnd: '#5cf2ff', speed: 14, up: 10, gravity: 7, size: 0.72, life: 0.82 });
+                });
+                this.comicWord('天穹剑阵 SWORDS!', ground.clone().setY(4.6), '#78f4ff', '#102458', 1.2);
+            }
+        });
+    }
+
+    /** Phase 2: Explosive elemental FX for new pool skills & mobility moves */
+    playCustomSkill(ev, cPos, tPos, heroKey, colors) {
+        const sid = ev.id || '';
+        const mid = tPos.clone().setY(1.1);
+        const cMid = cPos.clone().setY(1.0);
+        const evo = ev.evolved ? 1.32 : 1.0;
+
+        if (sid.includes('rocket') || sid.includes('glide') || sid.includes('surf') || sid.includes('slam') || sid.includes('blink') || sid.includes('step')) {
+            // Signature Mobility Dash/Blink burst + trail!
+            this.starburst(cMid, { colors: ['#2a1f36', colors.main, '#ffffff'], size: 2.4 * evo, life: 0.34 });
+            this.shockwave(cPos.clone().setY(0.05), { color: colors.main, innerColor: '#ffffff', radius: 2.6 * evo, life: 0.4 });
+            this.emitAdd(cMid, { count: Math.round(30 * evo), frame: 2, color: colors.main, colorEnd: colors.mid || '#ffe44a', speed: 10, up: 4.5, gravity: 6, size: 0.52 * evo, life: 0.5 });
+            this.delay(0.24, () => {
+                const live = this.getHeroGroup?.(ev.slot)?.position?.clone() || tPos;
+                this.shockwave(live.clone().setY(0.05), { color: colors.main, innerColor: '#ffffff', radius: 3.4 * evo, life: 0.46 });
+                this.emitAdd(live.clone().setY(0.8), { count: Math.round(28 * evo), frame: 3, color: '#ffffff', colorEnd: colors.main, speed: 9, up: 5, gravity: 7, size: 0.48 * evo, life: 0.48 });
+            });
+            return;
+        }
+        if (sid.includes('shield') || sid.includes('armor') || sid.includes('parry')) {
+            this.shockwave(cPos.clone().setY(0.06), { color: colors.main, innerColor: '#ffffff', radius: 3.2 * evo, life: 0.5 });
+            this.glow(cMid, { color: colors.main, size: 4.2 * evo, life: 0.45 });
+            this.emitAdd(cMid, { count: Math.round(32 * evo), frame: 4, color: '#ffffff', colorEnd: colors.main, speed: 6, up: 4.5, gravity: 2, size: 0.55 * evo, life: 0.65 });
+            return;
+        }
+        if (sid.includes('spring')) {
+            this.shockwave(tPos.clone().setY(0.06), { color: '#48f078', innerColor: '#ffffff', radius: 3.8 * evo, life: 0.65 });
+            this.emitAdd(mid, { count: 34, frame: 3, color: '#78ff9c', colorEnd: '#52e8ff', speed: 5, up: 6.5, gravity: 2, size: 0.52, life: 0.78 });
+            return;
+        }
+        // High-impact elemental burst at target/trajectory (bombs, oil, traps, chain lightning, ice wall/snipe, boulder, iaido)
+        this.telegraph(tPos.x, tPos.z, 2.4 * evo, 0.35, colors.main);
+        this.bolt(cMid, mid, { color: colors.main, glowColor: colors.mid || '#ffffff', width: 0.28 * evo, segments: 6, jitter: 0.35, branches: 2, life: 0.28 });
+        this.delay(0.28, () => {
+            this.starburst(mid, { colors: ['#2a1f36', colors.main, '#ffffff'], size: 3.4 * evo, life: 0.42 });
+            this.shockwave(tPos.clone().setY(0.06), { color: colors.main, innerColor: '#ffffff', radius: 3.8 * evo, life: 0.48 });
+            this.emitAdd(mid, { count: Math.round(38 * evo), frame: 1, color: colors.main, colorEnd: colors.mid || '#ffe44a', speed: 10, up: 6, gravity: 7, size: 0.56 * evo, life: 0.56 });
+            this.shake(1.2, 0.14);
+        });
+    }
+
     /** M4: Body Clash continuous sparks + winner shove burst */
     playClashSpark(pos, intensity = 1.0) {
         const p = pos.clone().setY(1.05);
@@ -1278,10 +1709,12 @@ export class FX {
 
         try {
             const mod = HERO_FX[heroKey];
-            if (mod && typeof mod[ev.skill] === 'function') {
+            if (ev.skill === 'custom') {
+                this.playCustomSkill(ev, cPos, tPos, heroKey, colors);
+            } else if (mod && typeof mod[ev.skill] === 'function') {
                 mod[ev.skill](this, ctx);
             } else {
-                this.starburst(cPos.clone().add(new THREE.Vector3(0, 1, 0)), { colors: [colors.outline, colors.main, '#ffffff'], size: 2.0 });
+                this.playCustomSkill(ev, cPos, tPos, heroKey, colors);
             }
         } catch (err) {
             console.error(`FX playCast error (${heroKey}.${ev.skill}):`, err);
@@ -1395,7 +1828,10 @@ export class FX {
         }
 
         if (crit) {
-            this.shockwave(ground, { color: '#ffe44a', innerColor: '#ffffff', radius: 2.8, life: 0.42, additive: true });
+            this.shockwave(ground, { color: '#ffd633', innerColor: '#fffdf2', inkColor: '#0b0a0d', radius: 2.9, life: 0.44 });
+            this.comicSmokePuffs(pos, { count: 2, radius: 1.1, size: 1.9, life: 0.50, rimHex: '#e64a38' });
+            this.decal(ground, { kind: 'inksplat', radius: 1.65, life: 2.6, opacity: 0.72 });
+            this.triggerSpeedLines(0.68);
             this.shake(1.3, 0.12);
         } else {
             this.shake(0.65, 0.07);
@@ -1406,9 +1842,10 @@ export class FX {
         if (!isKO) {
             // Keep sky above HP bar 100% uncluttered for damage numbers; place comic words cleanly to the side on heavy crits only
             if (crit) {
-                const idx = Math.abs((ev.seed ?? Math.floor(Math.random() * 999)) | 0) % words.length;
+                const comicHits = ['POW!', 'CRIT! 暴击!', 'BOOM!', '轰!'];
+                const idx = Math.abs((ev.seed ?? Math.floor(Math.random() * 999)) | 0) % comicHits.length;
                 const side = (Math.random() < 0.5 ? -1 : 1) * 1.75;
-                this.comicWord(words[idx], new THREE.Vector3((ev.x ?? 0) + side, 1.35, ev.z ?? 0), '#ffe44a', colors.wordOl || '#2a1f36', 0.72);
+                this.comicWord(comicHits[idx], new THREE.Vector3((ev.x ?? 0) + side, 1.45, ev.z ?? 0), '#ffd633', '#0b0a0d', 0.84);
             }
             if (ev.dmg !== undefined) {
                 this.damageNumber(ev.dmg, new THREE.Vector3(ev.x ?? 0, 3.30, ev.z ?? 0), { crit, isSkill });

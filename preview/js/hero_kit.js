@@ -60,45 +60,32 @@ export function applyCrayonGrain(ctx, w, h, {
 let _crayonTex = null;
 export function getCrayonTexture() {
     if (_crayonTex) return _crayonTex;
+    // Matte printed-comic paper grain + crisp subtle Ben-Day micro-tooth (no blurry smear)
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fcfaf4';
+    ctx.fillStyle = '#fcfaf2';
     ctx.fillRect(0, 0, 256, 256);
 
-    // Seamless wrapped diagonal waxy strokes + paper speckle
     const rand = mulberry32(4242);
-    for (let i = 0; i < 420; i++) {
+    // Subtle printed paper speckling & light ink-pen hatch tooth
+    for (let i = 0; i < 180; i++) {
         const x = rand() * 256;
         const y = rand() * 256;
-        const len = 14 + rand() * 34;
-        const ang = -0.65 + (rand() - 0.5) * 0.2;
-        const dx = Math.cos(ang) * len;
-        const dy = Math.sin(ang) * len;
-        const isLight = rand() > 0.55;
-        ctx.strokeStyle = isLight
-            ? `rgba(255, 255, 250, ${(0.05 + rand() * 0.06).toFixed(3)})`
-            : `rgba(55, 36, 48, ${(0.035 + rand() * 0.045).toFixed(3)})`;
-        ctx.lineWidth = 1 + rand() * 2.2;
-        ctx.lineCap = 'round';
-        for (const ox of [-256, 0, 256]) {
-            for (const oy of [-256, 0, 256]) {
-                if (x + ox < -40 || x + ox > 296 || y + oy < -40 || y + oy > 296) continue;
-                ctx.beginPath();
-                ctx.moveTo(x + ox, y + oy);
-                ctx.lineTo(x + ox + dx, y + oy + dy);
-                ctx.stroke();
-            }
-        }
+        const len = 8 + rand() * 18;
+        const ang = -0.78 + (rand() - 0.5) * 0.14;
+        ctx.strokeStyle = rand() > 0.45 ? 'rgba(18, 16, 22, 0.032)' : 'rgba(255, 252, 240, 0.04)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        ctx.stroke();
     }
-    for (let i = 0; i < 1400; i++) {
+    for (let i = 0; i < 650; i++) {
         const x = rand() * 256;
         const y = rand() * 256;
-        const s = 0.8 + rand() * 1.4;
-        ctx.fillStyle = rand() > 0.5
-            ? 'rgba(255, 252, 242, 0.06)'
-            : 'rgba(42, 31, 54, 0.045)';
-        ctx.fillRect(x, y, s, s);
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(18, 16, 22, 0.025)' : 'rgba(255, 252, 242, 0.035)';
+        ctx.fillRect(x, y, 1.2, 1.2);
     }
 
     _crayonTex = new THREE.CanvasTexture(canvas);
@@ -111,9 +98,9 @@ export function getCrayonTexture() {
 let _gradTex = null;
 export function getGradientMap() {
     if (_gradTex) return _gradTex;
-    // Warm 4-step storybook crayon toon ramp: lush midtones & bright sunlit tops
-    const data = new Uint8Array([152, 200, 232, 255]);
-    _gradTex = new THREE.DataTexture(data, 4, 1, THREE.RedFormat);
+    // Crisp matte 2-tone comic cel ramp: comfortable bright base + calm rich shadow band (never muddy!)
+    const data = new Uint8Array([162, 255]);
+    _gradTex = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
     _gradTex.magFilter = _gradTex.minFilter = THREE.NearestFilter;
     _gradTex.generateMipmaps = false;
     _gradTex.needsUpdate = true;
@@ -128,20 +115,29 @@ export function makeToonMaterial(color, opts = {}) {
         map: rest.map !== undefined ? rest.map : (grain ? getCrayonTexture() : null),
         ...rest,
     });
-    if (rim) {
+    if (rim && !isEye) {
+        // Premium clean comic 2-tone cel + cool-tinted Ben-Day halftone & subtle hatching in shadows (ZERO grey/brown mud!)
         mat.onBeforeCompile = (shader) => {
             shader.fragmentShader = shader.fragmentShader.replace(
                 '#include <dithering_fragment>',
                 `
-                vec3 rimN = normalize( vNormal );
-                vec3 rimV = normalize( vViewPosition );
-                float rimAmt = pow( 1.0 - max( dot( rimN, rimV ), 0.0 ), 3.0 );
-                gl_FragColor.rgb += vec3( 1.0, 0.94, 0.78 ) * smoothstep( 0.25, 0.92, rimAmt ) * 0.22;
+                vec3 cN = normalize( vNormal );
+                float cNL = dot( cN, normalize( vec3( 0.42, 0.84, 0.46 ) ) );
+                float inShadow = 1.0 - smoothstep( 0.16, 0.25, cNL );
+                float deepShadow = 1.0 - smoothstep( -0.14, 0.02, cNL );
+                // Subtle rotated 45-deg Ben-Day halftone dots in shadow band (clean & refined!)
+                vec2 hUV = mat2( 0.7071, -0.7071, 0.7071, 0.7071 ) * ( gl_FragCoord.xy * 0.23 );
+                float hDot = 1.0 - smoothstep( 0.17, 0.24, length( fract( hUV ) - 0.5 ) );
+                // Crisp subtle diagonal comic hatching only in deep shadow
+                float hatch1 = 1.0 - smoothstep( 0.0, 0.14, abs( fract( ( gl_FragCoord.x + gl_FragCoord.y ) * 0.145 ) - 0.5 ) );
+                // Multiply by cool indigo-violet comic shadow tint so hues stay rich & clean (never muddy brown/grey!)
+                float tintAmt = clamp( inShadow * hDot * 0.28 + deepShadow * hatch1 * 0.36, 0.0, 0.52 );
+                gl_FragColor.rgb *= mix( vec3( 1.0 ), vec3( 0.64, 0.60, 0.78 ), tintAmt );
                 #include <dithering_fragment>
                 `
             );
         };
-        mat.customProgramCacheKey = () => 'toon-crayon-rim-v1';
+        mat.customProgramCacheKey = () => 'comic-cel-halftone-v3';
     }
     mat.userData.origCol = mat.color.getHex();
     if (isEye) mat.isEye = true;
@@ -204,19 +200,25 @@ export function buildSmoothOutlineGeometry(srcGeo) {
     return geo;
 }
 
-export function addOutline(mesh, thickness = 0.042, color = '#2a1f36', opts = {}) {
+export function addOutline(mesh, thickness = 0.048, color = '#0b0a0d', opts = {}) {
+    const inkColor = (color === '#2a1f36' || color === '#241733') ? '#0b0a0d' : color;
+    const thick = thickness * 1.15;
     const mat = new THREE.MeshBasicMaterial({
-        color,
+        color: inkColor,
         side: THREE.BackSide,
     });
     mat.userData.origCol = mat.color.getHex();
+    mat.userData.uThick = { value: thick };
     mat.isEye = true; // Prevent status tints from recoloring dark ink outlines
     mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uThick = mat.userData.uThick;
+        shader.vertexShader = 'uniform float uThick;\n' + shader.vertexShader;
         shader.vertexShader = shader.vertexShader.replace(
             '#include <begin_vertex>',
-            `vec3 transformed = position + normalize(normal) * ${thickness.toFixed(4)};`
+            'vec3 transformed = position + normalize(normal) * uThick;'
         );
     };
+    mat.customProgramCacheKey = () => 'comic-outline-v1';
     const outlineGeo = opts.smooth ? buildSmoothOutlineGeometry(mesh.geometry) : mesh.geometry;
     const outline = new THREE.Mesh(outlineGeo, mat);
     outline.castShadow = false;
@@ -225,6 +227,18 @@ export function addOutline(mesh, thickness = 0.042, color = '#2a1f36', opts = {}
     outline.matrixAutoUpdate = false;
     mesh.add(outline);
     return outline;
+}
+
+const _sharedInkEdgeMat = new THREE.LineBasicMaterial({ color: 0x0b0a0d });
+/** Adds crisp pure-black internal crease/panel comic ink lines onto any mesh */
+export function addInkEdges(mesh, thresholdDeg = 28, color = null) {
+    if (!mesh || !mesh.geometry) return null;
+    const edges = new THREE.EdgesGeometry(mesh.geometry, thresholdDeg);
+    const mat = color ? new THREE.LineBasicMaterial({ color }) : _sharedInkEdgeMat;
+    const lines = new THREE.LineSegments(edges, mat);
+    lines.raycast = () => {};
+    mesh.add(lines);
+    return lines;
 }
 
 // Smooth spline interpolation over control points [[t, rx, rz, zOff], ...]
@@ -273,8 +287,8 @@ export function createSculptedBody({
     segU = 52,
     segV = 36,
     material,
-    outlineThickness = 0.044,
-    outlineColor = '#2a1f36',
+    outlineThickness = 0.048,
+    outlineColor = '#0b0a0d',
 }) {
     function evalPoint(phi, t) {
         const s = sampleProfile(profilePts, t);

@@ -108,30 +108,31 @@ export const CHILI_FX = {
 
     q(fx, ctx) {
         // 扇形喷火 — Layered anticipation inhale -> roaring sculpted flame cone -> embers & scorched ground fan
+        // Offset forward +1.85u in front of caster so flames stay 100% BIG & explosive while Chili stays fully visible!
         const origin = ctx.casterPos.clone();
         const ry = ctx.ry;
         const fwd = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
+        const mouthOrigin = origin.clone().addScaledVector(fwd, 1.85);
 
-        // 1. Anticipation chili-heat burst at caster
-        fx.glow(origin.clone().add(new THREE.Vector3(0, 1.0, 0)), { color: '#ff5214', size: 3.8, life: 0.35 });
+        // 1. Anticipation chili-heat burst right in front of Chili (never obscures pet face!)
+        fx.glow(mouthOrigin.clone().add(new THREE.Vector3(0, 1.0, 0)), { color: '#ff5214', size: 3.8, life: 0.35 });
         fx.shockwave(origin, { color: '#ff4b1f', innerColor: '#ffe44a', radius: 2.4, life: 0.38 });
-        fx.lightPulse(origin.clone().addScaledVector(fwd, 2.5), '#ff6a18', 10, 14, 2.0);
+        fx.lightPulse(mouthOrigin.clone().addScaledVector(fwd, 2.2), '#ff6a18', 10, 14, 2.0);
         fx.shake(0.95, 0.25);
 
-        // 2. Ground scorched fan decals staggered forward
+        // 2. Ground scorched fan decals staggered forward in front of caster
         for (let i = 0; i < 4; i++) {
-            const d = 1.2 + i * 1.1;
-            const spreadW = 0.35 + i * 0.42;
+            const d = 1.0 + i * 1.1;
             for (const side of (i === 0 ? [0] : [-1, 0, 1])) {
                 const ang = ry + side * 0.34;
-                const p = new THREE.Vector3(origin.x + Math.sin(ang) * d, 0.03, origin.z + Math.cos(ang) * d);
+                const p = new THREE.Vector3(mouthOrigin.x + Math.sin(ang) * d, 0.03, mouthOrigin.z + Math.cos(ang) * d);
                 fx.decal(p, { kind: i % 2 === 0 ? 'lava' : 'scorch', radius: 1.0 + i * 0.22, life: 3.6, opacity: 0.72 });
             }
         }
 
-        // 3. Main burst: roaring 3D sculpted layered flame fan (26 flame tongues + glowing heat-wave ribbon!)
+        // 3. Main burst: roaring 3D sculpted layered flame fan (24 BIG flame tongues + glowing heat-wave ribbon!)
         const fanGroup = new THREE.Group();
-        fanGroup.position.copy(origin);
+        fanGroup.position.copy(mouthOrigin);
         fanGroup.rotation.y = ry;
 
         // Heat shimmer fan sheet on ground (correctly pointing +Z forward under the flames!)
@@ -153,7 +154,7 @@ export const CHILI_FX = {
         for (let i = 0; i < 24; i++) {
             const row = Math.floor(i / 6); // 0..3 depth rings
             const col = (i % 6) / 5 - 0.5; // -0.5..0.5 across fan
-            const dist = 1.0 + row * 1.12 + (Math.random() - 0.5) * 0.35;
+            const dist = 0.8 + row * 1.12 + (Math.random() - 0.5) * 0.35;
             const ang = col * 1.18 + (Math.random() - 0.5) * 0.14;
             const isCore = Math.abs(col) < 0.22;
             const hex = isCore ? '#ffe033' : (row < 2 ? '#ff6a1a' : '#ff2e00');
@@ -168,11 +169,11 @@ export const CHILI_FX = {
             flames.push({ mesh: f, mat, dist, ang, baseScale, phase: Math.random() * 10, delay: row * 0.055 });
         }
 
-        // Swirling heat-jet funnel shooting from Chili's mouth
+        // Swirling heat-jet funnel shooting forward in front of Chili
         const jetMat = fx.assets.makeVortexMaterial({ colorA: '#ff3b14', colorB: '#fff280', ink: '#4a1208', speed: 8.5, twist: 5.0, additive: true, opacity: 0.85 });
         const jet = new THREE.Mesh(fx.geos.funnel, jetMat);
         jet.rotation.x = Math.PI / 2;
-        jet.position.set(0, 0.9, 2.5);
+        jet.position.set(0, 0.9, 2.3);
         jet.scale.set(1.65, 4.4, 1.35);
         fanGroup.add(jet);
 
@@ -194,42 +195,44 @@ export const CHILI_FX = {
             emitAccum += dt;
             if (emitAccum > 0.045 && t < 0.85) {
                 emitAccum = 0;
-                const d = 1.2 + Math.random() * 3.4;
+                const d = 1.0 + Math.random() * 3.4;
                 const a = ry + (Math.random() - 0.5) * 1.15;
-                const wp = new THREE.Vector3(origin.x + Math.sin(a) * d, 0.5 + Math.random() * 0.9, origin.z + Math.cos(a) * d);
+                const wp = new THREE.Vector3(mouthOrigin.x + Math.sin(a) * d, 0.5 + Math.random() * 0.9, mouthOrigin.z + Math.cos(a) * d);
                 fx.emitAdd(wp, { count: 4, frame: 1, color: '#ffe44a', colorEnd: '#ff2e00', speed: 3.5, up: 4.5, gravity: -3.0, size: 0.72, sizeEnd: 0.15, life: 0.55 });
                 fx.emitAdd(wp, { count: 3, frame: 2, color: '#fff5b0', colorEnd: '#ff6a1a', speed: 6.5, up: 5.5, gravity: 5.5, size: 0.34, life: 0.65 });
                 fx.emitAlpha(wp, { count: 1, frame: 0, color: '#3d2219', colorEnd: '#1a100c', speed: 1.5, up: 3.0, gravity: -1.6, size: 0.65, sizeEnd: 1.4, life: 0.85, alpha: 0.42 });
             }
         });
 
-        fx.comicWord('BURN!', origin.clone().addScaledVector(fwd, 2.2).add(new THREE.Vector3(0, 2.3, 0)), '#ffe44a', '#6b1808', 1.15);
+        fx.comicWord('BURN!', mouthOrigin.clone().addScaledVector(fwd, 2.2).add(new THREE.Vector3(0, 2.5, 0)), '#ffe44a', '#6b1808', 1.15);
     },
 
     e(fx, ctx) {
         // 辣椒火墙 (ULTIMATE) — Massive Arena-Spanning Towering Wall of Fire + Twin Horned Fire Dragons!
+        // Spawns +2.15u cleanly IN FRONT of Chili so the player pet/name/HP stay 100% visible while keeping FX HUGE!
         const origin = ctx.casterPos.clone();
         const ry = ctx.ry;
         const fwd = new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry));
         const right = new THREE.Vector3(Math.cos(ry), 0, -Math.sin(ry));
+        const wallOrigin = origin.clone().addScaledVector(fwd, 2.15);
 
-        // Phase 1: Explosive Anticipation & Fiery Shockwave
+        // Phase 1: Explosive Anticipation & Fiery Shockwave (ground ring under caster, massive flare in front!)
         fx.flash('#ff7b1c', 0.32, 2.0);
         fx.shake(1.55, 0.42);
-        fx.shockwave(origin, { color: '#ff3b14', innerColor: '#ffe94a', radius: 6.2, life: 0.65, heightRing: true });
-        fx.glow(origin.clone().add(new THREE.Vector3(0, 1.5, 0)), { color: '#ffe44a', size: 6.5, life: 0.5 });
-        fx.starburst(origin.clone().add(new THREE.Vector3(0, 1.6, 0)), { colors: ['#3a1108', '#ff3b14', '#ffe94a'], size: 4.0, life: 0.55 });
-        fx.lightPulse(origin.clone().addScaledVector(fwd, 3.8), '#ff6a14', 14, 22, 3.4);
-        fx.comicWord('辣椒火墙!', origin.clone().add(new THREE.Vector3(0, 3.0, 0)), '#ffe94a', '#6b1808', 1.55);
+        fx.shockwave(origin, { color: '#ff3b14', innerColor: '#ffe94a', radius: 6.2, life: 0.65, heightRing: false });
+        fx.glow(wallOrigin.clone().addScaledVector(fwd, 1.4).add(new THREE.Vector3(0, 1.5, 0)), { color: '#ffe44a', size: 6.5, life: 0.5 });
+        fx.starburst(wallOrigin.clone().addScaledVector(fwd, 1.2).add(new THREE.Vector3(0, 1.6, 0)), { colors: ['#3a1108', '#ff3b14', '#ffe94a'], size: 4.0, life: 0.55 });
+        fx.lightPulse(wallOrigin.clone().addScaledVector(fwd, 3.5), '#ff6a14', 14, 22, 3.4);
+        fx.comicWord('辣椒火墙!', wallOrigin.clone().addScaledVector(fwd, 2.4).add(new THREE.Vector3(0, 3.4, 0)), '#ffe94a', '#6b1808', 1.55);
 
-        // Phase 2: 8.5-unit Long Roaring Magma Fire Wall heating red -> orange -> white-hot!
+        // Phase 2: 8.5-unit Long Roaring Magma Fire Wall erupting cleanly in front of caster!
         const wallGroup = new THREE.Group();
-        wallGroup.position.copy(origin);
+        wallGroup.position.copy(wallOrigin);
         wallGroup.rotation.y = ry;
 
         // Glowing magma fissure trench running along the floor
         for (let i = 0; i < 6; i++) {
-            const p = origin.clone().addScaledVector(fwd, 0.8 + i * 1.45);
+            const p = wallOrigin.clone().addScaledVector(fwd, 0.5 + i * 1.45);
             fx.decal(p, { kind: 'lava', radius: 1.55, life: 5.2, opacity: 0.88 });
         }
 
@@ -237,13 +240,13 @@ export const CHILI_FX = {
         const wallVortexMat = fx.assets.makeVortexMaterial({ colorA: '#ff2e00', colorB: '#fff280', ink: '#4a1208', speed: 7.5, twist: 4.2, additive: true, opacity: 0.92 });
         const wallRibbon = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3.4, 14, 4), wallVortexMat);
         wallRibbon.rotation.y = Math.PI / 2;
-        wallRibbon.position.set(0, 1.7, 4.3);
+        wallRibbon.position.set(0, 1.7, 4.1);
         wallGroup.add(wallRibbon);
 
         // 22 towering sculpted flame pillars lining both sides of the trench
         const pillars = [];
         for (let i = 0; i < 22; i++) {
-            const z = 0.6 + (i / 21) * 7.8;
+            const z = 0.35 + (i / 21) * 7.8;
             const x = ((i % 3) - 1) * 0.52 + (Math.random() - 0.5) * 0.25;
             const mat = fx.toon('#ff3b14', { emissive: '#ff5214', emissiveIntensity: 0.78 });
             const f = new THREE.Mesh(fx.geos.flame, mat);
@@ -280,8 +283,8 @@ export const CHILI_FX = {
             wallEmit += dt;
             if (wallEmit > 0.04 && t < 0.88) {
                 wallEmit = 0;
-                const d = 0.6 + Math.random() * 7.8;
-                const wp = origin.clone().addScaledVector(fwd, d).addScaledVector(right, (Math.random() - 0.5) * 1.4);
+                const d = 0.35 + Math.random() * 7.8;
+                const wp = wallOrigin.clone().addScaledVector(fwd, d).addScaledVector(right, (Math.random() - 0.5) * 1.4);
                 wp.y = 0.6 + Math.random() * 2.2;
                 fx.emitAdd(wp, { count: 6, frame: 1, color: '#fff280', colorEnd: '#ff2e00', speed: 3.5, up: 6.2, gravity: -3.2, size: 0.85, sizeEnd: 0.2, life: 0.65 });
                 fx.emitAdd(wp, { count: 4, frame: 2, color: '#ffffff', colorEnd: '#ff7b1c', speed: 7, up: 7, gravity: 5, size: 0.4, life: 0.75 });
@@ -293,7 +296,7 @@ export const CHILI_FX = {
         for (let di = 0; di < 2; di++) {
             const side = di === 0 ? -1 : 1;
             const dragon = this._makeFireDragon(fx);
-            const startPos = origin.clone().addScaledVector(right, side * 2.4).add(new THREE.Vector3(0, 2.55, 0));
+            const startPos = wallOrigin.clone().addScaledVector(right, side * 2.6).addScaledVector(fwd, 0.8).add(new THREE.Vector3(0, 2.75, 0));
             dragon.group.position.copy(startPos);
             const trailPts = [];
             for (let k = 0; k < dragon.segments.length; k++) {

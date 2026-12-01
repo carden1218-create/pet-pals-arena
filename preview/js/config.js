@@ -185,10 +185,11 @@ export function t(key, vars = {}) {
 }
 
 const params = new URLSearchParams(location.search);
-export const SERVER_URL = params.get('server') || 'wss://pet-pals-arena.carden1218.workers.dev';
+export const SERVER_URL = params.get('server') || 'wss://pet-pals-arena-preview.carden1218.workers.dev';
 export const HTTP_URL = SERVER_URL.replace('ws', 'http');
-export const SITE_URL = 'https://carden1218-create.github.io/pet-pals-arena/';
+export const SITE_URL = 'https://carden1218-create.github.io/pet-pals-arena/preview/';
 
 export const ROUND_TIME = 90;
 export const ROUNDS_TO_WIN = 2;
 export const ARENA_R = 8.2;
+export { MODES, MODE_ORDER, getModeCfg } from './moba_layout.js';

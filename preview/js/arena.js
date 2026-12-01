@@ -654,6 +654,7 @@ export function createArena(scene, renderer) {
     group.add(instLeaves);
 
     return {
+        group,
         update(dt, time) {
             // Gentle breeze swaying grass
             instGrass.rotation.x = Math.sin(time * 1.8) * 0.025;

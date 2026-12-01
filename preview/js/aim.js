@@ -244,9 +244,14 @@ export class AimIndicator {
     start(heroKey, skill, colorHex, casterPos, defaultTarget) {
         const spec = SKILL_AIM_SPEC[heroKey]?.[skill];
         if (!spec) return false;
-        this.active = true;
         this.heroKey = heroKey;
         this.skill = skill;
+        return this.startSpec(spec, colorHex, casterPos, defaultTarget);
+    }
+
+    startSpec(spec, colorHex, casterPos, defaultTarget) {
+        if (!spec) return false;
+        this.active = true;
         this.spec = spec;
         this.root.visible = true;
 
